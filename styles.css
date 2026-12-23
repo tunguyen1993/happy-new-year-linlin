@@ -49,6 +49,7 @@ body {
   overflow: hidden;
   background: var(--midnight);
   touch-action: none;
+  isolation: isolate;
 }
 
 @media (min-width: 540px) and (min-aspect-ratio: 3/4) {
@@ -69,6 +70,8 @@ body {
   inset: 0;
   z-index: 1;
   background: var(--midnight);
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 
 .art-img {
@@ -81,7 +84,6 @@ body {
   opacity: 0;
   transition: opacity 0.26s ease;
   pointer-events: none;
-  will-change: opacity;
 }
 
 .art-img.is-match-cut {
@@ -136,6 +138,8 @@ body {
   height: 100%;
   z-index: 6;
   pointer-events: none;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
 }
 
 .is-hidden {
@@ -162,13 +166,15 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  padding: max(10px, env(safe-area-inset-top)) 12px 6px;
-  z-index: 22;
+  padding: max(10px, env(safe-area-inset-top, 0px)) 12px 6px;
+  z-index: 24;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   pointer-events: none;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
@@ -261,10 +267,13 @@ body {
 /* ==================== LAYER 4B: STORY DIALOGUE & WISHES ==================== */
 .story-stage {
   position: absolute;
-  top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+  top: calc(max(10px, env(safe-area-inset-top, 0px)) + 48px);
   left: 16px;
   right: 16px;
-  z-index: 16;
+  z-index: 20;
+  isolation: isolate;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -274,41 +283,55 @@ body {
 }
 
 .story-card {
+  position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 90%;
   padding: 13px 18px;
   border-radius: 18px;
   text-align: center;
-  transition: opacity 0.20s ease, transform 0.24s ease;
+  opacity: 1;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
-.story-card.is-swapping {
-  opacity: 0;
-  transform: translateY(4px);
+.story-card.is-entering {
+  animation: storyCardReveal 0.19s ease-out both;
 }
 
-/* 1. Unified Frosted Midnight Glass (Chapter I: clean cinema cohesion with rest of storybook!) */
+@keyframes storyCardReveal {
+  0% {
+    opacity: 0.78;
+    -webkit-transform: translate3d(0, 4px, 0);
+    transform: translate3d(0, 4px, 0);
+  }
+  100% {
+    opacity: 1;
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* 1. Unified Midnight Translucent Glass (NO backdrop-filter on animated card — 100% immune to iOS Safari WebGL blank-text bug!) */
 .story-card.theme-comic {
-  background: rgba(13, 25, 48, 0.54);
-  border: 1px solid rgba(255, 244, 218, 0.24);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(16, 30, 58, 0.78) 0%, rgba(11, 21, 44, 0.74) 100%);
+  border: 1px solid rgba(255, 244, 218, 0.28);
   color: #fff8ec;
   padding: 12px 16px;
-  box-shadow: 0 8px 24px rgba(5, 12, 30, 0.22);
+  box-shadow: 0 8px 24px rgba(5, 12, 30, 0.26), 0 1px 0 rgba(255, 248, 232, 0.14) inset;
 }
 
-/* 2. Romantic Frosted Card (Pages 05, 16) */
+/* 2. Romantic Midnight Card (Page 05) */
 .story-card.theme-romantic {
-  background: rgba(11, 20, 43, 0.62);
-  border: 1px solid rgba(244, 211, 152, 0.34);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(180deg, rgba(14, 25, 52, 0.80) 0%, rgba(9, 17, 38, 0.76) 100%);
+  border: 1px solid rgba(244, 211, 152, 0.36);
   color: var(--ivory);
-  box-shadow: 0 12px 30px rgba(4, 9, 24, 0.38);
+  box-shadow: 0 12px 30px rgba(4, 9, 24, 0.40), 0 1px 0 rgba(255, 248, 232, 0.12) inset;
 }
 
-/* 3. Borderless Open-Sky Romantic Typography (Pages 06, 07, 08 — ZERO box blocking the fireworks!) */
+/* 3. Borderless Open-Sky Romantic Typography (Pages 06, 07, 08, 16, 17 — ZERO box blocking the sky!) */
 .story-card.theme-romantic-open,
 .story-card.theme-romantic-compact {
   background: transparent;
@@ -324,25 +347,23 @@ body {
   padding: 0 4px;
 }
 
-/* 4. Cozy Cocoa Café Card (Chapter III: Pages 09–11) */
+/* 4. Cozy Cocoa Café Card (Chapter III: Pages 09–11 — rich espresso glass, ZERO backdrop-filter!) */
 .story-card.theme-letter-cocoa {
-  background: rgba(52, 31, 22, 0.84);
-  border: 1px solid rgba(244, 211, 152, 0.40);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #fff4e0;
-  box-shadow: 0 12px 28px rgba(8, 12, 26, 0.40);
+  background: linear-gradient(180deg, rgba(58, 35, 25, 0.92) 0%, rgba(42, 24, 17, 0.90) 100%);
+  border: 1px solid rgba(244, 211, 152, 0.44);
+  color: #fff6e5;
+  box-shadow: 0 12px 28px rgba(8, 12, 26, 0.44), 0 1px 0 rgba(255, 240, 214, 0.14) inset;
 }
 
 /* 5. Sincere Warm Parchment Letter (Chapter IV: Pages 12–15) */
 .story-card.theme-letter-paper {
-  background: rgba(252, 245, 232, 0.93);
+  background: rgba(252, 245, 232, 0.94);
   border: 1px solid rgba(176, 136, 92, 0.46);
   color: #302520;
   box-shadow: 0 12px 28px rgba(8, 12, 28, 0.36);
 }
 
-/* 6. Grand Finale Open-Sky Blessing (Page 17) */
+/* 6. Grand Finale Open-Sky Blessing (Page 18) */
 .story-card.theme-finale {
   background: transparent;
   border: none;
@@ -353,11 +374,16 @@ body {
 }
 
 .story-text {
+  display: block;
+  position: relative;
+  z-index: 2;
   font-size: clamp(16.5px, 4.3vw, 19px);
   font-weight: 500;
   line-height: 1.5;
-  white-space: pre-line;
-  text-wrap: balance;
+  color: inherit;
+  opacity: 1;
+  visibility: visible;
+  -webkit-font-smoothing: antialiased;
 }
 
 .story-text strong {
@@ -449,6 +475,9 @@ body {
   .intro-gate {
     transition: none !important;
   }
+  .story-card.is-entering {
+    animation: none !important;
+  }
 }
 
 /* ==================== LAYER 4C: MINIMAL FLOATING BOTTOM DOCK ==================== */
@@ -456,8 +485,10 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px);
-  z-index: 24;
+  bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 4px);
+  z-index: 26;
+  -webkit-transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0);
   display: flex;
   flex-direction: column;
   align-items: center;

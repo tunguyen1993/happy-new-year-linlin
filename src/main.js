@@ -6,9 +6,9 @@
  * - Direct relative imports (zero importmap, works on root `/`, GitHub Pages subpaths, Safari, WebViews)
  */
 import * as THREE from '../vendor/three.module.min.js';
-import { CHAPTERS, CARDS, getChapterForCard } from './story.js?v=12';
-import { WinterAudioEngine } from './audio.js?v=12';
-import { StorybookAtmosphere3D } from './fireworks3d.js?v=12';
+import { CHAPTERS, CARDS, getChapterForCard } from './story.js?v=13';
+import { WinterAudioEngine } from './audio.js?v=13';
+import { StorybookAtmosphere3D } from './fireworks3d.js?v=13';
 
 const stageFrame = document.getElementById('stage-frame');
 const artA = document.getElementById('art-layer-a');
@@ -120,7 +120,7 @@ resize();
 const UNIQUE_IMAGES = [...new Set(CARDS.map((c) => c.image))];
 state.totalUniqueImages = UNIQUE_IMAGES.length;
 
-const ASSET_VER = '12';
+const ASSET_VER = '13';
 function preloadImage(id) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -188,6 +188,7 @@ function setArtImage(card, transition, instant = false) {
   const reveal = () => {
     if (token !== swapToken) return;
     if (instant) {
+      chapterVeil.classList.remove('is-flash');
       incoming.style.transition = 'none';
       outgoing.style.transition = 'none';
       incoming.classList.add('is-active');
@@ -198,12 +199,16 @@ function setArtImage(card, transition, instant = false) {
     } else if (transition === 'chapterFade') {
       chapterVeil.classList.add('is-flash');
       setTimeout(() => {
-        if (token !== swapToken) return;
+        if (token !== swapToken) {
+          chapterVeil.classList.remove('is-flash');
+          return;
+        }
         incoming.classList.add('is-active');
         outgoing.classList.remove('is-active');
         setTimeout(() => chapterVeil.classList.remove('is-flash'), 120);
       }, 150);
     } else {
+      chapterVeil.classList.remove('is-flash');
       incoming.classList.add('is-active');
       outgoing.classList.remove('is-active');
     }
@@ -230,35 +235,34 @@ function updateChapterBar(card) {
 }
 
 function updateCardText(card, instant = false) {
-  const apply = () => {
-    storyCard.className = `story-card theme-${card.theme}${card.italicAccent ? ' is-italic-accent' : ''}`;
-    storyText.innerHTML = card.text;
+  // Synchronous update + non-zero opacity keyframe (NEVER sets opacity: 0 — 100% immune to iOS Safari blank-text bug!)
+  const baseClass = `story-card theme-${card.theme}${card.italicAccent ? ' is-italic-accent' : ''}`;
+  storyCard.className = baseClass;
+  storyText.innerHTML = card.text.replace(/\n/g, '<br>');
 
-    if (card.sub) {
-      storySub.textContent = card.sub;
-      storySub.classList.remove('is-hidden');
-    } else {
-      storySub.classList.add('is-hidden');
-    }
-
-    if (card.signature) {
-      storySig.textContent = card.signature;
-      storySig.classList.remove('is-hidden');
-    } else {
-      storySig.classList.add('is-hidden');
-    }
-
-    skyHint.classList.toggle('is-hidden', !card.hintSky);
-    if (card.hintSky) skyHint.textContent = `✦ ${card.hintSky}`;
-
-    storyCard.classList.remove('is-swapping');
-  };
-
-  if (instant) {
-    apply();
+  if (card.sub) {
+    storySub.textContent = card.sub;
+    storySub.classList.remove('is-hidden');
   } else {
-    storyCard.classList.add('is-swapping');
-    setTimeout(apply, 150);
+    storySub.textContent = '';
+    storySub.classList.add('is-hidden');
+  }
+
+  if (card.signature) {
+    storySig.textContent = card.signature;
+    storySig.classList.remove('is-hidden');
+  } else {
+    storySig.textContent = '';
+    storySig.classList.add('is-hidden');
+  }
+
+  skyHint.classList.toggle('is-hidden', !card.hintSky);
+  if (card.hintSky) skyHint.textContent = `✦ ${card.hintSky}`;
+
+  if (!instant) {
+    // Force clean WebKit repaint and play gentle 0.78 -> 1.0 entrance
+    void storyCard.offsetWidth;
+    storyCard.classList.add('is-entering');
   }
 }
 
