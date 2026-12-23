@@ -1,0 +1,631 @@
+// "Cú ngã 100 điểm": pages 1 to 4 as one continuous take. Everything is a function of time, so any moment can be scrubbed.
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {find} from './rig.mjs'
+import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
+import {world} from './story-world.mjs'
+import * as next from './story-next.mjs'
+// Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
+const PART1=34,LENGTH=PART1+next.EXTRA,V=(...a)=>new T.Vector3(...a),sin=Math.sin,cos=Math.cos,PI=Math.PI
+const step=(t,a,b)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)}
+const during=(t,a,b,e=.35)=>step(t,a,a+e)*(1-step(t,b-e,b))
+const rnd=i=>{const s=sin(i*127.1+3.7)*43758.5453;return s-Math.floor(s)}
+const frame=document.querySelector('#frame'),canvas=document.querySelector('canvas'),line=document.querySelector('#line'),bar=document.querySelector('#bar')
+const gate=document.querySelector('#gate'),gstat=document.querySelector('#gstat'),gfill=document.querySelector('#gfill'),gbtn=document.querySelector('#gbtn')
+const finaleBar=document.querySelector('#finale-bar'),replayBtn=document.querySelector('#replay'),rewishBtn=document.querySelector('#rewish')
+const chapBtn=document.querySelector('#chapbtn'),chapMenu=document.querySelector('#chapmenu'),hintEl=document.querySelector('#hint')
+const query=new URLSearchParams(location.search),headless=query.has('t')||query.has('sheet')
+if(headless){
+ for(const el of [gate,chapBtn,chapMenu,finaleBar,document.querySelector('#bufbadge')])if(el)el.style.display='none'
+ const v=document.querySelector('#veil');if(v)v.style.opacity='0'
+}
+const isMob=matchMedia('(pointer:coarse)').matches||innerWidth<600
+const gl=new T.WebGLRenderer({canvas,antialias:!isMob||devicePixelRatio<2.5,preserveDrawingBuffer:headless})
+gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.12
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(24,.46,.05,120);scene.add(camera)
+
+// Exact neutral hand/arm bone rest quaternions from Em.glb so new Actor(ski, emRest(ski)) matches new Actor(ski, em) 100% without loading Em.glb!
+const EM_REST_Q={
+ Arm_R:[0,0,-0.263838928,0.964566753],Hand_R:[-0.0227510133,-0.308979995,0.0698206295,0.948229315],Grip_R:[0,0,0,1],
+ Index1_R:[0,0,0.104807169,0.994492563],Index2_R:[0,0,0.119712207,0.992808636],Middle1_R:[0,0,0.104807169,0.994492563],Middle2_R:[0,0,0.119712207,0.992808636],
+ Ring1_R:[0,0,0.104807169,0.994492563],Ring2_R:[0,0,0.119712207,0.992808636],Little1_R:[0,0,0.104807169,0.994492563],Little2_R:[0,0,0.119712207,0.992808636],Thumb1_R:[0,0,0,1],
+ Arm_L:[0,0,0.263838928,0.964566753],Hand_L:[-0.0227510133,0.308979995,-0.0698206295,0.948229315],Grip_L:[0,0,0,1],
+ Index1_L:[0,0,-0.104807169,0.994492563],Index2_L:[0,0,-0.119712207,0.992808636],Middle1_L:[0,0,-0.104807169,0.994492563],Middle2_L:[0,0,-0.119712207,0.992808636],
+ Ring1_L:[0,0,-0.104807169,0.994492563],Ring2_L:[0,0,-0.119712207,0.992808636],Little1_L:[0,0,-0.104807169,0.994492563],Little2_L:[0,0,-0.119712207,0.992808636],Thumb1_L:[0,0,0,1]
+}
+const emRest=skiRoot=>({
+ getObjectByName(name){
+  const o=skiRoot.getObjectByName(name);if(!o)return null
+  const rq=EM_REST_Q[name]
+  return rq?{position:o.position,quaternion:new T.Quaternion(...rq)}:o
+ }
+})
+
+// Stage 1 progress tracks Em-Ski.glb (11.40 MB) + Props.glb (2.12 MB) = 13.52 MB (vs 37.01 MB previously!)
+const s1Prog={'Em-Ski':0,Props:0},s1Weights={'Em-Ski':11.40,Props:2.12},s1TotW=13.52
+const bumpProg=()=>{
+ if(!gfill||!gstat)return
+ const pct=Math.min(99,Math.round((s1Prog['Em-Ski']*s1Weights['Em-Ski']+s1Prog.Props*s1Weights.Props)/s1TotW*100))
+ gfill.style.width=pct+'%';gstat.textContent=`Đang mở phong thư mùa đông… ${pct}%`
+}
+const load=(n,trackS1=false)=>async()=>{
+ const l=new GLTFLoader()
+ const onP=e=>{if(trackS1&&e.total){s1Prog[n]=Math.min(1,e.loaded/e.total);bumpProg()}}
+ if(location.protocol!=='file:'){return (await l.loadAsync(n+'.glb',onP)).scene}
+ const data=await new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('GET',n+'.glb');x.responseType='arraybuffer';x.onprogress=onP;x.onload=()=>ok(x.response);x.onerror=no;x.send()})
+ return (await l.parseAsync(data,'')).scene
+}
+const loadGlb=(n,trackS1=false)=>load(n,trackS1)()
+
+// Build outfit on Em-Ski cleanly; hair can attach immediately (headless) or in Stage 2 (live browser).
+function initOutfit(skiRoot,hairDonor=null){
+ const head=find(skiRoot,'Head')
+ const short=find(skiRoot,'ShortHair')
+ const helmet=new skiRoot.constructor()
+ helmet.name='HelmetAssembly'
+ helmet.position.set(0,0,0);helmet.quaternion.identity();helmet.scale.setScalar(1)
+ head.add(helmet)
+ for(const name of ['Helmet','Rubber','AuroraLens'])helmet.add(find(head,name))
+ const out={
+  head,hair:null,helmet,short,
+  showLongHair(on=true){
+   const can=!!(on&&out.hair)
+   if(out.hair)out.hair.visible=can
+   short.visible=!can
+  }
+ }
+ if(hairDonor)attachHairToOutfit(out,hairDonor)
+ return out
+}
+function attachHairToOutfit(out,hairDonor){
+ if(out.hair||!hairDonor)return null
+ const hair=find(hairDonor,'LongHair').clone()
+ hair.visible=false
+ hair.traverse(m=>{if(m.isMesh){m.castShadow=!isMob;m.receiveShadow=true;m.frustumCulled=false}})
+ out.head.add(hair)
+ out.hair=hair
+ return hair
+}
+
+let ski,props,anh=null,hairDonor=null
+try{
+ if(headless){
+  [ski,props,anh,hairDonor]=await Promise.all(['Em-Ski','Props','Anh','Em-LongHair'].map(n=>loadGlb(n,false)))
+ }else{
+  [ski,props]=await Promise.all([loadGlb('Em-Ski',true),loadGlb('Props',true)])
+ }
+}catch(err){
+ if(gstat)gstat.textContent='Mạng đang hơi chập chờn, tải chưa xong.'
+ if(gbtn&&gate){gbtn.textContent='Thử tải lại';gate.classList.add('ready');gbtn.onclick=()=>location.reload()}
+ throw err
+}
+
+const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski))
+let boy=null
+scene.add(ski)
+const env=world(scene,camera,gl)
+
+// ---- props leave their bones and are placed every frame
+const free=(o,parent=scene)=>{o.updateWorldMatrix(true,false);const s=o.getWorldScale(V());parent.add(o);o.scale.copy(s);o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false}});return o}
+const skis=['L','R'].map(k=>{const o=find(ski,'Ski_'+k),bone=o.parent,m=o.matrix.clone();return {o:free(o),bone,m}})
+const poles=['L','R'].map(k=>({o:free(find(ski,'Pole_'+k)),grip:find(ski,'Grip_'+k),k}))
+const helmet=free(outfit.helmet),ball=free(find(props,'Snowball')),man=free(find(props,'Snowman')),sign=free(find(props,'Score100'))
+{const post=new T.Mesh(new T.CylinderGeometry(.0085,.0085,.62,10),new T.MeshStandardMaterial({color:'#795035',roughness:.7}));post.position.set(0,-.4,-.014);post.castShadow=true;sign.add(post)}
+const snowMat=new T.MeshStandardMaterial({color:'#f7fbff',roughness:.85}),lump=new T.IcosahedronGeometry(1,2)
+const cluster=(bone,list)=>{const g=new T.Group();for(const [x,y,z,s] of list){const m=new T.Mesh(lump,snowMat);m.position.set(x,y,z);m.scale.set(s*1.15,s*.8,s);m.userData.s=s;m.castShadow=true;g.add(m)}bone.add(g);return g}
+const dust=cluster(girl.bones.Arm_L,[[.05,.05,.03,.03],[.065,.01,.045,.022],[.02,.075,.035,.026],[.075,-.05,.02,.02],[-.02,.075,.06,.02]])
+let splat=null,swirl=[]
+const attachBoyScene=anhScene=>{
+ if(boy||!anhScene)return
+ anh=anhScene
+ boy=new Actor(anh,anh,true)
+ scene.add(anh)
+ splat=cluster(boy.bones.Head,[[-.2,.125,.2,.062],[-.245,.16,.165,.05],[-.17,.17,.235,.04],[-.235,.085,.18,.046],[-.16,.085,.24,.038],[-.27,.125,.12,.04],[-.2,.2,.19,.032]])
+ splat.visible=false
+ // Dizzy spirals cover the lenses.
+ swirl=[-1,1].map(s=>{
+  const g=new T.Group(),pts=[];for(let i=0;i<=120;i++){const f=i/120,a=f*PI*6.2*s;pts.push(V(cos(a)*(.004+.058*f),sin(a)*(.004+.058*f),.0035))}
+  const disc=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshStandardMaterial({color:'#fffdf8',roughness:.5,emissive:'#fff6ea',emissiveIntensity:.16}));disc.scale.set(.087,.077,1)
+  const spiral=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),160,.0052,6),new T.MeshStandardMaterial({color:'#3a2422',roughness:.6}))
+  g.add(disc,spiral);g.position.set(s*.1233,.2,.2705);g.rotation.y=s*.285;g.visible=false;boy.bones.Head.add(g);return {g,spiral,s}
+ })
+}
+if(anh)attachBoyScene(anh)
+const star=(()=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5+PI/2,r=i%2?.021:.045;s[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)}s.closePath();return new T.ExtrudeGeometry(s,{depth:.012,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:3}).center()})()
+const starMat=new T.MeshStandardMaterial({color:'#ffd35a',emissive:'#ffb52e',emissiveIntensity:.75,roughness:.35}),stars=Array.from({length:5},()=>{const m=new T.Mesh(star,starMat);m.visible=false;scene.add(m);return m})
+const bits=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),snowMat,420);bits.frustumCulled=false;scene.add(bits)
+
+// ---- the ride: scroll slows to a stop as she slides out
+const YAW=.62,H=V(sin(YAW),0,cos(YAW)),SPEED=2.5,BRAKE=7.1,STOP=2,END=SPEED*(BRAKE+STOP/3)
+const ride=t=>t<BRAKE?SPEED*t:SPEED*BRAKE+SPEED*STOP*(1-(1-Math.min(1,(t-BRAKE)/STOP))**3)/3
+const lane=s=>.34*sin(s*1.55),slope=s=>.527*cos(s*1.55),turn=s=>-.817*sin(s*1.55)
+const ahead=t=>H.clone().multiplyScalar(END-ride(t))
+
+// ---- Em
+const SKI=pose(STAND,{at:[0,.0294,0],yaw:[YAW],hips:[0,-.1,-.065],tilt:[.3,0,0],spine:[.2,0,0],head:[-.36,-.34,.05],
+ Lh:[.42,.6,.2],Le:[.7,.1,-.8],Lf:[.1,-.25,1],Lp:[-1,-.15,0],Lc:[1,.95,0],Rh:[-.4,.52,.14],Re:[-.7,.1,-.8],Rf:[-.1,-.25,1],Rp:[1,-.15,0],Rc:[1,.95,0],
+ Lk:[.107,.066,.02],Lt:[0,0,0],Ln:[.1,0,1],Rk:[-.107,.066,-.02],Rt:[0,0,0],Rn:[-.1,0,1],Lq:[.42,-.8,-.2],Rq:[-.42,-.55,-.62],face:[1,0,0,0,0,0,0,.2,0]})
+const SIT=pose(SKI,{at:[-.14,0,.22],yaw:[.2],hips:[0,-.292,-.04],tilt:[-.36,0,-.05],spine:[.2,0,.04],head:[-.02,-.1,.1],
+ Lh:[.41,.5,.17],Le:[.7,-.5,-.4],Rh:[-.4,.3,.12],Re:[-.8,.2,-.6],Lk:[.21,.105,.34],Lt:[.35,-1.1,0],Ln:[.35,1,.1],Rk:[-.17,.105,.35],Rt:[-.35,-1.05,0],Rn:[-.3,1,.1],
+ Lq:[.22,-.95,.3],Rq:[-.45,-.6,.65],face:[1,0,0,0,0,0,.1,.3,0]})
+const HIDE=pose(STAND,{at:[-.36,0,.3],yaw:[.5],spine:[-.04,-.05,.02],head:[-.1,.18,-.09],
+ Rh:[-.27,.46,-.12],Re:[-1,.1,-.5],Rf:[.1,-1,-.1],Rp:[-.25,0,-1],Rc:[.8,.7,0],Lh:[.02,.49,-.235],Le:[1,.1,-.6],Lf:[.4,.1,1],Lp:[-1,0,0],Lc:[0,.4,0],face:[.85,.2,0,0,0,.45,.25,.25,0]})
+const CHEER=pose(STAND,{at:[-.42,0,.28],yaw:[.28],spine:[-.1,.05,0],head:[-.1,.18,-.05],
+ Lh:[.36,.94,.17],Le:[1,-.6,-.2],Lf:[.25,1,.05],Lp:[-.2,.05,1],Lc:[1,.02,.9],Rh:[-.38,.93,.14],Re:[-1,-.6,-.2],Rf:[-.3,1,.05],Rp:[.2,.05,1],Rc:[1,.02,.9],
+ Lk:[.17,.066,.05],Lt:[.35,0,0],Rk:[-.17,.066,-.02],Rt:[-.35,0,0],face:[1,0,0,0,0,.5,.1,.5,0]})
+const emKeys=[
+ [0,SKI],[6.7,SKI],
+ // An edge catches: she tips one way, over-corrects, then her feet run away from her.
+ [7.12,add(pose(SKI,{Le:[.3,-1,-.3],Re:[-.3,-1,-.3],Lh:[.44,.92,.06],Rh:[-.44,.7,.1],face:[0,0,1,0,0,0,0,1,.4],Lq:[.7,-.4,-.5],Rq:[-.7,-.6,-.3]}),{hips:[-.07,.03,.02],tilt:[-.12,.1,.32],spine:[-.1,0,.12]})],
+ [7.55,add(pose(SKI,{Le:[.3,-1,-.3],Re:[-.3,-1,-.3],Lh:[.42,.7,.26],Rh:[-.38,.98,.02],face:[0,0,1,0,0,0,0,1,.6],Lq:[.8,-.5,.2],Rq:[-.8,-.1,-.5]}),{hips:[.08,.02,-.03],tilt:[-.38,-.1,-.34],spine:[-.1,0,-.14],head:[.1,.1,.1]})],
+ [8,pose(SIT,{at:[-.06,.06,.1],yaw:[.42],hips:[0,-.13,-.1],tilt:[-.42,0,-.12],spine:[.1,0,0],Lh:[.44,.88,.12],Rh:[-.44,.86,.1],Lk:[.17,.2,.3],Lt:[.2,-.6,0],Rk:[-.15,.16,.32],Rt:[-.2,-.5,0],face:[0,0,1,0,.2,0,0,1,.6],Lq:[.8,-.2,.3],Rq:[-.8,.1,.2]})],
+ [8.32,add(pose(SIT,{at:[-.12,0,.18],yaw:[.26],face:[0,.4,0,0,1,0,0,0,.4]}),{hips:[0,-.018,0],tilt:[.24,0,0],spine:[.16,0,0],Lk:[0,.07,-.03],Rk:[0,.09,-.03],head:[.2,0,0]})],
+ [8.6,add(pose(SIT,{face:[0,.5,.2,0,.9,0,0,.4,.2]}),{hips:[0,.05,0],Lh:[.02,.1,0],Rh:[-.02,.14,0]})],[8.95,add(pose(SIT,{face:[.2,.4,0,0,0,0,0,.6,0]}),{hips:[0,-.006,0]})],
+ [9.5,SIT],[13.6,add(SIT,{head:[-.05,.45,0]})],
+ // Poles down, she offers a hand and is pulled up onto her feet.
+ [14.6,add(pose(SIT,{Lh:[.3,.42,.26],Lf:[.6,.3,.7],Lp:[-.3,.9,0],Lc:[1,.15,.3],Rh:[-.3,.2,.02],Rf:[-.5,-.5,0],Rp:[0,-1,0],Rc:[1,.1,.2],face:[.75,.2,0,0,0,.7,.4,.3,0]}),{head:[-.12,.7,0]})],
+ [15.3,add(pose(SIT,{Lh:[.33,.46,.24],Lf:[.6,.3,.7],Lp:[-.3,.9,0],Lc:[1,.55,0],Rh:[-.3,.15,-.03],Rf:[-.5,-.5,0],Rp:[0,-1,0],Rc:[1,.1,.2],Lk:[.14,.075,.27],Rk:[-.13,.075,.26],Lt:[.2,-.15,0],Rt:[-.2,-.15,0],face:[.6,.4,0,0,0,.7,.4,.3,0]}),{hips:[0,.005,.05],tilt:[.35,0,0],head:[-.1,.6,0]})],
+ [15.85,pose(STAND,{at:[-.24,0,.28],yaw:[.35],hips:[0,-.17,-.02],tilt:[.42,0,0],spine:[.2,0,0],head:[-.35,.4,0],Lh:[.32,.62,.2],Lc:[1,.6,0],Lf:[.6,.3,.7],Lp:[-.3,.9,0],Rh:[-.36,.55,.05],Lk:[.13,.07,.14],Rk:[-.13,.07,.13],face:[.6,.4,0,0,.2,.6,.3,.2,0]})],
+ [16.4,pose(STAND,{at:[-.33,0,.3],yaw:[.4],hips:[0,-.004,.02],tilt:[-.02,0,0],head:[-.12,.45,-.05],Lh:[.32,.68,.16],Lc:[1,.5,0],Lf:[.6,.3,.7],Lp:[-.3,.9,0],Rf:[-.4,.9,.2],face:[1,0,0,0,0,.6,.3,.4,0]})],
+ // Helmet off, hair shaken loose.
+ [17.05,pose(STAND,{at:[-.36,0,.3],yaw:[.32],head:[.12,.02,0],spine:[.05,0,0],Lh:[.325,1.03,.05],Rh:[-.325,1.03,.05],Le:[1,-.2,-.1],Re:[-1,-.2,-.1],Lf:[0,1,0],Rf:[0,1,0],Lp:[-1,0,0],Rp:[1,0,0],Lc:[1,.12,.3],Rc:[1,.12,.3],face:[0,1,0,0,.7,0,0,.1,0]})],
+ [17.5,pose(STAND,{at:[-.36,0,.3],yaw:[.32],hips:[0,.004,0],head:[.05,.02,0],spine:[-.06,0,0],Lh:[.3,1.15,.06],Rh:[-.3,1.15,.06],Le:[1,-.2,-.1],Re:[-1,-.2,-.1],Lf:[0,1,0],Rf:[0,1,0],Lp:[-1,0,0],Rp:[1,0,0],Lc:[1,.12,.3],Rc:[1,.12,.3],face:[0,1,0,0,1,0,0,.2,0]})],
+ [17.95,pose(STAND,{at:[-.36,0,.3],yaw:[.34],head:[.02,.34,.1],spine:[0,.1,0],Lh:[.36,.78,.16],Lf:[.5,.8,.3],Rh:[-.44,.8,.02],Rc:[1,.05,.5],Rf:[-.8,.2,.1],Rp:[.2,1,.2],face:[.4,.6,0,0,1,0,0,.3,0]})],
+ [18.3,pose(STAND,{at:[-.36,0,.3],yaw:[.4],head:[-.04,-.3,-.1],spine:[0,-.1,0],Lh:[.32,.56,.1],Rh:[-.33,.5,.03],face:[.7,.3,0,0,.8,0,0,.3,0]})],
+ [18.65,pose(STAND,{at:[-.36,0,.3],yaw:[.46],head:[-.08,.24,.04],Lh:[.29,.5,-.05],Rh:[-.32,.45,-.06],Rf:[.1,-1,-.1],Rp:[-.25,0,-1],face:[1,0,0,0,0,.4,.2,.3,0]})],
+ [19.2,HIDE],[22.3,HIDE],
+ // A sly look, a hop back, wind-up and throw.
+ [22.75,add(pose(HIDE,{face:[0,1,0,0,0,.9,-.1,.6,0]}),{head:[.12,-.1,-.1],spine:[.08,0,0]})],
+ [22.98,pose(STAND,{at:[-.41,0,.28],yaw:[.36],hips:[-.01,-.02,0],spine:[-.02,-.1,.06],head:[.05,.3,-.1],Rh:[-.46,.66,.0],Re:[-1,-.1,-.4],Rf:[-1,-.05,0],Rp:[-.1,-1,0],Rc:[1,.65,0],Lh:[.36,.58,.02],Le:[.5,0,-1],Lf:[.4,.1,1],Lp:[-1,0,0],Lc:[.5,.2,.2],face:[.4,.6,0,0,0,.8,0,.7,0]})],
+ [23.25,pose(STAND,{at:[-.46,.0,.26],yaw:[.22],hips:[-.03,-.03,-.02],tilt:[-.04,-.12,.1],spine:[-.1,-.2,.12],head:[0,.62,-.1],Rh:[-.47,.93,.06],Re:[-1,-.4,-.3],Rf:[-.4,1,0],Rp:[.3,.1,1],Rc:[1,.65,0],Lh:[.33,.78,.26],Lf:[.4,.1,1],Lc:[1,.1,.3],Lk:[.13,.1,.12],Rk:[-.13,.066,-.1],face:[.8,.2,0,0,0,.6,0,.7,0]})],
+ [23.5,pose(STAND,{at:[-.42,0,.28],yaw:[.72],hips:[.02,-.02,.04],tilt:[.12,.25,0],spine:[.18,.4,0],head:[-.12,.1,0],Rh:[-.25,1.03,.3],Re:[-1,.1,-.3],Rf:[.1,.3,1],Rp:[0,-1,.2],Rc:[1,.05,.6],Lh:[.34,.6,-.05],Lk:[.13,.066,.13],Rk:[-.13,.075,-.1],Rt:[-.2,.3,0],face:[1,0,0,0,0,.5,0,.6,0]})],
+ [23.95,pose(STAND,{at:[-.42,0,.28],yaw:[.6],spine:[.1,.2,0],head:[-.04,.25,0],Rh:[-.2,.55,.26],Lh:[.3,.6,.12],face:[0,0,1,0,0,.6,0,1,0]})],
+ [24.6,CHEER],[28.6,CHEER],
+ [29.5,pose(STAND,{at:[-.38,0,.3],yaw:[.55],spine:[.14,0,0],head:[.02,.2,-.05],Rh:[-.1,.72,.24],Re:[-1,-.2,.2],Rf:[.6,.7,.2],Rp:[0,.1,-1],Rc:[.8,.3,0],Lh:[.24,.52,.1],face:[1,0,0,0,.5,.4,.1,.3,0]})],
+ [31.2,pose(STAND,{at:[-.37,0,.32],yaw:[.6],head:[-.1,.18,-.08],Rh:[-.27,.5,.06],Lh:[.3,.52,.1],face:[.3,.8,0,0,0,.5,.2,.2,0]})],[34,pose(STAND,{at:[-.37,0,.32],yaw:[.6],head:[-.1,.18,-.1],Rh:[-.27,.5,.06],Lh:[.3,.52,.1],face:[0,1,0,0,0,.5,.2,.2,0]})]]
+emKeys.push(...next.em(emKeys.at(-1)[1]))
+for(const [,p] of emKeys){p.Lq??=[.2,-1,0];p.Rq??=[-.2,-1,0]}
+function emAt(t){
+ let P=stride(through(t,emKeys),emPace,t,t>PART1);const s=ride(t),go=1-step(t,6.8,8)
+ if(go>0){const c=turn(s),bob=sin(s*3.1)
+  P=add(P,{yaw:[Math.atan(slope(s))*.8*go],hips:[c*.075*go,(-.03+.02*bob)*go,0],tilt:[0,0,-c*.3*go],spine:[0,0,c*.12*go],head:[0,-Math.atan(slope(s))*.62*go,c*.1*go],
+   Lh:[c*.05*go,(-c*.1+.02*bob)*go,(.05*cos(s*1.55))*go],Rh:[c*.05*go,(c*.1+.02*bob)*go,(-.05*cos(s*1.55))*go],Lk:[c*.02*go,0,-.03*cos(s*1.55)*go],Rk:[c*.02*go,0,.03*cos(s*1.55)*go],Lt:[0,0,-c*.2*go],Rt:[0,0,-c*.2*go]})}
+ const laugh=during(t,9.3,13.8,.5)+during(t,24.4,31,.4),hop=during(t,24.7,28.2,.3),wave=during(t,24.6,28.6,.3)
+ const j=sin(t*21)*laugh,b=sin(t*2.2)
+ P=add(P,{spine:[.012*j+.012*b,0,0],head:[-.016*j,.03*sin(t*.9),.02*sin(t*1.3)],Lh:[.03*sin(t*9)*wave,.012*j+.03*wave*sin(t*9+1),0],Rh:[.03*sin(t*9+2)*wave,.01*j+.03*wave*sin(t*9+3),0]})
+ if(hop){const u=Math.abs(sin(t*5.2))*.055*hop;P=add(P,{at:[0,u,0],hips:[0,-.02*(1-u*18)*hop,0]})}
+ const lid=[2.1,4.9,11.2,12.9,19.9,21.4,25.9,27.3,32.4].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0)
+ P.face[4]=Math.max(P.face[4],lid);return P
+}
+
+// ---- Anh
+const BS=pose(STAND,{head:[.02,0,0],Lh:[.3,.49,.05],Rh:[-.3,.49,.05]}),FOOT={Lk:[.115,.066,0],Rk:[-.115,.066,0]}
+const CLAP=pose(BS,{...FOOT,at:[.5,0,-.42],yaw:[-.36],spine:[.08,0,0],head:[.14,-.05,.06],Lh:[.075,.66,.26],Le:[1,-.7,-.2],Lf:[-.15,.75,.65],Lp:[-1,0,.1],Lc:[1,.05,0],Rh:[-.075,.66,.26],Re:[-1,-.7,-.2],Rf:[.15,.75,.65],Rp:[1,0,.1],Rc:[1,.05,0],face:[1,0,0,0,0,-.3,-.2,.4,0]})
+const HELP=pose(BS,{...FOOT,at:[.53,0,.4],yaw:[-1.25],hips:[0,-.1,-.05],tilt:[.2,0,0],spine:[.12,0,0],head:[-.1,.12,0],Rh:[-.12,.5,.33],Re:[-1,.2,-.4],Rf:[0,-.3,1],Rp:[.6,-.7,0],Rc:[1,.35,.2],Lh:[.26,.55,.12],face:[.4,.7,0,0,0,-.2,-.3,.3,0]})
+const BRUSH=pose(BS,{...FOOT,at:[.4,0,.27],yaw:[-.66],spine:[.05,-.1,0],head:[.12,-.2,.08],Rh:[-.3,.74,.24],Re:[-.8,-1,-.2],Rf:[-.4,.1,1],Rp:[.3,-1,0],Rc:[1,.1,.3],Lh:[.3,.5,.06],face:[0,1,0,0,0,-.5,-.25,.15,0]})
+const DIZZY=pose(BS,{at:[.4,0,.2],yaw:[-.3],hips:[.04,-.03,-.03],tilt:[-.12,0,-.13],spine:[-.1,0,-.08],head:[-.02,.12,.06],
+ Rh:[-.43,.6,.2],Re:[-.4,-1,-.4],Rf:[-1,-.05,.35],Rp:[0,-.5,1],Rc:[1,0,1],Lh:[.42,.5,.1],Le:[1,.2,-.6],Lf:[.55,-.8,.1],Lp:[-.3,-.1,1],Lc:[1,0,1],
+ Lk:[.1,.066,-.02],Lt:[.3,0,0],Rk:[-.25,.17,.2],Rt:[-.6,-.5,.1],Rn:[-.4,.3,1],face:[0,0,0,1,0,0,0,0,1]})
+const boyKeys=[
+ [0,pose(BS,{...FOOT,at:[1.75,0,-1.15],yaw:[-1]})],[8.4,pose(BS,{...FOOT,at:[1.75,0,-1.15],yaw:[-1.0],face:[0,0,1,0,0,0,0,1,.3]})],
+ [9.1,pose(BS,{...FOOT,at:[1.42,0,-.95],yaw:[-1.0],spine:[.1,0,0],face:[0,.2,.7,0,0,0,0,.9,.4]})],[10.3,pose(BS,{...FOOT,at:[.62,0,-.5],yaw:[-.95],spine:[.08,0,0],face:[.7,.3,0,0,0,0,0,.6,0]})],
+ [10.8,CLAP],[13.2,CLAP],[13.7,pose(BS,{...FOOT,at:[.56,0,-.3],yaw:[.1],spine:[.06,0,0],head:[.1,-.4,0],face:[.4,.7,0,0,0,-.4,-.3,.2,0]})],
+ [14.45,pose(BS,{...FOOT,at:[.56,0,.28],yaw:[-.8],spine:[.12,0,0],head:[.14,-.2,0],Rh:[-.2,.56,.24],Rc:[1,.2,.2],Rf:[0,-.2,1],Rp:[.6,-.7,0],face:[.4,.7,0,0,0,-.3,-.3,.2,0]})],
+ [15.1,HELP],[15.55,add(HELP,{hips:[0,.01,-.04],tilt:[-.16,0,0]})],[16.3,pose(HELP,{tilt:[.02,0,0],spine:[.02,0,0],hips:[0,-.012,0],Rh:[-.2,.64,.28],face:[.9,.1,0,0,0,-.4,-.1,.3,0]})],
+ [16.95,pose(BS,{...FOOT,at:[.46,0,.3],yaw:[-.8],head:[.08,-.2,0],face:[0,1,0,0,0,-.4,-.1,.3,0]})],[17.6,pose(BS,{...FOOT,at:[.45,0,.28],yaw:[-.8],spine:[-.05,0,0],head:[.04,-.2,.05],face:[0,.3,.6,0,0,-.5,-.1,.9,0]})],
+ [18.6,pose(BS,{...FOOT,at:[.43,0,.27],yaw:[-.72],head:[.1,-.2,.08],face:[0,1,0,0,0,-.5,-.2,.35,0]})],[19.3,BRUSH],[22,BRUSH],
+ [22.7,pose(BS,{...FOOT,at:[.41,0,.26],yaw:[-.7],head:[.14,-.25,.16],Rh:[-.29,.55,.16],face:[0,.8,0,0,0,-.5,-.4,.7,0]})],
+ [23.3,pose(BS,{...FOOT,at:[.42,0,.25],yaw:[-.68],spine:[-.06,0,0],head:[.02,-.2,.05],Rh:[-.32,.66,.24],Rc:[1,0,.6],Rf:[-.2,.5,1],Rp:[0,-.3,1],Lh:[.33,.62,.2],Lc:[1,0,.6],Lf:[.2,.4,1],Lp:[0,-.3,1],face:[0,0,1,0,0,-.5,0,1,.5]})],
+ [23.72,pose(BS,{...FOOT,at:[.4,0,.24],yaw:[-.6],spine:[-.1,0,0],head:[-.02,-.15,.05],Rh:[-.34,.8,.26],Rc:[1,0,.8],Rf:[-.2,.8,.6],Rp:[0,0,1],Lh:[.34,.76,.24],Lc:[1,0,.8],Lf:[.2,.8,.6],Lp:[0,0,1],face:[0,0,1,0,.8,0,0,1,.8]})],
+ [23.97,add(DIZZY,{tilt:[-.16,.15,-.12],head:[-.25,.5,-.2],hips:[.04,.02,-.02],Rh:[0,.22,0],Lh:[0,.24,0],Rk:[-.02,.06,.03]})],[24.35,add(DIZZY,{tilt:[.05,0,.06],head:[.1,-.1,.05]})],[24.8,DIZZY],[28.2,DIZZY],
+ [28.7,pose(BS,{...FOOT,at:[.42,0,.2],yaw:[-.35],hips:[.01,-.03,0],spine:[.1,0,0],head:[.22,.4,0],Rh:[-.3,.52,.1],Lh:[.32,.52,.08],face:[0,.3,0,.3,1,0,0,0,.6]})],
+ [28.98,pose(BS,{...FOOT,at:[.42,0,.2],yaw:[-.4],spine:[.08,0,0],head:[.16,-.45,0],face:[0,.6,0,0,1,0,0,0,.3]})],[29.24,pose(BS,{...FOOT,at:[.42,0,.2],yaw:[-.45],spine:[.05,0,0],head:[.12,.3,0],face:[0,.8,0,0,1,0,0,.2,0]})],
+ [29.8,pose(BS,{...FOOT,at:[.42,0,.22],yaw:[-.55],spine:[-.04,0,0],head:[.02,-.2,.04],Lh:[.1,.78,.3],Le:[1,-.6,0],Lf:[-.5,.8,.2],Lp:[0,0,-1],Lc:[1,.3,0],face:[.7,.3,0,0,0,-.4,-.1,.5,0]})],
+ [31.2,pose(BS,{...FOOT,at:[.4,0,.28],yaw:[-.72],head:[.1,-.18,.09],face:[.6,.5,0,0,0,-.4,-.2,.3,0]})],[34,pose(BS,{...FOOT,at:[.39,0,.28],yaw:[-.72],head:[.1,-.18,.11],face:[0,1,0,0,0,-.4,-.2,.2,0]})]]
+boyKeys.push(...next.boy(boyKeys.at(-1)[1]))
+// Feet plant and lift with the ground each of them actually covers.
+const tread=keys=>{const list=[];let d=0,p=null;for(let i=0;i<=LENGTH*30;i++){const [x,,z]=through(i/30,keys).at;if(p)d+=Math.hypot(x-p[0],z-p[1]);p=[x,z];list.push(d)}
+ return t=>{const i=Math.max(0,Math.min(list.length-1.01,t*30)),j=Math.floor(i);return list[j]+(list[j+1]-list[j])*(i-j)}}
+function stride(P,pace,t,on){
+ const v=(pace(t+.06)-pace(t-.06))/.12,w=on?Math.min(1,v/.35):0;if(w<=.01)return P
+ const a=pace(t)*PI/.24,foot=q=>{q=((q%(2*PI))+2*PI)%(2*PI);return q<PI?[.12*(1-2*q/PI),0]:[-.12+.24*step(q,PI,2*PI),.075*sin(q-PI)]},[l,lu]=foot(a),[r,ru]=foot(a+PI)
+ return add(P,{Lk:[0,lu*w,l*w],Rk:[0,ru*w,r*w],Lt:[0,lu*3*w,0],Rt:[0,ru*3*w,0],hips:[0,(-.016+.014*Math.abs(sin(a)))*w,0],Lh:[0,.02*w,-l*.7*w],Rh:[0,.02*w,-r*.7*w],spine:[0,.35*l*w,.02*sin(a)*w]})
+}
+const boyPace=tread(boyKeys),emPace=tread(emKeys)
+function boyAt(t){
+ let P=stride(through(t,boyKeys),boyPace,t,t<16||t>PART1)
+ const clap=during(t,10.75,13.35,.25),c=(.5-.5*cos(t*15))*clap,b=sin(t*2.05+1),diz=during(t,24.1,28.4,.5),laugh=during(t,10.6,13.4)+during(t,29.6,31.4),j=sin(t*18+1)*laugh
+ P=add(P,{Lh:[.075*c,-.01*c,0],Rh:[-.075*c,-.01*c,0],spine:[.012*b+.014*j,0,.03*sin(t*3.1)*diz],tilt:[.03*sin(t*2.6)*diz,0,.05*sin(t*3.1)*diz],head:[-.012*j+.05*cos(t*3.1)*diz,.03*sin(t*.8),.09*sin(t*3.1+.8)*diz],
+  hips:[.018*sin(t*3.1)*diz,0,0],Rk:[0,.02*sin(t*3.1)*diz,.02*cos(t*3.1)*diz]})
+ if(diz>0)P=add(P,{Rh:[.02*sin(t*6)*diz,.05*sin(t*5)*diz,0],Lh:[0,.05*sin(t*5+2)*diz,0]})
+ const lid=[9.7,12,14.9,20.6,21.7,32.1].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0);P.face[4]=Math.max(P.face[4],lid);return P
+}
+
+// ---- camera: follow the ride, drop with the fall, move in for the two of them, open up for the throw
+const shot=(p,l,f=24,r=0)=>({p,l,f:[f],r:[r]})
+const camKeys=[[0,shot([.7,1.25,8.2],[.02,.98,0],24,.055)],[3,shot([-.5,1.16,6.9],[.05,.88,0],24,.07)],[6.6,shot([.25,1.2,7.2],[.06,.88,0],24,.055)],
+ [8.3,shot([.1,.92,7],[-.02,.68,.1],24,.0)],[9.8,shot([.1,1.42,8.6],[.05,.98,0],24)],[13.4,shot([.0,1.4,8.1],[.06,.95,0],24)],
+ [15.4,shot([.1,1.2,7],[.04,.86,.2],24)],[17.3,shot([-.1,1.3,7.4],[0,.98,.25],24)],[19.2,shot([.02,1.28,8.1],[-.02,.98,.25],24)],[22.4,shot([-.1,1.25,7.9],[-.02,.98,.25],24)],
+ [23.25,shot([-.12,1.24,8.5],[-.05,1.03,.2],24)],[24.4,shot([.04,1.3,9.7],[.045,1.09,.2],24)],[28.4,shot([.1,1.3,9.4],[.045,1.08,.2],24)],[31.4,shot([0,1.26,7.2],[.02,1.0,.25],24)],[34,shot([0,1.26,6.9],[.02,1.0,.25],24)]]
+const bough=(...b)=>({b:b.flat()}),day=k=>[[-1.75-k,.6,-.12,.5],[1.75+k,.46,.1,.5],[-1.75-k,.62,-.12,.52],[1.7+k,.84,-.05,.5]],eve=k=>[[-1.75-k*.4,-.84-k,.3,.54],[1.75+k*.4,-.78-k,-.3,.54]]
+const ridge0=[[-1.75,-.74,.3,.52],[4,.46,.1,.5],[-1.8,.6,-.12,.5],[4,.84,-.05,.5]]
+const boughKeys=[[0,bough(...ridge0,...eve(1))],[6.8,bough(...ridge0,...eve(1))],[8.4,bough([-1.9,-1.9,.3,.52],[3,.46,.1,.5],[-1.75,.6,-.12,.52],[3,.84,-.05,.5],...eve(1))],[9.6,bough([-1.9,-1.9,.3,.52],...day(0).slice(1),...eve(1))],
+ [22.2,bough([-1.9,-1.9,.3,.52],...day(0).slice(1),...eve(1))],[23.2,bough([-1.9,-1.9,.3,.52],...day(2).slice(1),...eve(1))],[24.6,bough([-1.9,-1.9,.3,.52],...day(2).slice(1),...eve(0))],[34,bough([-1.9,-1.9,.3,.52],...day(2).slice(1),...eve(0))]]
+camKeys.push(...next.cam(camKeys.at(-1)[1],shot))
+
+// ---- snow that is kicked, brushed and burst; each burst is solved in closed form
+const HIT=23.84,THROW=23.5,BRUSHES=[19.75,20.45,21.15]
+const M=new T.Matrix4(),q0=new T.Quaternion(),one=V(1,1,1)
+function burst(n,seed,age,life,at,dir,speed,spread,size,out){
+ if(age<0||age>life)return
+ for(let i=0;i<n;i++){const a=rnd(seed+i)*2*PI,e=rnd(seed+i+50)*spread,v=V(dir.x+cos(a)*e,dir.y+rnd(seed+i+90)*spread*.8,dir.z+sin(a)*e).multiplyScalar(speed*(.45+.75*rnd(seed+i+20)))
+  const p=at.clone().addScaledVector(v,age);p.y=Math.max(.004,p.y-4.2*age*age);out.push([p,size*(.35+rnd(seed+i+7))*(1-(age/life)**2.4)])}
+}
+const place=(o,p,q,s=one)=>{o.position.copy(p);o.quaternion.copy(q);o.scale.copy(s)}
+const euler=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
+const blendTo=(o,fromM,toP,toQ,w,arc,spin=0)=>{const p=V(),q=new T.Quaternion(),s=V();fromM.decompose(p,q,s);p.lerp(toP,w);p.y+=arc*4*w*(1-w);q.slerp(toQ,w);if(spin)q.multiply(euler(spin*w*(1-w)*4,0,0));place(o,p,q,s)}
+
+const kit={scene,camera,gl,isMob,headless,props,free,girl,boy,env,em:null,ski,anh,outfit,old:{skis,poles,helmet,ball,man,sign,dust,splat,stars},step,during,rnd,place,euler,burst:null}
+next.init(kit)
+
+// ---- Stage 2 background progressive loading (Anh.glb + Em-LongHair.glb) in live browser mode
+let boyReady=!!boy,hairReady=!!outfit.hair,stage2Ready=boyReady&&hairReady,stage2Promise=null
+if(!headless&&!stage2Ready){
+ const loadRetry=async(name,tries=3)=>{
+  let lastErr
+  for(let i=0;i<tries;i++){
+   try{return await loadGlb(name,false)}
+   catch(err){lastErr=err;await new Promise(r=>setTimeout(r,1200*(i+1)))}
+  }
+  throw lastErr
+ }
+ const hairP=loadRetry('Em-LongHair').then(donor=>{
+  hairDonor=donor
+  attachHairToOutfit(outfit,donor)
+  hairReady=!!outfit.hair
+ })
+ const boyP=loadRetry('Anh').then(anhScene=>{
+  attachBoyScene(anhScene)
+  kit.boy=boy;kit.anh=anh;kit.old.splat=splat
+  if(window.story)window.story.actors.boy=boy
+  boyReady=!!boy
+ })
+ stage2Promise=Promise.all([hairP,boyP]).then(async()=>{
+  if(boyReady&&hairReady){
+   await next.initStage2?.(kit)
+   stage2Ready=true
+  }
+ }).catch(err=>{console.warn('Stage 2 load failed:',err)})
+}
+
+let held=null
+function draw(t,liveTime=null){
+ t=Math.max(0,Math.min(LENGTH,t))
+ const clockTime=liveTime??t
+ const rest=ahead(t),P=emAt(t),B=boy?boyAt(t):null
+ if(B)B.at=[B.at[0]+rest.x,B.at[1],B.at[2]+rest.z]
+ // Hands meet for the pull; his glove finds her sleeve for the brushing.
+ const grip=V(.2,.54,.46).lerp(V(.1,.68,.44),step(t,15.3,16.2)),join=during(t,14.75,16.55,.45),dab=during(t,19.1,22.2,.45)
+ const peace=step(t,31.6,32.8),mid=V(.03,.585,.33),hands={girl:{L:peace?{to:mid,w:peace}:{to:grip,w:join}},boy:{}}
+ if(peace&&boy)hands.boy.R={to:mid.clone().add(V(.055,.0,.01)),w:peace}
+ if(t>PART1&&boy)next.reach(t,hands,P,B)
+ girl.apply(P,hands.girl)
+ const arm=girl.bones.Arm_L.getWorldPosition(V()).add(V(.07,.03+.028*sin(t*9),.1+.03*cos(t*9)))
+ if(boy){
+  if(!peace)hands.boy.R=join>0?{to:grip.clone().add(V(.03,.012,.0)),w:join}:{to:arm,w:dab}
+  boy.apply(B,hands.boy)
+ }
+ const head=girl.bones.Head.matrixWorld
+ // Skis pop off and land crossed behind her.
+ skis.forEach(({o,bone,m},i)=>{const from=M.multiplyMatrices(bone.matrixWorld,m).clone(),w=step(t,7.72+i*.08,8.5+i*.1)
+  blendTo(o,from,V(-.66+i*.13,.088+i*.034,-.42).add(rest),euler(i?.05:.02,i?.72:1.42,i?.06:0),w,.42,i?.9:-.7)})
+ poles.forEach(({o,grip:g,k},i)=>{const p=g.getWorldPosition(V()),d=girl.dir(P[k+'q']),len=T.MathUtils.clamp(d.y<-.25?p.y/-d.y:.66,.6,.74),w=step(t,14+i*.12,14.6+i*.12)
+  const from=new T.Matrix4().compose(p,new T.Quaternion().setFromUnitVectors(V(0,-1,0),d),V(1,len/.62,1))
+  blendTo(o,from,i?V(-.5,.03,.3):V(-.56,.035,.08),new T.Quaternion().setFromUnitVectors(V(0,-1,0),V(-.86,-.02,i?-.5:-.2).normalize()),w,.12)})
+ // Helmet lifts, hair drops free with a small bounce.
+ const up=step(t,17.12,17.55),off=step(t,17.55,18.25),hm=M.copy(head).multiply(new T.Matrix4().compose(V(0,.24*up,.02*up),euler(-.12*up,0,0),one)).clone()
+ blendTo(helmet,hm,V(-1.02,-.1,-.85),euler(-.12,.9,.1),off,.3);if(t>18.25&&t<18.7)helmet.position.y+=.05*Math.abs(sin((t-18.25)*7))*(1-(t-18.25)/.45)
+ const loose=t>17.3&&!!outfit.hair
+ if(outfit.hair)outfit.hair.visible=loose
+ outfit.short.visible=!loose
+ if(loose){const u=Math.min(1,(t-17.3)/.9),spring=1-Math.exp(-6*u)*cos(u*11);outfit.hair.scale.set(1,.55+.45*spring,1)
+  outfit.hair.rotation.set(.03*sin(t*2.1),0,.1*sin((t-17.6)*9)*during(t,17.6,19,.3)+.018*sin(t*1.7)+.05*sin(t*10)*during(t,24.6,28.6))}
+ // Snowball: packed behind her back, thrown, then all over his cheek.
+ const hand=girl.bones.Grip_R.getWorldPosition(V()).add(V(-.085,.0,.0).multiplyScalar(1-step(t,22.5,22.95)))
+ const face0=boy?boy.bones.Head.localToWorld(V(-.23,.13,.22)):V(.4,1.0,.2)
+ ball.visible=!!boy&&t>18.75&&t<HIT
+ if(ball.visible){if(t<THROW)held=hand.clone();else{girl.apply(emAt(THROW));held=girl.bones.Grip_R.getWorldPosition(V());girl.apply(P)}
+  const w=Math.max(0,(t-THROW)/(HIT-THROW)),p=held.lerp(face0,w);p.y+=.3*w*(1-w);place(ball,p,euler(t*9*(t>THROW),0,0),V(1,1,1).multiplyScalar(.92*step(t,18.75,19.15)))}
+ if(splat){
+  const stick=t<HIT?0:Math.min(1,(t-HIT)/.08),slide=step(t,28.45,28.75);splat.visible=stick*(1-slide)>.01
+  splat.children.forEach((m,i)=>m.scale.setScalar(m.userData.s*(1+.3*Math.exp(-(t-HIT)*7))*stick*(1-slide)*(1-.25*step(t,25+i*.3,28))));splat.position.y=-.03*step(t,25,28.4)
+ }
+ if(swirl.length){
+  const spin=step(t,HIT+.06,HIT+.3)*(1-step(t,28.75,28.95));swirl.forEach(({g,spiral,s})=>{g.visible=spin>.02;g.scale.setScalar(Math.max(.001,spin));spiral.rotation.z=-s*t*5.2})
+ }
+ if(boy){
+  const orbit=step(t,HIT+.3,HIT+.8)*(1-step(t,28.3,28.8)),crown=boy.bones.Head.localToWorld(V(0,.62,0))
+  stars.forEach((m,i)=>{const a=t*2.7+i*PI*.4;m.visible=orbit>.02;m.position.copy(crown).add(V(cos(a)*.38,.05+.05*sin(a*2+i),sin(a)*.24));m.rotation.set(.2*sin(t*3+i),a*.7,.3*sin(t*2+i));m.scale.setScalar(orbit*(i%2?.75:1.1))})
+ }else{
+  stars.forEach(m=>{m.visible=false})
+ }
+ dust.visible=t>8.3&&t<22;dust.children.forEach((m,i)=>m.scale.setScalar(m.userData.s*step(t,8.3,8.5)*(1-step(t,BRUSHES[i%3]+i*.06,BRUSHES[i%3]+.22+i*.06))))
+ const rise=a=>t<a?0:1-Math.exp(-6.5*(t-a))*cos((t-a)*12),grow=rise(8.75);place(man,V(-.6,-.5*(1-Math.min(1,grow)),-1.0).add(rest),euler(0,.32,.03*sin(t*1.4)*during(t,10,14)),V(2-Math.max(.4,grow),Math.max(.001,grow),2-Math.max(.4,grow)).multiplyScalar(.95));man.visible=grow>.01
+ const pop=rise(9.2);place(sign,V(-.66,1.13*Math.min(1.08,pop),-1.3).add(rest),euler(0,.1,.07+.03*sin(t*2)),V(1,1,1).multiplyScalar(1.7));sign.visible=pop>.01
+ // Particles
+ const out=[],s=ride(t),moving=t<BRAKE?1:Math.max(0,1-(t-BRAKE)/1.2)
+ if(moving>0)for(let i=0;i<150;i++){const life=.6,age=((t+i*.0173)%life),k=i%2?1:-1,side=V(H.z,0,-H.x),c=turn(ride(t-age)),pw=(.35+Math.abs(c)*1.2)*moving
+  const p=side.clone().multiplyScalar(k*.12+(-c*1.3+(rnd(i)-.5)*1.1)*age*pw*1.5).addScaledVector(H,-.35-(s-ride(Math.max(0,t-age)))*.75);p.y=.02+age*(1.5+1.3*rnd(i+9))*pw*1.35-3*age*age;if(p.y>0)out.push([p,(.008+.018*rnd(i+4))*pw*(1-age/life)*1.4])}
+ burst(90,11,t-8.2,1.1,V(-.12,.05,.1),V(0,1.1,.3),1.55,1.25,.032,out);burst(26,300,t-8.95,.7,V(-.2,.03,.3),V(0,.8,.3),.8,1,.02,out)
+ BRUSHES.forEach((b,i)=>burst(16,400+i*40,t-b,.8,arm,V(-.1,.35,.5),.62,.8,.014,out))
+ if(boy){
+  burst(80,600,t-HIT,1.0,face0,V(-.75,.55,.6),1.5,1.05,.026,out);burst(30,800,t-28.5,.9,face0,V(-.1,.2,.4),.6,.7,.026,out)
+ }
+ burst(34,950,t-8.78,.8,V(-.6,.05,-.95),V(0,1,.2),1.1,1,.026,out)
+ burst(18,900,t-18.25,.6,V(-1.02,.04,-.85),V(0,.8,.2),.7,1,.018,out)
+ kit.burst=(n,seed,age,life,at,dir,speed,spread,size)=>burst(n,seed,age,life,at,dir,speed,spread,size,out)
+ kit.liveTime=clockTime
+ next.frame(t,kit)
+ for(let i=0;i<bits.count;i++){const b=out[i];bits.setMatrixAt(i,b?M.compose(b[0],q0,V(b[1],b[1],b[1])):M.makeScale(0,0,0))}
+ bits.instanceMatrix.needsUpdate=true
+ // Camera and set
+ const c=through(t,camKeys),wide=Math.max(1,.5/camera.aspect);camera.position.set(...c.p).sub(V(...c.l)).multiplyScalar(wide).add(V(...c.l))
+ const shake=t>8.2&&t<8.8?.02*(1-(t-8.2)/.6)*sin(t*70):0;camera.position.y+=shake+.008*sin(t*.8);camera.up.set(sin(c.r[0]),cos(c.r[0]),0);camera.lookAt(...c.l);camera.fov=c.f[0];camera.updateProjectionMatrix()
+ const b=through(t,boughKeys).b,look={time:clockTime,dusk:step(t,21.2,24.4),scroll:s,end:END,heading:{x:H.x,y:H.z},track:1-step(t,18,20)*.6,feet:step(t,9.5,14),frame:[0,4,8,12,16,20].map(i=>b.slice(i,i+4))}
+ if(t>PART1)next.look(t,look)
+ env.update(look)
+ gl.render(scene,camera)
+}
+
+// ---- captions appear with the action
+const LINES=[[.5,6.5,'Anh vẽ tặng em một mùa đông<br>có tuyết. Ấy, chậm thôi em ơi!'],[9.4,13.5,'Tiếp đất thì… 1 điểm.<br>Còn nụ cười này, <b>100/100!</b>'],[19,22.6,'Đứng yên anh phủi tuyết cho.<br>Ơ, tay kia em giấu gì đấy?'],[24.5,29.6,'Anh phủi có tí tuyết thôi mà…<br>Em ném anh cả cục luôn à?'],...next.lines]
+let shown=-1
+function caption(t){const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)return;shown=i;line.classList.toggle('on',i>=0);if(i>=0)line.innerHTML=LINES[i][2]}
+function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',size);size()
+document.body.classList.add('ready')
+window.story={part1:PART1,draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene}
+if(query.has('t')){story.draw(+query.get('t'));document.title='done'}
+else if(!query.has('sheet')){
+ let clock=0,liveTime=0,last=performance.now(),playing=false,started=false,ended=false,holding=false,buffering=false,wakeLock=null
+ const ACTION_GATES=[
+  {id:'cocoa',t:64.25,label:'☕ Nắm tay đi uống cacao nóng',sfx:'sparkle'},
+  {id:'mtn2026',t:152.10,label:'✨ Nhìn lại hành trình 2026',sfx:'starChime'}
+ ]
+ let activeGate=null
+ const doneGates=new Set()
+ const actionBtn=document.querySelector('#actionbtn')
+ const setActiveGate=g=>{
+  activeGate=g
+  frame.classList.toggle('awaiting-action',!!g)
+  if(g){frame.dataset.gate=g.id;if(actionBtn)actionBtn.textContent=g.label}
+  else delete frame.dataset.gate
+ }
+ const confirmGate=()=>{
+  if(!activeGate)return
+  const g=activeGate
+  doneGates.add(g.id);setActiveGate(null)
+  window.__playGiftSfx?.(g.sfx,.95)
+  holdWake()
+ }
+ actionBtn?.addEventListener('click',e=>{e.stopPropagation();confirmGate()})
+ const veil=document.querySelector('#veil')
+ const holdWake=async()=>{try{if('wakeLock'in navigator&&!wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch{}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&started&&playing){wakeLock=null;holdWake()}})
+ const syncFinaleUI=()=>{
+  const showFinale=started&&(ended||clock>=LENGTH-7)
+  finaleBar?.classList.toggle('on',showFinale)
+  frame.classList.toggle('finale-actions',showFinale)
+ }
+ const togglePause=()=>{if(!started||ended)return;playing=!playing;if(!playing){holding=false;frame.classList.remove('holding')}frame.classList.toggle('paused',!playing)}
+ window.__toggleStoryPause=togglePause
+
+ // Chapter menu popover controls
+ const chapItems=[...(chapMenu?.querySelectorAll('button[data-t]')||[])]
+ const chapTimes=chapItems.map(b=>+b.dataset.t)
+ const highlightChapter=()=>{
+  let active=0
+  for(let i=0;i<chapTimes.length;i++)if(clock>=chapTimes[i]-.2)active=i
+  chapItems.forEach((b,i)=>b.classList.toggle('active',i===active))
+ }
+ const closeMenu=()=>{chapMenu?.classList.remove('open');chapBtn?.setAttribute('aria-expanded','false')}
+ const toggleMenu=()=>{
+  if(!chapMenu)return
+  const open=!chapMenu.classList.contains('open')
+  if(open)highlightChapter()
+  chapMenu.classList.toggle('open',open)
+  chapBtn?.setAttribute('aria-expanded',String(open))
+ }
+ chapBtn?.addEventListener('click',e=>{e.stopPropagation();toggleMenu()})
+
+ const startGift=()=>{
+  if(started)return
+  if(isTimeLocked){shakeLocked();return}
+  started=true;playing=true;ended=false;holding=false;doneGates.clear();setActiveGate(null);clock=0;liveTime=0;last=performance.now()
+  window.__startGiftAudio?.()
+  holdWake()
+  gate?.classList.add('hide')
+  chapBtn?.classList.add('on')
+  syncFinaleUI()
+ }
+
+ let jumpSeq=0
+ const jumpTo=async targetT=>{
+  const seq=++jumpSeq
+  closeMenu()
+  if(!started)startGift()
+  if(targetT>=8&&!stage2Ready&&stage2Promise){
+   buffering=true;frame.classList.add('buffering')
+   try{await stage2Promise}catch{}
+   if(seq!==jumpSeq)return
+   buffering=false;frame.classList.remove('buffering')
+   if(!stage2Ready)return
+  }
+  clock=Math.max(0,Math.min(LENGTH,targetT))
+  ended=clock>=LENGTH
+  doneGates.clear();for(const g of ACTION_GATES)if(clock>=g.t+.15)doneGates.add(g.id)
+  setActiveGate(null)
+  holding=false;playing=true;shown=-1
+  frame.classList.remove('paused','holding')
+  syncFinaleUI()
+  window.__seekGiftAudio?.(clock)
+  holdWake()
+ }
+ chapItems.forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();jumpTo(+b.dataset.t)}))
+
+ // Instagram Story / TikTok style Hold-to-Pause: press & hold (>=220ms without dragging) freezes story & captions while snow/music stay softly alive!
+ let holdTimer=null,holdX=0,holdY=0,holdId=null
+ const endHold=()=>{
+  if(holdTimer){clearTimeout(holdTimer);holdTimer=null}
+  holdId=null
+  if(holding){
+   holding=false
+   frame.classList.remove('holding')
+   frame.dataset.lastHoldEnd=String(performance.now())
+  }
+ }
+ // First quick tap on canvas hides #hint permanently (or confirms active story action prompt when awaiting!) without firing on UI buttons or holds
+ let tapId=null,tapT=0,tapX=0,tapY=0
+ canvas.addEventListener('pointerdown',e=>{if(!started||e.button>0)return;tapId=e.pointerId;tapT=performance.now();tapX=e.clientX;tapY=e.clientY})
+ canvas.addEventListener('pointerup',e=>{if(tapId!==e.pointerId)return;tapId=null;if(performance.now()-tapT<260&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<16){if(activeGate){confirmGate();return}hintEl?.classList.add('dismissed')}})
+ canvas.addEventListener('pointercancel',()=>{tapId=null})
+
+ frame.addEventListener('contextmenu',e=>e.preventDefault())
+ frame.addEventListener('pointerdown',e=>{
+  if(chapMenu?.classList.contains('open')&&!e.target?.closest?.('#chapmenu,#chapbtn'))closeMenu()
+  if(!started||!playing||ended||activeGate||e.button>0||e.target?.closest?.('button,#gate,#chapmenu'))return
+  endHold()
+  holdId=e.pointerId;holdX=e.clientX;holdY=e.clientY
+  holdTimer=setTimeout(()=>{
+   holdTimer=null
+   if(started&&playing&&!ended&&!activeGate){holding=true;frame.classList.add('holding')}
+  },220)
+ })
+ frame.addEventListener('pointermove',e=>{
+  if(holdId===null||e.pointerId!==holdId)return
+  if(!holding&&Math.hypot(e.clientX-holdX,e.clientY-holdY)>16){
+   if(holdTimer){clearTimeout(holdTimer);holdTimer=null}
+   holdId=null
+  }
+ })
+ addEventListener('pointerup',e=>{if(holdId!==null&&e.pointerId===holdId)endHold()})
+ addEventListener('pointercancel',endHold)
+ addEventListener('blur',endHold)
+
+ // ---- Countdown Lock until 00:00 · 31.12.2026 (UTC+7); use ?preview=1 to preview early or ?demo=5 to test live unlock!
+ const TARGET_UNLOCK_MS=new Date('2026-12-31T00:00:00+07:00').getTime()
+ const PREVIEW_BYPASS=query.get('preview')==='1'||headless
+ const DEMO_SEC=Number(query.get('demo'))
+ const UNLOCK_MS=PREVIEW_BYPASS?0:(Number.isFinite(DEMO_SEC)&&DEMO_SEC>0?Date.now()+Math.min(3600,DEMO_SEC)*1000:TARGET_UNLOCK_MS)
+ const cdPanel=document.querySelector('#cdpanel'),cdLbl=document.querySelector('#cdlbl'),gnote=document.querySelector('#gnote'),envCard=document.querySelector('.envelope')
+ const cdD=document.querySelector('#cdd'),cdH=document.querySelector('#cdh'),cdM=document.querySelector('#cdm'),cdS=document.querySelector('#cds')
+ const WHISPERS=[
+  'Chưa tới ngày cuối năm đâu Linh ơi… Đợi thêm chút nữa nhé ♥',
+  'Niêm phong sẽ mở đúng 00:00 ngày 31.12.2026 nhé ✦',
+  'Món quà của Tú vẫn đang giữ ấm chờ em ngày cuối 2026 ♥'
+ ]
+ let isTimeLocked=!PREVIEW_BYPASS&&Date.now()<UNLOCK_MS,whisperI=0,whisperT=null,cdTimer=null
+ const pad2=n=>String(Math.max(0,Math.floor(n))).padStart(2,'0')
+ const shakeLocked=()=>{
+  for(const el of [envCard,gbtn]){if(!el)continue;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+  if(gnote){
+   gnote.classList.add('whisper');gnote.textContent=WHISPERS[whisperI++%WHISPERS.length]
+   clearTimeout(whisperT)
+   whisperT=setTimeout(()=>{if(isTimeLocked&&gnote){gnote.classList.remove('whisper');gnote.textContent='Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.'}},3200)
+  }
+ }
+ const tickCountdown=()=>{
+  const rem=Math.max(0,UNLOCK_MS-Date.now()),was=isTimeLocked
+  isTimeLocked=!PREVIEW_BYPASS&&rem>0
+  if(isTimeLocked){
+   const s=Math.ceil(rem/1000)
+   if(cdD)cdD.textContent=pad2(s/86400);if(cdH)cdH.textContent=pad2((s%86400)/3600)
+   if(cdM)cdM.textContent=pad2((s%3600)/60);if(cdS)cdS.textContent=pad2(s%60)
+   cdPanel?.classList.remove('hidden');cdPanel?.classList.toggle('imminent',s<=10)
+   gate?.classList.add('locked')
+   if(gbtn)gbtn.textContent='🔒 Hẹn Linh 00:00 · 31.12.2026'
+  }else{
+   if(cdTimer){clearInterval(cdTimer);cdTimer=null}
+   gate?.classList.remove('locked')
+   if(gbtn)gbtn.textContent='Mở thư cùng anh ♥'
+   if(was){
+    if(cdD)cdD.textContent='00';if(cdH)cdH.textContent='00';if(cdM)cdM.textContent='00';if(cdS)cdS.textContent='00'
+    cdPanel?.classList.add('imminent')
+    if(cdLbl)cdLbl.textContent='✦ Ngày cuối 2026 · Đã mở niêm phong ✦'
+    if(gnote){gnote.classList.add('whisper');gnote.textContent='Đến giờ rồi! Chạm vào phong thư để mở quà của Tú nhé ♥'}
+    window.__playGiftSfx?.('sparkle',1)
+   }else{
+    cdPanel?.classList.add('hidden')
+   }
+  }
+ }
+ tickCountdown()
+ if(isTimeLocked){
+  if(gnote)gnote.textContent='Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.'
+  cdTimer=setInterval(tickCountdown,250)
+ }
+
+ if(gfill)gfill.style.width='100%'
+ if(gstat)gstat.textContent=isTimeLocked?'Thư đã niêm phong sẵn sàng ✨':'Thư đã sẵn sàng ✨'
+ gate?.classList.add('ready')
+ gbtn?.addEventListener('click',e=>{e.stopPropagation();startGift()})
+ gate?.addEventListener('click',e=>{if(gate.classList.contains('ready')||isTimeLocked){e.stopPropagation();startGift()}})
+ replayBtn?.addEventListener('click',e=>{
+  e.stopPropagation();closeMenu()
+  ended=false;holding=false;doneGates.clear();setActiveGate(null);clock=0;liveTime=0;playing=true;shown=-1
+  frame.classList.remove('paused','holding')
+  syncFinaleUI()
+  window.__restartGiftAudio?.()
+  holdWake()
+ })
+ rewishBtn?.addEventListener('click',e=>{e.stopPropagation();jumpTo(184.0)})
+
+ addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&chapMenu?.classList.contains('open')){closeMenu();e.preventDefault();return}
+  if(!started&&(e.key===' '||e.key==='Enter')){startGift();e.preventDefault();return}
+  if(activeGate&&(e.key===' '||e.key==='Enter')){confirmGate();e.preventDefault();return}
+  if(e.key===' '){togglePause();e.preventDefault()}
+  if(e.key==='ArrowRight'){
+   if(activeGate){confirmGate();e.preventDefault();return}
+   const cap=stage2Ready?LENGTH:7.95
+   ended=false;clock=Math.min(cap,clock+2);for(const g of ACTION_GATES)if(clock>=g.t+.15)doneGates.add(g.id);shown=-1;syncFinaleUI();window.__seekGiftAudio?.(clock)
+  }
+  if(e.key==='ArrowLeft'){
+   setActiveGate(null)
+   ended=false;clock=Math.max(0,clock-2);for(const g of ACTION_GATES)if(clock<g.t-.5)doneGates.delete(g.id);shown=-1;syncFinaleUI();window.__seekGiftAudio?.(clock)
+  }
+ })
+ // Render first frame smoothly behind the gate so GPU shaders warm up before tap!
+ story.draw(0)
+ gl.setAnimationLoop(now=>{
+  const dt=Math.min(.05,(now-last)/1000);last=now
+  if(!started){veil.style.opacity='0';return}
+  if(playing){
+   liveTime+=dt
+   if(!ended&&!holding&&!activeGate){
+    // Softly hold clock before Anh (8.0s) or LongHair (17.0s) if Stage 2 is still downloading on ultra-slow 3G
+    const needBoy=clock>=7.95&&(!boyReady||!stage2Ready)
+    const needHair=clock>=16.95&&!hairReady
+    const waitS2=needBoy||needHair
+    if(waitS2!==buffering){buffering=waitS2;frame.classList.toggle('buffering',buffering)}
+    if(!waitS2){
+     const prevClock=clock
+     clock+=dt
+     if(!boyReady||!stage2Ready)clock=Math.min(clock,7.95)
+     else if(!hairReady)clock=Math.min(clock,16.95)
+     for(const g of ACTION_GATES){
+      if(!doneGates.has(g.id)&&prevClock<=g.t&&clock>=g.t){
+       clock=g.t;setActiveGate(g);endHold();break
+      }
+     }
+     if(clock>=LENGTH){clock=LENGTH;ended=true;endHold()}
+    }
+    syncFinaleUI()
+   }
+  }
+  veil.style.opacity=1-step(clock,0,.7)
+  draw(clock,(ended||holding||buffering||activeGate)?liveTime:clock)
+  caption(clock)
+  bar.style.transform=`scaleX(${clock/LENGTH})`
+ })
+}

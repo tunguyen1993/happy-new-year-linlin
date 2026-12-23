@@ -1,0 +1,84 @@
+// Poses an actor from plain numbers, so every shot can be blended, scrubbed and replayed.
+// Hand and foot goals are in the actor's own frame (metres on Em's scale, +Z forward, _L is +X).
+import * as T from 'three'
+import {find,face} from './rig.mjs'
+const V=(...a)=>new T.Vector3(...a),Q=()=>new T.Quaternion()
+export const STAND={
+ at:[0,0,0],yaw:[0],hips:[0,-.012,0],tilt:[0,0,0],spine:[0,0,0],head:[0,0,0],
+ // hand goal, elbow direction, finger direction, palm direction, [explicit wrist, curl, spread]
+ Lh:[.29,.5,.05],Le:[.5,0,-1],Lf:[0,-1,0],Lp:[-1,0,0],Lc:[0,.25,0],
+ Rh:[-.29,.5,.05],Re:[-.5,0,-1],Rf:[0,-1,0],Rp:[1,0,0],Rc:[0,.25,0],
+ // ankle goal, [toe yaw, pitch, roll], knee direction
+ Lk:[.112,.066,0],Lt:[.2,0,0],Ln:[.2,0,1],
+ Rk:[-.112,.066,0],Rt:[-.2,0,0],Rn:[-.2,0,1],
+ // joy, smile, surprise, wail, blink, look x, look y, brow, worry
+ face:[0,1,0,0,0,0,0,0,0]
+}
+export const pose=(base,over)=>({...base,...over})
+export const add=(p,over)=>{const o={...p};for(const k in over)o[k]=p[k].map((v,i)=>v+(over[k][i]??0));return o}
+const each=(a,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k].map((v,i)=>f(k,i,v))]))
+export const mix=(a,b,w)=>each(a,(k,i,v)=>v+(b[k][i]-v)*w)
+// Smooth path through timed poses. Speed carries through the middle keys instead of stopping on each.
+export function through(t,keys){
+ if(t<=keys[0][0])return keys[0][1]
+ const n=keys.length-1;if(t>=keys[n][0])return keys[n][1]
+ let i=0;while(t>=keys[i+1][0])i++
+ const [t0,a]=keys[i],[t1,b]=keys[i+1],h=t1-t0,s=(t-t0)/h,pre=keys[i-1],post=keys[i+2]
+ return each(a,(k,c,p)=>{
+  const q=b[k][c],flat=(u,v)=>u*v<=0?0:Math.sign(u)*Math.min(Math.abs(u+v)/2,3*Math.min(Math.abs(u),Math.abs(v)))
+  const d=(q-p)/h,m0=pre?flat((p-pre[1][k][c])/(t0-pre[0]),d):0,m1=post?flat(d,(post[1][k][c]-q)/(post[0]-t1)):0
+  return p+s*(h*m0+s*(3*(q-p)-h*(2*m0+m1)+s*(2*(p-q)+h*(m0+m1))))
+ })
+}
+export class Actor{
+ constructor(root,rest,boy=false){
+  this.root=root;this.k=boy?1.054:1;this.bones={};this.rest=[]
+  root.traverse(o=>{if(!o.isBone)return;this.bones[o.name]=o;const r=find(rest,o.name);this.rest.push([o,r.position.clone(),r.quaternion.clone()])})
+  root.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false}})
+ }
+ // Two-bone solve. The chain keeps its rest twist, which suits round sleeves and trousers.
+ limb(a,b,c,goal,bend){
+  const p=a.getWorldPosition(V()),l=p.distanceTo(b.getWorldPosition(V())),m=b.getWorldPosition(V()).distanceTo(c.getWorldPosition(V()))
+  const axis=goal.clone().sub(p),d=T.MathUtils.clamp(axis.length(),Math.abs(l-m)+.004,(l+m)*.997);axis.normalize()
+  const along=(l*l-m*m+d*d)/(2*d),side=bend.clone().addScaledVector(axis,-bend.dot(axis)).normalize()
+  this.aim(a,b,p.clone().addScaledVector(axis,along).addScaledVector(side,Math.sqrt(Math.max(0,l*l-along*along))))
+  this.aim(b,c,p.clone().addScaledVector(axis,d))
+ }
+ aim(a,b,to){
+  const p=a.getWorldPosition(V()),turn=Q().setFromUnitVectors(b.getWorldPosition(V()).sub(p).normalize(),to.clone().sub(p).normalize())
+  this.turn(a,turn.multiply(a.getWorldQuaternion(Q())))
+ }
+ turn(bone,world){bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(world));bone.updateWorldMatrix(false,true)}
+ world(v){return V(...v).multiplyScalar(this.k).applyMatrix4(this.root.matrixWorld)}
+ dir(v){return V(...v).normalize().applyQuaternion(this.root.quaternion)}
+ apply(P,reach={}){
+  const B=this.bones,E=(x,y,z)=>Q().setFromEuler(new T.Euler(x,y,z,'YXZ'))
+  for(const [o,p,q] of this.rest){o.position.copy(p);o.quaternion.copy(q)}
+  this.root.position.set(...P.at);this.root.rotation.set(0,P.yaw[0],0)
+  B.Hips.position.addScaledVector(V(...P.hips),this.k);B.Hips.quaternion.multiply(E(...P.tilt))
+  const part=(n,v,w)=>B[n].quaternion.multiply(E(v[0]*w,v[1]*w,v[2]*w))
+  part('Spine',P.spine,.45);part('Chest',P.spine,.55);part('Neck',P.head,.35);part('Head',P.head,.65)
+  for(const [id,s] of [['L',1],['R',-1]]){
+   const lift=T.MathUtils.clamp((P[id+'h'][1]-.74)*1.5,0,.42);B['Clavicle_'+id].quaternion.multiply(E(0,0,s*lift))
+  }
+  this.root.updateMatrixWorld(true)
+  for(const [id,s] of [['L',1],['R',-1]]){
+   const goal=this.world(P[id+'h']),r=reach[id];if(r)goal.lerp(r.to,r.w)
+   this.limb(B['Arm_'+id],B['Forearm_'+id],B['Hand_'+id],goal,this.dir(P[id+'e']))
+   const [w,curl,spread]=P[id+'c'],hand=B['Hand_'+id]
+   if(w>.001){
+    const y=this.dir(P[id+'f']).negate(),x=this.dir(P[id+'p']).multiplyScalar(-s);x.addScaledVector(y,-x.dot(y)).normalize()
+    this.turn(hand,hand.getWorldQuaternion(Q()).slerp(Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,V().crossVectors(x,y))),Math.min(1,w)))
+   }
+   ;['Index','Middle','Ring','Little'].forEach((n,i)=>{
+    B[n+'1_'+id].rotateZ(-s*curl*1.05).rotateX((i-1.5)*-spread*.22);B[n+'2_'+id].rotateZ(-s*curl*1.1)
+   })
+   B['Thumb1_'+id].rotateX(-spread*.35+Math.max(0,curl-.4)*.5)
+   this.limb(B['Thigh_'+id],B['Shin_'+id],B['Foot_'+id],this.world(P[id+'k']),this.dir(P[id+'n']))
+   const [ty,tp,tr]=P[id+'t'];this.turn(B['Foot_'+id],this.root.quaternion.clone().multiply(E(tp,ty,tr)))
+   hand.updateWorldMatrix(false,true)
+  }
+  const [joy,smile,gasp,wail,blink,lx,ly,brow,worry]=P.face,open=Math.min(1,Math.max(0,joy)+Math.max(0,gasp)+Math.max(0,wail)),c=v=>Math.min(1,Math.max(0,v))
+  face(this.root,{Joy:c(joy),SoftSmile:c(smile*(1-open)),Surprise:c(gasp),Wail:c(wail),Blink:c(blink),LookLeft:c(lx),LookRight:c(-lx),LookUp:c(ly),LookDown:c(-ly),BrowUp:c(brow),Worry:c(worry)})
+ }
+}

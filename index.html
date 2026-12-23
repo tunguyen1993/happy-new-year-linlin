@@ -1,278 +1,259 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b142b" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Tặng Em Một Trời Pháo Hoa — Happy New Year 2027</title>
-  <meta name="description" content="Một món quà nhỏ từ Tú dành tặng em ngày cuối năm 2026 ♥" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="Tặng Em Một Trời Pháo Hoa — 2027" />
-  <meta property="og:description" content="Một món quà nhỏ từ Tú dành tặng em ngày cuối năm 2026 ♥" />
-  <meta property="og:url" content="https://tunguyen1993.github.io/happy-new-year-linlin/" />
-  <meta property="og:image" content="https://tunguyen1993.github.io/happy-new-year-linlin/assets/og-cover.jpg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b142b'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='36' fill='%23f4d398'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,500;0,600;1,500;1,600&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=14" />
-</head>
-<body>
-  <main id="app" class="app-shell">
-    <div id="stage-frame" class="stage-frame">
-      <!-- Layer 1: Razor-Sharp Rock-Steady Dual Crossfade Artwork (ZERO UV distortion, ZERO dizziness!) -->
-      <div class="art-stage" id="art-stage" aria-hidden="true">
-        <img id="art-layer-a" class="art-img is-active" alt="" decoding="async" />
-        <img id="art-layer-b" class="art-img" alt="" decoding="async" />
-        <div id="chapter-veil" class="chapter-veil"></div>
-        <div class="top-scrim"></div>
-        <div class="bottom-scrim"></div>
-      </div>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b142b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Tặng Linh Một Trời Pháo Hoa — 2027</title>
+<meta name="description" content="Một món quà nhỏ từ Tú dành tặng Linh ngày cuối năm 2026 ♥">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tặng Linh Một Trời Pháo Hoa — 2027">
+<meta property="og:description" content="Một món quà nhỏ từ Tú dành tặng Linh ngày cuối năm 2026 ♥">
+<meta property="og:url" content="https://tunguyen1993.github.io/happy-new-year-linlin/">
+<meta property="og:image" content="https://tunguyen1993.github.io/happy-new-year-linlin/assets/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b142b'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='36' fill='%23f4d398'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b142b;overflow:hidden}
+body{display:grid;place-items:center;font-family:'Be Vietnam Pro',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+#frame{position:relative;container-type:size;height:100dvh;width:min(100vw,calc(100dvh*.62));overflow:hidden;background:#0b142b;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#frame::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0b1836b8,#0b183600 25%,#0b183600 80%,#0b183655)}
+#line{position:absolute;z-index:2;top:max(3.2%,env(safe-area-inset-top));left:4.5%;right:4.5%;margin:0;padding:10px 14px;border-radius:16px;background:#13234dd9;border:1px solid #ffffff2b;color:#fff6e8;text-align:center;text-wrap:balance;font-size:clamp(16px,4.3vw,19px);line-height:1.45;opacity:0;transform:translateY(-8px);backdrop-filter:blur(7px);box-shadow:0 8px 24px #060d2044;transition:opacity .42s ease,transform .5s cubic-bezier(.2,.8,.2,1),background .5s ease,border-color .5s ease}
+#line.on{opacity:1;transform:none}
+#line.sky{background:transparent;border-color:transparent;backdrop-filter:none;box-shadow:none;padding:6px 8px;color:#fff9ee;text-shadow:0 2px 16px #060d22f5,0 0 24px #f4d39866}
+#line.cocoa{background:#341e15de;border-color:#f4d39868;color:#fff5e4;box-shadow:0 10px 26px #12090566}
+#line.letter{background:#111f40de;border-color:#f4d3984d;color:#fff6e8;box-shadow:0 10px 26px #060d2255}
+#line.accent{font-size:clamp(20px,5.6vw,24px);letter-spacing:.015em}
+#line.accent em{font-style:italic;color:#fff6dc;font-weight:600}
+#line.finale{font-size:clamp(17px,4.6vw,20px);line-height:1.44}
+#line strong{font-weight:700;color:#fffdf6}
+#line .sub{display:block;margin-top:5px;font-size:max(14px,.88em);font-style:italic;color:#f6dca8;font-weight:400;line-height:1.4}
+#line .sig{display:block;margin-top:4px;font-size:max(17px,1.06em);font-style:italic;font-weight:600;color:#ffe6aa;letter-spacing:.02em}
+#hint{position:absolute;z-index:2;left:50%;bottom:58px;transform:translateX(-50%);padding:5px 13px;border-radius:999px;background:#0e1b38aa;border:1px solid #f4d3983d;color:#f7e4bc;font-size:clamp(12px,3.2vw,13.5px);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s ease,bottom .35s ease}
+#hint.on{opacity:.92}
+#hint.dismissed{opacity:0!important;pointer-events:none!important}
+.finale-actions #hint{bottom:102px}
+#holdbadge,#bufbadge{position:absolute;z-index:3;left:50%;bottom:58px;transform:translateX(-50%);padding:5px 13px;border-radius:999px;background:#0c1733cc;border:1px solid #ffe4a455;color:#fff4dc;font-size:clamp(12px,3.2vw,13px);white-space:nowrap;pointer-events:none;opacity:0;backdrop-filter:blur(6px);transition:opacity .22s ease,bottom .35s ease}
+.finale-actions #holdbadge,.finale-actions #bufbadge{bottom:102px}
+.holding #holdbadge{opacity:.95}
+.buffering #bufbadge{opacity:.95}
+.holding #hint,.buffering #hint{opacity:0}
 
-      <!-- Layer 2-3: Calm Transparent Three.js WebGL Atmosphere Overlay (Fine Snow, 3D Fireworks, Aurora, Steam) -->
-      <canvas id="stage-canvas" class="stage-canvas" aria-hidden="true"></canvas>
+/* ---- Interactive story action button (Cocoa invitation & 2026 journey transition) ---- */
+#actionbtn{position:absolute;z-index:5;left:50%;bottom:64px;transform:translateX(-50%) translateY(10px);padding:11px 22px;border-radius:999px;border:1px solid #fff0c2aa;background:linear-gradient(92deg,#fbf0c9 0%,#f4d284 55%,#ecc069 100%);color:#2b1a0c;font-family:inherit;font-size:clamp(13.5px,3.9cqw,15.5px);font-weight:700;letter-spacing:.01em;white-space:nowrap;cursor:pointer;box-shadow:0 10px 28px #04091899,0 0 26px #f5cb705c;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.awaiting-action #actionbtn{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);animation:gctaglow 2.6s ease-in-out infinite}
+.awaiting-action #actionbtn:active{transform:translateX(-50%) scale(.96)}
+.awaiting-action #hint,.awaiting-action #holdbadge{opacity:0!important}
 
-      <!-- Layer 4A: Ultra-Slim Single-Row Top Bar (Compact 5-Icon Pill + Mute, NO "Hồi" text!) -->
-      <header id="top-nav" class="top-nav is-hidden">
-        <div class="chapter-bar" id="chapter-bar" role="tablist" aria-label="Chuyển nhanh chương">
-          <button class="chap-tab" data-chapter="1" type="button" title="Chương 1" aria-label="Chương 1">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/></svg>
-          </button>
-          <button class="chap-tab" data-chapter="2" type="button" title="Chương 2" aria-label="Chương 2">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>
-          </button>
-          <button class="chap-tab" data-chapter="3" type="button" title="Chương 3" aria-label="Chương 3">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><path d="M6 3v2M10 3v2M14 3v2"/></svg>
-          </button>
-          <button class="chap-tab" data-chapter="4" type="button" title="Chương 4" aria-label="Chương 4">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 7l9 6 9-6"/></svg>
-          </button>
-          <button class="chap-tab" data-chapter="5" type="button" title="Chương 5" aria-label="Chương 5">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"/></svg>
-          </button>
-        </div>
-        <button id="btn-mute" class="icon-btn" type="button" title="Bật / Tắt âm thanh" aria-label="Âm thanh">♪</button>
-      </header>
+/* ---- Chapter jump button & popover ---- */
+#chapbtn{position:absolute;z-index:4;left:12px;bottom:14px;height:36px;padding:0 12px;border-radius:999px;border:1px solid #f4d3984d;background:#13234dcc;color:#fff6e8;font-family:inherit;font-size:12.5px;font-weight:500;display:flex;align-items:center;gap:5px;cursor:pointer;backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .4s ease,border-color .2s ease,background .2s ease}
+#chapbtn.on{opacity:.82;pointer-events:auto}
+#chapbtn:hover,#chapbtn[aria-expanded="true"]{opacity:1;border-color:#f4d3988c;background:#182d5ee6}
+#chapmenu{position:absolute;z-index:6;left:12px;bottom:58px;width:min(248px,calc(100% - 24px));padding:7px;border-radius:16px;background:#0d1a38ee;border:1px solid #f4d3984d;backdrop-filter:blur(12px);box-shadow:0 16px 38px #040918b8;display:flex;flex-direction:column;gap:3px;opacity:0;pointer-events:none;transform:translateY(8px) scale(.97);transform-origin:bottom left;transition:opacity .22s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
+#chapmenu.open{opacity:1;pointer-events:auto;transform:none}
+#chapmenu .cm-title{padding:4px 9px 5px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#d6c094;border-bottom:1px solid #f4d39822;margin-bottom:2px}
+#chapmenu button{width:100%;text-align:left;padding:8px 10px;border:none;border-radius:10px;background:transparent;color:#f5ebd8;font-family:inherit;font-size:12.8px;line-height:1.25;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;transition:background .16s ease,color .16s ease}
+#chapmenu button span.t{font-size:11px;color:#9eb5dc;font-variant-numeric:tabular-nums}
+#chapmenu button:hover,#chapmenu button:focus-visible{background:#ffffff14;color:#fff9ec;outline:none}
+#chapmenu button.active{background:#f4d39826;color:#ffe8b2;font-weight:600}
+#chapmenu button.active span.t{color:#f5d592}
 
-      <!-- Layer 4B: Story Dialogue & Wishes Stage -->
-      <section id="story-stage" class="story-stage is-hidden" aria-live="polite">
-        <div id="story-card" class="story-card theme-comic">
-          <p id="story-text" class="story-text"></p>
-          <p id="story-sub" class="story-sub is-hidden"></p>
-          <p id="story-sig" class="story-sig is-hidden"></p>
-        </div>
-        <div id="sky-hint" class="sky-hint is-hidden">✦ Chạm bầu trời để bắn pháo hoa</div>
-      </section>
+/* ---- Finale actions bar (centered cleanly above bottom icons) ---- */
+#finale-bar{position:absolute;z-index:4;left:50%;bottom:58px;transform:translateX(-50%) translateY(6px);display:flex;align-items:center;justify-content:center;gap:8px;max-width:calc(100% - 20px);opacity:0;pointer-events:none;transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+#finale-bar.on{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+#replay,#rewish{height:36px;padding:0 12px;border-radius:999px;font-family:inherit;font-size:clamp(11.5px,3.3cqw,13.2px);font-weight:500;white-space:nowrap;cursor:pointer;backdrop-filter:blur(7px);transition:transform .18s ease,background .2s ease,border-color .2s ease}
+#replay{border:1px solid #f4d39855;background:#13234dd8;color:#fff6e8}
+#rewish{border:1px solid #ffe4a488;background:linear-gradient(180deg,#2a3e72e6,#172852e6);color:#ffefc9;box-shadow:0 6px 20px #060d2066}
+#replay:active,#rewish:active{transform:scale(.96)}
 
-      <!-- Layer 4C: Minimal Floating Bottom Pill (Simple, Clear, Non-Intrusive!) -->
-      <footer id="bottom-nav" class="bottom-nav is-hidden">
-        <div id="nav-first-hint" class="nav-first-hint">Chạm “Tiếp” hoặc vuốt để lật trang</div>
-        <div class="nav-dock">
-          <button id="btn-prev" class="dock-icon" type="button" title="Trang trước" aria-label="Trang trước">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-          </button>
-          <span id="page-counter" class="dock-counter">1 / 18</span>
-          <button id="btn-next" class="dock-next" type="button" aria-label="Trang tiếp theo">
-            <span id="btn-next-label">Tiếp</span>
-            <svg class="dock-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-          </button>
-        </div>
-      </footer>
+/* ---- Romantic Winter Envelope Gate (a0.jpg aesthetic) ---- */
+#gate{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5cqh,12px);padding:clamp(18px,3.6cqh,28px) clamp(18px,5.6cqw,26px);text-align:center;color:#fff7e8;background:radial-gradient(ellipse at 50% 24%,#192d59 0%,#0f1c3b 54%,#091227 100%);transition:opacity .7s ease;overflow:hidden}
+#gate.hide{opacity:0;pointer-events:none}
+#gate .gframe{position:absolute;inset:clamp(9px,2.5cqw,14px);border:1px solid #e7cb8b36;border-radius:8px;pointer-events:none}
+#gate .gframe::before{content:'';position:absolute;inset:3px;border:1px solid #e7cb8b14;border-radius:5px}
+#gate .gcorn{position:absolute;width:24px;height:24px;pointer-events:none;opacity:.62}
+#gate .gc-tl{top:clamp(9px,2.5cqw,14px);left:clamp(9px,2.5cqw,14px)}
+#gate .gc-tr{top:clamp(9px,2.5cqw,14px);right:clamp(9px,2.5cqw,14px);transform:scaleX(-1)}
+#gate .gc-bl{bottom:clamp(9px,2.5cqw,14px);left:clamp(9px,2.5cqw,14px);transform:scaleY(-1)}
+#gate .gc-br{bottom:clamp(9px,2.5cqw,14px);right:clamp(9px,2.5cqw,14px);transform:scale(-1)}
+#gate .gstars{position:absolute;inset:0;pointer-events:none}
+#gate .gstars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff3d6;opacity:.45;animation:gtwinkle 3.8s ease-in-out infinite}
+#gate .gstars i:nth-child(2n){width:2.5px;height:2.5px;background:#f5d58e;animation-duration:4.8s;animation-delay:.9s}
+#gate .gstars i:nth-child(3n){opacity:.28;animation-duration:5.6s;animation-delay:1.8s}
+@keyframes gtwinkle{0%,100%{opacity:.22;transform:scale(.85)}50%{opacity:.82;transform:scale(1.25)}}
 
-      <!-- Finale Compact Action Bar (Page 18) -->
-      <footer id="finale-nav" class="bottom-nav is-hidden">
-        <div class="nav-dock nav-dock--finale">
-          <button id="btn-firework" class="dock-next" type="button">✦ Pháo hoa</button>
-          <button id="btn-replay" class="dock-ghost" type="button">↺ Xem lại</button>
-        </div>
-      </footer>
+#gate .ghead{position:relative;display:flex;align-items:center;gap:8px;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-size:clamp(9.5px,2.8cqw,11.5px);letter-spacing:.15em;color:#e9d6ad;text-transform:uppercase;white-space:nowrap}
+#gate .ghead::before,#gate .ghead::after{content:'';width:clamp(14px,5.5cqw,28px);height:1px;background:linear-gradient(90deg,transparent,#e6c88488)}
+#gate .ghead::after{background:linear-gradient(90deg,#e6c88488,transparent)}
 
-      <!-- Cover Gate: Vintage European Aristocratic Wax-Sealed Letter -->
-      <section id="intro-gate" class="intro-gate">
-        <!-- Ornate European Gold-Foil Filigree Frame -->
-        <div class="euro-frame" aria-hidden="true">
-          <svg class="euro-corner tl" viewBox="0 0 64 64" fill="none">
-            <path d="M6 58V14C6 9.6 9.6 6 14 6H58" stroke="currentColor" stroke-width="1.2"/>
-            <path d="M12 46V16C12 13.8 13.8 12 16 12H46" stroke="currentColor" stroke-width="0.8" opacity="0.65"/>
-            <path d="M12 24C18 24 24 18 24 12" stroke="currentColor" stroke-width="1"/>
-            <circle cx="15" cy="15" r="2" fill="currentColor"/>
-            <path d="M26 6C28 11 33 12 37 6M6 26C11 28 12 33 6 37" stroke="currentColor" stroke-width="0.9" opacity="0.75"/>
-          </svg>
-          <svg class="euro-corner tr" viewBox="0 0 64 64" fill="none">
-            <path d="M6 58V14C6 9.6 9.6 6 14 6H58" stroke="currentColor" stroke-width="1.2"/>
-            <path d="M12 46V16C12 13.8 13.8 12 16 12H46" stroke="currentColor" stroke-width="0.8" opacity="0.65"/>
-            <path d="M12 24C18 24 24 18 24 12" stroke="currentColor" stroke-width="1"/>
-            <circle cx="15" cy="15" r="2" fill="currentColor"/>
-            <path d="M26 6C28 11 33 12 37 6M6 26C11 28 12 33 6 37" stroke="currentColor" stroke-width="0.9" opacity="0.75"/>
-          </svg>
-          <svg class="euro-corner bl" viewBox="0 0 64 64" fill="none">
-            <path d="M6 58V14C6 9.6 9.6 6 14 6H58" stroke="currentColor" stroke-width="1.2"/>
-            <path d="M12 46V16C12 13.8 13.8 12 16 12H46" stroke="currentColor" stroke-width="0.8" opacity="0.65"/>
-            <path d="M12 24C18 24 24 18 24 12" stroke="currentColor" stroke-width="1"/>
-            <circle cx="15" cy="15" r="2" fill="currentColor"/>
-            <path d="M26 6C28 11 33 12 37 6M6 26C11 28 12 33 6 37" stroke="currentColor" stroke-width="0.9" opacity="0.75"/>
-          </svg>
-          <svg class="euro-corner br" viewBox="0 0 64 64" fill="none">
-            <path d="M6 58V14C6 9.6 9.6 6 14 6H58" stroke="currentColor" stroke-width="1.2"/>
-            <path d="M12 46V16C12 13.8 13.8 12 16 12H46" stroke="currentColor" stroke-width="0.8" opacity="0.65"/>
-            <path d="M12 24C18 24 24 18 24 12" stroke="currentColor" stroke-width="1"/>
-            <circle cx="15" cy="15" r="2" fill="currentColor"/>
-            <path d="M26 6C28 11 33 12 37 6M6 26C11 28 12 33 6 37" stroke="currentColor" stroke-width="0.9" opacity="0.75"/>
-          </svg>
-        </div>
+/* Warm Cream Envelope Card */
+.envelope{position:relative;width:min(286px,84cqw,calc(33cqh * 1.54));aspect-ratio:1.54/1;border-radius:9px;background:linear-gradient(180deg,#fcf5e4 0%,#f4e4c5 68%,#ecd7b1 100%);box-shadow:0 16px 36px #030714b8,0 2px 0 #ffffff88 inset,0 -2px 6px #c8aa7944 inset;overflow:hidden;flex-shrink:0}
+.envelope .env-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.envelope .env-to{position:absolute;top:9%;left:6.5%;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-style:italic;font-size:clamp(11.5px,3.6cqw,15px);color:#6a4c32;letter-spacing:.01em;text-shadow:0 1px 0 #fff9ec88}
+.envelope .env-stamp{position:absolute;top:7%;right:5.2%;width:15.5%;aspect-ratio:1/1.15;padding:3px;background:#fffaf0;border-radius:2px;box-shadow:0 2px 5px #4d351d36,0 0 0 1px #d7c39d;display:grid;place-items:center}
+.envelope .env-stamp-in{width:100%;height:100%;background:linear-gradient(180deg,#20386a,#15274e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #e6c67e55}
+.envelope .env-stamp-in svg{width:56%;height:56%;display:block}
+.envelope .env-stamp-in span{font-family:Georgia,serif;font-size:clamp(6px,1.9cqw,8px);letter-spacing:.08em;color:#f3d89b;line-height:1}
+.envelope .env-seal{position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);width:clamp(40px,13.5cqw,54px);height:clamp(40px,13.5cqw,54px);border-radius:50%;background:radial-gradient(circle at 34% 28%,#d23b42 0%,#a61c22 46%,#730e14 84%,#53080c 100%);box-shadow:0 5px 12px #2c070970,0 1px 2px #ff9b9e66 inset,0 -2px 5px #38050888 inset;display:grid;place-items:center;z-index:2}
+.envelope .env-seal::before{content:'';position:absolute;inset:5px;border-radius:50%;border:1px solid #f4c68648;box-shadow:0 1px 2px #3b060966 inset}
+.envelope .env-seal span{font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-size:clamp(9px,2.8cqw,12px);font-weight:600;letter-spacing:.07em;color:#fce4b6;text-shadow:0 1px 2px #40060a}
+.envelope .env-bot{position:absolute;left:0;right:0;bottom:7.5%;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-style:italic;font-size:clamp(10px,3.25cqw,14px);color:#4f3520;letter-spacing:.01em;white-space:nowrap}
+.envelope .env-bot b{font-style:normal;color:#c99241;font-weight:400;margin:0 3px;font-size:.86em}
 
-        <div class="envelope-wrap">
-          <div class="envelope-kicker">
-            <span class="kicker-line"></span>
-            <span>Thiệp Mùa Đông · 2027</span>
-            <span class="kicker-line"></span>
-          </div>
+#gate .gdiv{display:flex;align-items:center;justify-content:center;gap:10px;width:min(148px,46%);margin:1px 0;color:#d6b779;font-size:10px;opacity:.85}
+#gate .gdiv::before,#gate .gdiv::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#e3c47f66)}
+#gate .gdiv::after{background:linear-gradient(90deg,#e3c47f66,transparent)}
 
-          <button id="btn-open-envelope" class="euro-envelope" type="button" aria-label="Mở thư cùng anh">
-            <!-- Fine Cotton-Linen Paper Grain Filter & Layered European Stationery -->
-            <span class="euro-paper-grain" aria-hidden="true"></span>
-            <span class="euro-inner-border" aria-hidden="true"></span>
+#gate h1{margin:0;font-size:clamp(16.5px,5.3cqw,22px);font-weight:700;letter-spacing:.005em;line-height:1.3;color:#fff9ee;text-wrap:balance;text-shadow:0 2px 14px #04091888}
+#gate .gsub{margin:0;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-style:italic;font-size:clamp(12px,3.7cqw,15px);line-height:1.4;color:#e9d8b8;max-width:92%}
 
-            <!-- Left & Right & Bottom Folded Envelope Creases -->
-            <span class="euro-fold-left" aria-hidden="true"></span>
-            <span class="euro-fold-right" aria-hidden="true"></span>
-            <span class="euro-fold-bottom" aria-hidden="true"></span>
+#gate button#gbtn{margin-top:clamp(3px,.9cqh,8px);padding:clamp(9px,2cqh,13px) clamp(22px,6.8cqw,32px);border-radius:999px;border:1px solid #fff3cf99;background:linear-gradient(92deg,#fbf0c9 0%,#f4d284 55%,#ecc069 100%);color:#2b1a0c;font-family:inherit;font-size:clamp(13.5px,4.1cqw,15.8px);font-weight:700;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 26px #04091888,0 0 22px #f2c86b3d;opacity:.42;filter:saturate(.45);pointer-events:none;transform:translateY(2px);transition:opacity .45s ease,transform .45s ease,filter .45s ease,box-shadow .45s ease}
+#gate.ready button#gbtn{opacity:1;filter:none;pointer-events:auto;transform:none;box-shadow:0 10px 28px #04091888,0 0 28px #f5cb705c;animation:gctaglow 2.8s ease-in-out infinite}
+#gate.ready button#gbtn:active{transform:scale(.97)}
+@keyframes gctaglow{0%,100%{box-shadow:0 10px 28px #04091888,0 0 22px #f5cb7048}50%{box-shadow:0 10px 30px #04091888,0 0 34px #f8d47e78}}
 
-            <!-- Top-left Vintage Handwritten Salutation -->
-            <span class="euro-to-line" aria-hidden="true">Gửi em,</span>
+#gate .gnote{margin:2px 0 0;font-size:clamp(10.5px,3.2cqw,13px);color:#c5d3ea;line-height:1.38;max-width:96%;transition:color .25s ease}
+#gate .gnote.whisper{color:#ffe6aa}
+#gate .cdpanel{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;margin-top:2px}
+#gate .cdpanel.hidden{display:none}
+#gate .cdlbl{font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-size:clamp(9.5px,2.7cqw,11.5px);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#f4d69ee0}
+#gate .cdgrid{display:inline-flex;align-items:center;gap:5px}
+#gate .cdbox{width:clamp(46px,14cqw,56px);padding:5px 3px 4px;border-radius:9px;background:#0b142b96;border:1px solid #f0d09652;box-shadow:0 4px 12px #03071466,inset 0 1px 0 #ffffff1a;display:flex;flex-direction:column;align-items:center;gap:1px}
+#gate .cdbox b{font-family:'Iowan Old Style',Georgia,serif;font-size:clamp(16px,5cqw,20px);font-weight:700;line-height:1.1;color:#fff6e0;font-variant-numeric:tabular-nums}
+#gate .cdbox span{font-size:clamp(8px,2.2cqw,9.5px);letter-spacing:.07em;text-transform:uppercase;color:#f4d69eb8}
+#gate .cdgrid i{font-style:normal;font-family:Georgia,serif;font-size:17px;font-weight:600;color:#f4d3988c;margin-top:-8px;animation:cdpulse 1s ease-in-out infinite}
+@keyframes cdpulse{0%,100%{opacity:.35}50%{opacity:.95}}
+#gate .cdpanel.imminent .cdbox{border-color:#fae0a8ba;box-shadow:0 0 16px #f4d39855}
+#gate.locked button#gbtn{opacity:.92;filter:none;pointer-events:auto;transform:none;background:linear-gradient(180deg,#1d2e56e6,#122040e6);border:1px solid #f0d09666;color:#f7e2b4;box-shadow:0 8px 22px #04091888;animation:none}
+#gate .shake{animation:gshake .42s ease}
+@keyframes gshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+#gate .gprog{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+#gate .gbar{width:min(176px,56%);height:3px;border-radius:999px;background:#ffffff22;overflow:hidden}
+#gate .gbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#7ee2b8,#f6d98a);border-radius:999px;transition:width .2s ease}
+#gate .gstat{margin:0;font-size:clamp(10px,2.8cqw,11.2px);color:#9eb5dc;min-height:14px;transition:opacity .35s ease}
+#gate.ready .gstat{opacity:.72}
+#gate .gtip{margin:0;font-size:clamp(9px,2.62cqw,11px);color:#8fa6cc;max-width:98%;line-height:1.35;white-space:nowrap;opacity:.82}
 
-            <!-- Top-right Perforated Vintage European Winter Postage Stamp + Circular Postmark -->
-            <span class="euro-stamp" aria-hidden="true">
-              <span class="euro-stamp-inner">
-                <svg class="euro-stamp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
-                  <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
-                  <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
-                </svg>
-                <span class="euro-stamp-year">2027</span>
-              </span>
-            </span>
-            <span class="euro-postmark" aria-hidden="true">
-              <svg viewBox="0 0 88 52" fill="none">
-                <circle cx="26" cy="26" r="20" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2 1.2"/>
-                <circle cx="26" cy="26" r="15.5" stroke="currentColor" stroke-width="0.7"/>
-                <text x="26" y="24" text-anchor="middle" font-size="6.4" fill="currentColor" letter-spacing="0.8" font-family="Georgia,serif">31·12</text>
-                <text x="26" y="32" text-anchor="middle" font-size="6.8" fill="currentColor" letter-spacing="0.6" font-family="Georgia,serif">2026</text>
-                <path d="M47 18Q56 14 65 18T83 18M48 26Q57 22 66 26T84 26M47 34Q56 30 65 34T83 34" stroke="currentColor" stroke-width="0.9" stroke-linecap="round"/>
-              </svg>
-            </span>
+@media (max-height:600px){
+ #gate{gap:4px;padding:12px 14px}
+ .envelope{width:min(220px,74cqw,calc(27cqh * 1.54))}
+ #gate .gdiv{margin:0}
+ #gate button#gbtn{margin-top:2px;padding:8px 20px}
+ #gate .gstat{min-height:13px}
+}
 
-            <!-- Champagne Silk Ribbon + Botanical Winter Sprig behind Wax Seal -->
-            <span class="euro-ribbon" aria-hidden="true"></span>
-            <svg class="euro-sprig" viewBox="0 0 120 70" fill="none" aria-hidden="true">
-              <path d="M18 54C36 42 56 34 78 24" stroke="#536b54" stroke-width="1.6" stroke-linecap="round"/>
-              <path d="M34 45C28 38 25 31 28 26M46 39C40 31 39 24 43 19M59 33C55 25 56 18 61 14" stroke="#627d62" stroke-width="1.4" stroke-linecap="round"/>
-              <path d="M38 45C45 48 52 48 58 44M52 38C59 41 67 40 73 35" stroke="#4c634d" stroke-width="1.4" stroke-linecap="round"/>
-              <circle cx="30" cy="24" r="2.2" fill="#d9a85a"/>
-              <circle cx="44" cy="18" r="2.0" fill="#c94b45"/>
-              <circle cx="62" cy="14" r="2.2" fill="#d9a85a"/>
-            </svg>
+#veil{position:absolute;inset:0;z-index:3;background:#0b142b;pointer-events:none}
+#bar{position:absolute;z-index:2;left:0;bottom:0;height:3px;width:100%;background:#f4d398;transform-origin:left;transform:scaleX(0)}
+.paused #bar{opacity:.45}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<div id="frame">
+ <canvas aria-label="Hoạt cảnh mùa đông của hai nhân vật"></canvas>
+ <p id="line" aria-live="polite"></p>
+ <div id="hint">Chạm bầu trời hoặc hai đứa nhé ✨</div>
+ <div id="holdbadge">⏸ Đang giữ để đọc · thả tay để tiếp tục</div>
+ <div id="bufbadge">⏳ Đang tải tiếp cảnh mùa đông…</div>
+ <button id="actionbtn" type="button">☕ Nắm tay đi uống cacao nóng</button>
 
-            <!-- Sculpted Pointed European Top Flap (Animates Open on Tap!) -->
-            <span class="euro-flap-wrap" aria-hidden="true">
-              <span class="euro-flap">
-                <span class="euro-flap-gold-edge"></span>
-              </span>
-            </span>
+ <button id="chapbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="chapmenu">☰ Cảnh</button>
+ <div id="chapmenu" role="menu" aria-label="Chọn cảnh">
+  <div class="cm-title">Chuyển cảnh</div>
+  <button type="button" role="menuitem" data-t="0"><span>1 · Trượt tuyết</span><span class="t">0s</span></button>
+  <button type="button" role="menuitem" data-t="34.5"><span>2 · Pháo hoa giao thừa</span><span class="t">34s</span></button>
+  <button type="button" role="menuitem" data-t="60.5"><span>3 · Đi uống Cocoa ấm</span><span class="t">60s</span></button>
+  <button type="button" role="menuitem" data-t="104.5"><span>4 · Tâm sự ngã rẽ</span><span class="t">104s</span></button>
+  <button type="button" role="menuitem" data-t="157.4"><span>5 · Núi 2026 · 12 tháng</span><span class="t">157s</span></button>
+  <button type="button" role="menuitem" data-t="184.0"><span>6 · Chúc em 2027</span><span class="t">184s</span></button>
+ </div>
 
-            <!-- Hand-Poured Organic Burgundy Wax Seal with Gold Embossed 2027 Crest -->
-            <span class="euro-wax-seal" aria-hidden="true">
-              <svg class="wax-svg" viewBox="0 0 100 100">
-                <defs>
-                  <radialGradient id="waxGrad" cx="34%" cy="28%" r="72%">
-                    <stop offset="0%" stop-color="#c94842"/>
-                    <stop offset="48%" stop-color="#8f1e22"/>
-                    <stop offset="86%" stop-color="#621015"/>
-                    <stop offset="100%" stop-color="#48090d"/>
-                  </radialGradient>
-                  <radialGradient id="waxInner" cx="42%" cy="36%" r="65%">
-                    <stop offset="0%" stop-color="#a82a2e"/>
-                    <stop offset="70%" stop-color="#761419"/>
-                    <stop offset="100%" stop-color="#560c11"/>
-                  </radialGradient>
-                </defs>
-                <!-- Organic irregular melted wax outer rim -->
-                <path d="M51 5C61 4 70 8 78 13C86 18 93 26 95 36C97 46 95 57 92 66C89 75 83 84 74 89C65 94 54 96 44 95C33 94 22 90 15 82C8 74 4 63 5 52C5 41 7 29 14 20C21 11 31 7 41 6C44 5.5 48 5 51 5Z" fill="url(#waxGrad)"/>
-                <!-- Soft specular highlight along melted ridge -->
-                <path d="M22 25C31 15 47 11 63 14" stroke="rgba(255,214,196,0.36)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-                <!-- Pressed brass-stamp inner well -->
-                <circle cx="50" cy="50" r="31" fill="url(#waxInner)" stroke="rgba(246,214,154,0.45)" stroke-width="1.3"/>
-                <circle cx="50" cy="50" r="27" fill="none" stroke="rgba(56,7,10,0.65)" stroke-width="1.1"/>
-                <!-- Subtle embossed botanical flourish top & bottom -->
-                <path d="M40 36C44 33 56 33 60 36" stroke="#f0d39a" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.82"/>
-                <path d="M42 64C46 67 54 67 58 64" stroke="#f0d39a" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.82"/>
-                <circle cx="50" cy="31" r="1.4" fill="#f0d39a"/>
-                <text x="50" y="55" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-weight="600" font-size="18.5" letter-spacing="1.6" fill="#f7dfb0">2027</text>
-              </svg>
-            </span>
+ <div id="finale-bar">
+  <button id="rewish" type="button">💌 Xem lại lời chúc</button>
+  <button id="replay" type="button">↻ Xem lại từ đầu</button>
+ </div>
 
-            <!-- Delicate Calligraphic Title at Envelope Base -->
-            <span class="euro-letter-title">
-              <span class="euro-title-spark">✦</span>
-              <span>Tặng Em Một Trời Pháo Hoa</span>
-              <span class="euro-title-spark">✦</span>
-            </span>
-          </button>
+ <div id="bar"></div>
+ <div id="veil"></div>
 
-          <div class="euro-ornament" aria-hidden="true">
-            <span></span><i>✦</i><span></span>
-          </div>
-
-          <p class="intro-title">Anh có một món quà nhỏ<br />dành cho em.</p>
-          <p class="intro-sub">Một mùa đông, hai đứa mình<br />và một trời pháo hoa.</p>
-
-          <!-- Live Countdown Gate to 00:00 · 31.12.2026 (Last Day of 2026, UTC+7) -->
-          <div id="countdown-panel" class="countdown-panel is-hidden" aria-live="polite">
-            <div class="countdown-label" id="countdown-label">Mở niêm phong lúc 00:00 · 31.12.2026</div>
-            <div class="countdown-grid" role="timer" aria-label="Đếm ngược đến ngày cuối cùng của năm 2026">
-              <div class="cd-unit">
-                <span id="cd-days" class="cd-num">00</span>
-                <span class="cd-lbl">Ngày</span>
-              </div>
-              <span class="cd-sep" aria-hidden="true">:</span>
-              <div class="cd-unit">
-                <span id="cd-hours" class="cd-num">00</span>
-                <span class="cd-lbl">Giờ</span>
-              </div>
-              <span class="cd-sep" aria-hidden="true">:</span>
-              <div class="cd-unit">
-                <span id="cd-mins" class="cd-num">00</span>
-                <span class="cd-lbl">Phút</span>
-              </div>
-              <span class="cd-sep" aria-hidden="true">:</span>
-              <div class="cd-unit">
-                <span id="cd-secs" class="cd-num">00</span>
-                <span class="cd-lbl">Giây</span>
-              </div>
-            </div>
-          </div>
-
-          <button id="btn-open-cta" class="intro-cta" type="button">
-            <span id="btn-open-cta-label">Mở thư cùng anh ♥</span>
-          </button>
-          <p class="intro-hint" id="intro-hint">Đeo tai nghe nhé. Cứ đọc chậm thôi, anh đợi.</p>
-          <div class="loader-bar" id="loader-bar">
-            <div class="loader-fill" id="loader-fill"></div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <!-- Hidden Official YouTube IFrame BGM Host (viewport-valid for iOS Safari/Mobile playback, zero click interception) -->
-  <div id="yt-bgm-host" class="yt-bgm-host" aria-hidden="true">
-    <div id="yt-bgm-player"></div>
+ <div id="gate">
+  <div class="gframe" aria-hidden="true"></div>
+  <svg class="gcorn gc-tl" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 26V8C2 4.7 4.7 2 8 2H26M6 20V11C6 8.2 8.2 6 11 6H20M2 12H8M12 2V8" stroke="#e8cc8f" stroke-width="1"/></svg>
+  <svg class="gcorn gc-tr" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 26V8C2 4.7 4.7 2 8 2H26M6 20V11C6 8.2 8.2 6 11 6H20M2 12H8M12 2V8" stroke="#e8cc8f" stroke-width="1"/></svg>
+  <svg class="gcorn gc-bl" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 26V8C2 4.7 4.7 2 8 2H26M6 20V11C6 8.2 8.2 6 11 6H20M2 12H8M12 2V8" stroke="#e8cc8f" stroke-width="1"/></svg>
+  <svg class="gcorn gc-br" viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 26V8C2 4.7 4.7 2 8 2H26M6 20V11C6 8.2 8.2 6 11 6H20M2 12H8M12 2V8" stroke="#e8cc8f" stroke-width="1"/></svg>
+  <div class="gstars" aria-hidden="true">
+   <i style="top:11%;left:52%"></i><i style="top:18%;left:14%"></i><i style="top:16%;left:82%"></i>
+   <i style="top:31%;left:8%"></i><i style="top:54%;left:91%"></i><i style="top:73%;left:78%"></i>
+   <i style="top:84%;left:18%"></i><i style="top:88%;left:62%"></i>
   </div>
 
-  <script type="module" src="./src/main.js?v=14"></script>
-</body>
-</html>
+  <div class="ghead">THIỆP MÙA ĐÔNG · 2027</div>
+
+  <div class="envelope" aria-hidden="true">
+   <svg class="env-svg" viewBox="0 0 320 208" preserveAspectRatio="none">
+    <defs>
+     <linearGradient id="eFlap" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffaf0"/><stop offset="100%" stop-color="#efe0c2"/></linearGradient>
+     <linearGradient id="eRib" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e9d2a4" stop-opacity=".72"/><stop offset="50%" stop-color="#dec18b" stop-opacity=".82"/><stop offset="100%" stop-color="#cfa96c" stop-opacity=".68"/></linearGradient>
+    </defs>
+    <rect x="0" y="99" width="320" height="12" fill="url(#eRib)"/>
+    <path d="M0 208 L160 105 L320 208 Z" fill="#ebd6b0" opacity=".42"/>
+    <path d="M0 0 L160 112 L320 0" fill="none" stroke="#8a6a42" stroke-opacity=".16" stroke-width="4" transform="translate(0,3)"/>
+    <path d="M0 0 L160 110 L320 0 Z" fill="url(#eFlap)"/>
+    <path d="M0 0 L160 110 L320 0" fill="none" stroke="#c7ab7c" stroke-opacity=".55" stroke-width="1"/>
+    <path d="M0 208 L124 128 M320 208 L196 128" stroke="#c7ab7c" stroke-opacity=".35" stroke-width="1"/>
+    <!-- Subtle postmark & wavy cancellation -->
+    <g stroke="#8c6d4a" stroke-opacity=".36" fill="none">
+     <circle cx="222" cy="40" r="17" stroke-dasharray="2 1.8" stroke-width="1"/>
+     <circle cx="222" cy="40" r="13.5" stroke-width=".7"/>
+     <path d="M238 33 Q248 29 258 33 T274 33 M239 39 Q249 35 259 39 T275 39 M238 45 Q248 41 258 45 T274 45" stroke-width=".9"/>
+    </g>
+    <text x="222" y="38.5" text-anchor="middle" font-family="Georgia,serif" font-size="6.2" fill="#8c6d4a" fill-opacity=".46">31·12</text>
+    <text x="222" y="46.2" text-anchor="middle" font-family="Georgia,serif" font-size="6.2" fill="#8c6d4a" fill-opacity=".46">2026</text>
+    <!-- Delicate pine sprig peeking behind wax seal -->
+    <path d="M180 104 Q194 96 205 90 M181 107 Q193 105 203 102" stroke="#5c725a" stroke-opacity=".62" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+    <path d="M179 97 Q185 88 190 83" stroke="#d0a457" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+   </svg>
+   <div class="env-to">Gửi Linh,</div>
+   <div class="env-stamp">
+    <div class="env-stamp-in">
+     <svg viewBox="0 0 24 24" fill="none"><path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" stroke="#f3d48c" stroke-width="1.35" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="#fff3cf"/></svg>
+     <span>2027</span>
+    </div>
+   </div>
+   <div class="env-seal"><span>2027</span></div>
+   <div class="env-bot"><b>✦</b>Tặng Linh Một Trời Pháo Hoa<b>✦</b></div>
+  </div>
+
+  <div class="gdiv" aria-hidden="true">✦</div>
+  <h1>Anh có một món quà nhỏ<br>dành cho em.</h1>
+  <p class="gsub">Một mùa đông, hai đứa mình<br>và một trời pháo hoa.</p>
+
+  <div id="cdpanel" class="cdpanel hidden" aria-live="polite">
+   <div class="cdlbl" id="cdlbl">Mở niêm phong lúc 00:00 · 31.12.2026</div>
+   <div class="cdgrid" role="timer" aria-label="Đếm ngược đến ngày 31 tháng 12 năm 2026">
+    <div class="cdbox"><b id="cdd">00</b><span>Ngày</span></div><i>:</i>
+    <div class="cdbox"><b id="cdh">00</b><span>Giờ</span></div><i>:</i>
+    <div class="cdbox"><b id="cdm">00</b><span>Phút</span></div><i>:</i>
+    <div class="cdbox"><b id="cds">00</b><span>Giây</span></div>
+   </div>
+  </div>
+
+  <button id="gbtn" type="button">Mở thư cùng anh ♥</button>
+  <p class="gnote" id="gnote">Đeo tai nghe nhé. Cứ đọc chậm thôi, anh đợi.</p>
+
+  <div class="gprog">
+   <div class="gbar"><i id="gfill"></i></div>
+   <p class="gstat" id="gstat">Đang mở phong thư mùa đông… 0%</p>
+  </div>
+  <p class="gtip">Giữ tay lên màn hình bất cứ lúc nào để dừng đọc kỹ nhé</p>
+ </div>
+</div>
+<script>
+(()=>{const q=new URLSearchParams(location.search);if(q.get('preview')==='1'||q.has('sheet')||q.has('t'))return;
+const t=Number(q.get('demo'))>0?Date.now()+Math.min(3600,Number(q.get('demo')))*1000:new Date('2026-12-31T00:00:00+07:00').getTime();
+const r=Math.max(0,t-Date.now());if(r<=0)return;
+const p=n=>String(Math.floor(n)).padStart(2,'0'),s=Math.ceil(r/1000);
+document.getElementById('cdd').textContent=p(s/86400);document.getElementById('cdh').textContent=p((s%86400)/3600);
+document.getElementById('cdm').textContent=p((s%3600)/60);document.getElementById('cds').textContent=p(s%60);
+document.getElementById('cdpanel').classList.remove('hidden');document.getElementById('gate').classList.add('locked');
+document.getElementById('gbtn').textContent='🔒 Hẹn Linh 00:00 · 31.12.2026';
+document.getElementById('gnote').textContent='Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.';
+})();
+</script>
+<script type="module" src="./story.mjs?v=2027v5"></script></html>
