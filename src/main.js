@@ -6,9 +6,9 @@
  * - Direct relative imports (zero importmap, works on root `/`, GitHub Pages subpaths, Safari, WebViews)
  */
 import * as THREE from '../vendor/three.module.min.js';
-import { CHAPTERS, CARDS, getChapterForCard } from './story.js?v=13';
-import { WinterAudioEngine } from './audio.js?v=13';
-import { StorybookAtmosphere3D } from './fireworks3d.js?v=13';
+import { CHAPTERS, CARDS, getChapterForCard } from './story.js?v=14';
+import { WinterAudioEngine } from './audio.js?v=14';
+import { StorybookAtmosphere3D } from './fireworks3d.js?v=14';
 
 const stageFrame = document.getElementById('stage-frame');
 const artA = document.getElementById('art-layer-a');
@@ -120,7 +120,7 @@ resize();
 const UNIQUE_IMAGES = [...new Set(CARDS.map((c) => c.image))];
 state.totalUniqueImages = UNIQUE_IMAGES.length;
 
-const ASSET_VER = '13';
+const ASSET_VER = '14';
 function preloadImage(id) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -345,8 +345,8 @@ function goToPage(targetIdx, opts = {}) {
   }
 }
 
-// ==================== NEW YEAR 2027 COUNTDOWN GATE (00:00 · 01.01.2027 UTC+7) ====================
-const TARGET_UNLOCK_MS = new Date('2027-01-01T00:00:00+07:00').getTime();
+// ==================== COUNTDOWN GATE TO LAST DAY OF 2026 (00:00 · 31.12.2026 UTC+7) ====================
+const TARGET_UNLOCK_MS = new Date('2026-12-31T00:00:00+07:00').getTime();
 const URL_PARAMS = new URLSearchParams(window.location.search);
 const PREVIEW_BYPASS = URL_PARAMS.get('preview') === '1';
 const DEMO_SECONDS_RAW = Number(URL_PARAMS.get('demo'));
@@ -357,9 +357,9 @@ const EFFECTIVE_UNLOCK_MS = PREVIEW_BYPASS
     : TARGET_UNLOCK_MS;
 
 const LOCKED_WHISPERS = [
-  'Chưa tới giao thừa đâu em ơi… Đợi thêm chút nữa nhé ♥',
-  'Niêm phong sẽ mở đúng 00:00 ngày 01.01.2027 nhé ✦',
-  'Món quà của Tú vẫn đang giữ ấm chờ em ở vạch 00:00 ♥',
+  'Chưa tới ngày cuối năm đâu em ơi… Đợi thêm chút nữa nhé ♥',
+  'Niêm phong sẽ mở đúng 00:00 ngày 31.12.2026 nhé ✦',
+  'Món quà của Tú vẫn đang giữ ấm chờ em ngày cuối 2026 ♥',
 ];
 
 let isTimeLocked = !PREVIEW_BYPASS && Date.now() < EFFECTIVE_UNLOCK_MS;
@@ -392,7 +392,7 @@ function renderCountdownTick() {
     countdownPanel?.classList.toggle('is-imminent', totalSec <= 10);
     btnOpenCta?.classList.add('is-locked');
     btnOpenCta?.setAttribute('aria-disabled', 'true');
-    if (btnOpenCtaLabel) btnOpenCtaLabel.textContent = '🔒 Hẹn em 00:00 · 01.01.2027';
+    if (btnOpenCtaLabel) btnOpenCtaLabel.textContent = '🔒 Hẹn em 00:00 · 31.12.2026';
   } else {
     // Unlocked (either already >= 01.01.2027 OR just crossed 00:00:00 live!)
     if (countdownTimer) {
@@ -410,7 +410,7 @@ function renderCountdownTick() {
       if (cdMins) cdMins.textContent = '00';
       if (cdSecs) cdSecs.textContent = '00';
       countdownPanel?.classList.add('is-imminent');
-      if (countdownLabel) countdownLabel.textContent = '✦ Đã đến 2027 · Mở niêm phong ✦';
+      if (countdownLabel) countdownLabel.textContent = '✦ Ngày cuối 2026 · Đã mở niêm phong ✦';
       btnOpenCta?.classList.add('is-just-unlocked');
       if (introHint) {
         introHint.classList.add('is-whisper');
@@ -438,7 +438,7 @@ function handleLockedTap() {
     whisperResetTimer = setTimeout(() => {
       if (isTimeLocked && introHint) {
         introHint.classList.remove('is-whisper');
-        introHint.textContent = 'Đeo tai nghe nhé. Hẹn em đúng giao thừa 2027.';
+        introHint.textContent = 'Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.';
       }
     }, 3200);
   }
@@ -446,7 +446,7 @@ function handleLockedTap() {
 
 renderCountdownTick();
 if (isTimeLocked) {
-  if (introHint) introHint.textContent = 'Đeo tai nghe nhé. Hẹn em đúng giao thừa 2027.';
+  if (introHint) introHint.textContent = 'Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.';
   countdownTimer = setInterval(renderCountdownTick, 250);
 }
 
