@@ -552,7 +552,7 @@ function draw(t,liveTime=null){
 }
 
 // ---- captions appear with the action
-const LINES=[[.5,6.5,'Anh vẽ tặng em một mùa đông<br>có tuyết. Ấy, chậm thôi em ơi!'],[9.4,13.5,'Tiếp đất thì… 1 điểm.<br>Còn nụ cười này, <b>100/100!</b>'],[19,22.6,'Đứng yên anh phủi tuyết cho.<br>Ơ, tay kia em giấu gì đấy?'],[24.5,29.6,'Anh phủi có tí tuyết thôi mà…<br>Em ném anh cả cục luôn à?'],...next.lines]
+const LINES=[[.5,6.5,'Anh vẽ tặng em cả một mùa đông có tuyết.<br>Nào, chậm thôi em ơi!'],[9.4,13.5,'Tiếp đất thì… 1 điểm.<br>Còn nụ cười này, <b>100/100!</b>'],[19,22.6,'Đứng yên nào, anh phủi tuyết cho.<br>Ơ, tay kia em giấu gì đấy?'],[24.5,29.6,'Anh chỉ phủi một chút tuyết thôi mà…<br>Em ném anh cả cục luôn à?'],...next.lines]
 let shown=-1
 function caption(t){const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)return;shown=i;line.classList.toggle('on',i>=0);if(i>=0)line.innerHTML=LINES[i][2]}
 function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)}
@@ -704,9 +704,9 @@ else if(!query.has('sheet')){
  const cdPanel=document.querySelector('#cdpanel'),cdLbl=document.querySelector('#cdlbl'),gnote=document.querySelector('#gnote'),envCard=document.querySelector('.env-render-card')||document.querySelector('.envelope')
  const cdD=document.querySelector('#cdd'),cdH=document.querySelector('#cdh'),cdM=document.querySelector('#cdm'),cdS=document.querySelector('#cds')
  const WHISPERS=[
-  'Chưa tới ngày cuối năm đâu Linh ơi… Đợi thêm chút nữa nhé ♥',
-  'Niêm phong sẽ mở đúng 00:00 ngày 31.12.2026 nhé ✦',
-  'Món quà của Tú vẫn đang giữ ấm chờ em ngày cuối 2026 ♥'
+  'Chưa tới ngày cuối năm đâu Linh ơi… Mình đợi thêm chút nữa nhé ♥',
+  'Niêm phong sẽ mở vào đúng 00:00 ngày 31.12.2026 nhé ✦',
+  'Món quà của Tú vẫn ở đây, chờ em đến ngày cuối 2026 ♥'
  ]
  let isTimeLocked=!PREVIEW_BYPASS&&Date.now()<UNLOCK_MS,whisperI=0,whisperT=null,cdTimer=null
  const pad2=n=>String(Math.max(0,Math.floor(n))).padStart(2,'0')
@@ -715,7 +715,7 @@ else if(!query.has('sheet')){
   if(gnote){
    gnote.classList.add('whisper');gnote.textContent=WHISPERS[whisperI++%WHISPERS.length]
    clearTimeout(whisperT)
-   whisperT=setTimeout(()=>{if(isTimeLocked&&gnote){gnote.classList.remove('whisper');gnote.textContent='Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.'}},3200)
+   whisperT=setTimeout(()=>{if(isTimeLocked&&gnote){gnote.classList.remove('whisper');gnote.textContent='Đeo tai nghe nhé. Mình hẹn nhau ở ngày cuối cùng của 2026.'}},3200)
   }
  }
  const tickCountdown=()=>{
@@ -736,7 +736,7 @@ else if(!query.has('sheet')){
     if(cdD)cdD.textContent='00';if(cdH)cdH.textContent='00';if(cdM)cdM.textContent='00';if(cdS)cdS.textContent='00'
     cdPanel?.classList.add('imminent')
     if(cdLbl)cdLbl.textContent='✦ Ngày cuối 2026 · Đã mở niêm phong ✦'
-    if(gnote){gnote.classList.add('whisper');gnote.textContent='Đến giờ rồi! Chạm vào phong thư để mở quà của Tú nhé ♥'}
+    if(gnote){gnote.classList.add('whisper');gnote.textContent='Đến giờ rồi! Chạm vào phong thư để mở món quà của Tú nhé ♥'}
     window.__playGiftSfx?.('sparkle',1)
    }else{
     cdPanel?.classList.add('hidden')
@@ -745,7 +745,7 @@ else if(!query.has('sheet')){
  }
  tickCountdown()
  if(isTimeLocked){
-  if(gnote)gnote.textContent='Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.'
+  if(gnote)gnote.textContent='Đeo tai nghe nhé. Mình hẹn nhau ở ngày cuối cùng của 2026.'
   cdTimer=setInterval(tickCountdown,250)
  }
 
