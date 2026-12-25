@@ -208,8 +208,11 @@ export function createOutdoorActs(kit,glowTex){
 
  // ---- C. Scenes 14–15 Y-Fork Snowy Split Path (smooth snow-packed Y lane, grounded cast shadows, balanced warm lamps!)
  const yforkGroup=new T.Group();yforkGroup.visible=false;scene.add(yforkGroup)
- // Lush world pine sitting right on the snowbank island dividing left & right trails at z = -9.4!
- const divPine=makeWorldPine(env,glowTex,99,true);divPine.position.set(0,-.04,-9.4);divPine.scale.setScalar(1.18);yforkGroup.add(divPine)
+ // Lush world pine sitting on the snowbank island near the first visible split.
+ // Keep the island tree as a frame element while leaving the actual split readable
+ // on a tall phone viewport. The fork needs to be felt as a choice in the distance,
+ // instead of disappearing behind one oversized foreground silhouette.
+ const divPine=makeWorldPine(env,glowTex,99,true);divPine.position.set(.52,-.04,-6.92);divPine.scale.setScalar(.78);yforkGroup.add(divPine)
  // Flanking pines framing the outer walls of the trunk & two diverging paths
  for(const [x,z,s] of [
   [-2.25,-4.6,1.06],[2.25,-4.6,1.06],
@@ -221,15 +224,15 @@ export function createOutdoorActs(kit,glowTex){
  }
  // 6 symmetrically framed vintage streetlamps lining the trunk & twin diverging paths (both sides cleanly visible!)
  const yLampDefs=[
-  [-1.02,-4.75,0,.88],[1.06,-4.75,PI,.88],
-  [-1.56,-7.85,0,.82],[1.56,-7.85,PI,.82],
-  [-2.20,-11.2,0,.75],[2.20,-11.2,PI,.75]
+  [-1.02,-4.20,0,.88],[1.06,-4.20,PI,.88],
+  [-1.52,-6.70,0,.82],[1.52,-6.70,PI,.82],
+  [-2.20,-9.55,0,.75],[2.20,-9.55,PI,.75]
  ]
  // Smooth snow-packed Y-fork lane: grounded shadows (receiveShadow=true), low soft drifts (no jagged wall!), warm lamp pools!
  const yPlaneGeo=new T.PlaneGeometry(16,22,110,128).rotateX(-PI/2)
  const yp=yPlaneGeo.attributes.position,yc=[]
  const sampleYForkH=(x,z)=>{
-  const split=clamp((-z-4.4)/9.4)
+  const split=clamp((-z-3.8)/7.2)
   const forkX=Math.pow(split,1.18)*2.32
   const dL=Math.abs(x+forkX),dR=Math.abs(x-forkX),dMin=Math.min(dL,dR)
   const drift=.05*sin(z*1.1+x*1.5)+.025*cos(z*2.3-x*2.1)
@@ -304,6 +307,32 @@ export function createOutdoorActs(kit,glowTex){
  yGround.receiveShadow=true
  yforkGroup.add(yGround)
 
+ // Two restrained amber guide trails make the Y split legible from the portrait
+ // camera. They sit just above the packed snow and fade in only after the couple
+ // has walked far enough for the choice to become the subject of the shot.
+ const forkTrails=[]
+ const footprintPts=[]
+ for(const side of [-1,1]){
+  const pts=[]
+  for(let i=0;i<=42;i++){
+   const u=i/42,z=-4.55-u*9.65
+   const split=clamp((-z-3.8)/7.2)
+   const x=side*Math.pow(split,1.18)*2.32+side*.022
+   pts.push(V(x,sampleYForkH(x,z).y+.026,z))
+   if(i>4&&i<41&&i%3===0)footprintPts.push(x+side*.08,sampleYForkH(x,z).y+.032,z)
+  }
+  const curve=new T.CatmullRomCurve3(pts)
+  const halo=new T.Mesh(new T.TubeGeometry(curve,64,.040,6,false),new T.MeshBasicMaterial({color:'#ffd98e',transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
+  const core=new T.Mesh(new T.TubeGeometry(curve,64,.010,6,false),new T.MeshStandardMaterial({color:'#e8c27c',emissive:'#c98635',emissiveIntensity:1.15,roughness:.58,transparent:true,opacity:0}))
+  halo.userData.noAO=core.userData.noAO=true
+  yforkGroup.add(halo,core);forkTrails.push({halo,core})
+ }
+ const footprints=new T.Points(
+  new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(footprintPts,3)),
+  new T.PointsMaterial({map:glowTex,color:'#ffe8b4',size:.055,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,sizeAttenuation:true})
+ )
+ footprints.userData.noAO=true;yforkGroup.add(footprints)
+
  for(const [x,z,rot,sc] of yLampDefs){
   const lm=makeStreetLamp(glowTex,1.68,false)
   const hy=sampleYForkH(x,z).y
@@ -375,6 +404,12 @@ export function createOutdoorActs(kit,glowTex){
   // C. Scenes 14–15 Y-Fork Snowy Path (96.95 -> 119.9 s — ZERO overlap with Snowman!)
   yforkGroup.visible=t>=96.95&&t<119.9
   yTimeUni.value=t
+  const forkReveal=ss(t,101.8,105.0)*(1-ss(t,117.8,119.15))
+  forkTrails.forEach(({halo,core})=>{
+   halo.material.opacity=.055+.16*forkReveal
+   core.material.opacity=.18+.34*forkReveal
+  })
+  footprints.material.opacity=.08+.28*forkReveal
 
   // Floating golden sky lanterns (Y-Fork 100..119.7 s AND Grand Finale 139.5..159.5 s)
   const lantOp=Math.max(ss(t,100.5,103.0)*(1-ss(t,119.1,119.9)),ss(t,139.9,141.7))
