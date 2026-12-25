@@ -3,7 +3,8 @@
 // and Scene 18 (Grand Finale 2027 gifts + "YAY 2027!" sign). All pure functions of time t; hidden when t <= 34.
 import * as T from 'three'
 import {find} from './rig.mjs'
-import {createMountainAct} from './set-mountain.mjs'
+import {PLATES_ON} from './scene-plates.mjs?v=2027v11'
+import {createMountainAct,MAN_BASE} from './set-mountain.mjs?v=2027v11'
 import {createArtisanWoodSign} from './artisan-props.mjs'
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -125,78 +126,6 @@ function makeGiftBox(col,ribbonCol,w,h,d){
 
 export function createOutdoorActs(kit,glowTex){
  const {scene,props,old,env}=kit
-
- // ---- A. Scenes 7–8 Back-View Horizon (+Z side when camera orbits behind Em & Anh!)
- // Continuous snow ground is now provided seamlessly by env.ground (z in [-58, +54]) with zero z=+12 seam!
- // Pair it with a 2-layer moonlit alpine ridge whose base dissolves cleanly into env.atmo.mist (ZERO hard horizontal band!).
- const backHorizon=new T.Group();backHorizon.visible=false;scene.add(backHorizon)
- const makeBackRidgeMat=(farAmt,rockLo,rockHi,snowHi)=>new T.ShaderMaterial({
-  side:T.DoubleSide,
-  uniforms:{
-   uMist:env.atmo.mist,uFwCol:env.atmo.fwColor,uFwFlash:env.atmo.fwFlash,
-   uRockLo:{value:C(rockLo)},uRockHi:{value:C(rockHi)},uSnowHi:{value:C(snowHi)},uFar:{value:farAmt}
-  },
-  vertexShader:`attribute float aHf;attribute float aSnow;varying float vHf;varying float vSnow;varying vec3 vN;
-   void main(){vHf=aHf;vSnow=aSnow;vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform vec3 uMist,uFwCol,uRockLo,uRockHi,uSnowHi;uniform float uFwFlash,uFar;
-   varying float vHf;varying float vSnow;varying vec3 vN;
-   void main(){
-    float lit=clamp(dot(normalize(vN),normalize(vec3(.42,.74,.52)))*.5+.5,0.,1.);
-    vec3 rock=mix(uRockLo,uRockHi,lit*(.55+.45*vHf));
-    vec3 col=mix(rock,uSnowHi,clamp(vSnow,0.,1.));
-    col+=uFwCol*uFwFlash*smoothstep(.25,.92,vHf)*.24;
-    // Dissolve base smoothly into ground horizon mist so there is NEVER a hard horizontal line!
-    float baseMist=pow(1.-clamp(vHf,0.,1.),1.85);
-    float haze=clamp(uFar*.42+baseMist*.88,0.,.97);
-    col=mix(col,uMist,haze);
-    gl_FragColor=vec4(col,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-   }`
- })
- for(const [rz,rw,rh,dSpan,seed,farAmt,rLo,rHi,sHi,peaks] of [
-  [48,74,5.4,4.8,3.1,.68,'#152544','#2e4b7a','#8db2e0',[[-14,1.25,7.2],[-3.5,1.05,5.8],[7.5,1.32,6.8],[18.5,1.18,7.0]]],
-  [35,58,2.6,3.4,8.7,.36,'#11203b','#243e66','#7298c8',[[-9.5,1.15,5.2],[2.2,1.12,4.8],[12.5,1.18,5.4]]]
- ]){
-  const g=new T.PlaneGeometry(rw,1,140,22),p=g.attributes.position
-  const hf=new Float32Array(p.count),sn=new Float32Array(p.count)
-  let maxY=.5
-  for(let i=0;i<p.count;i++){
-   const x=p.getX(i),v=p.getY(i)+.5
-   let horn=0
-   for(const [px,amp,rad] of peaks){horn=Math.max(horn,Math.pow(Math.max(0,1-Math.abs(x-px)/rad),1.38)*amp)}
-   const r1=1-Math.abs(sin(x*.22+seed))*.62,r2=1-Math.abs(cos(x*.51-seed*1.7))*.48
-   const y=Math.pow(v,.88)*rh*(.34+.66*horn)*(.55+.45*r1)*(.78+.22*r2)-.22
-   p.setXYZ(i,x,y,rz-(1-v)*dSpan)
-   if(y>maxY)maxY=y
-  }
-  for(let i=0;i<p.count;i++){
-   const y=p.getY(i),v=clamp((y+.22)/(maxY+.22),0,1)
-   hf[i]=v
-   sn[i]=clamp((v-.48)*2.1,0,.78)
-  }
-  g.setAttribute('aHf',new T.BufferAttribute(hf,1))
-  g.setAttribute('aSnow',new T.BufferAttribute(sn,1))
-  g.computeVertexNormals()
-  // Flip triangle winding so front normals face -Z (directly toward the rear-view camera!)
-  const idx=g.index.array
-  for(let i=0;i<idx.length;i+=3){const t0=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t0}
-  g.computeVertexNormals()
-  backHorizon.add(new T.Mesh(g,makeBackRidgeMat(farAmt,rLo,rHi,sHi)))
- }
- // Lush snowy lit pines framing +Z horizon well behind camera orbit radius (z >= 10.2 so camera at z=6..9 NEVER clips a tree!)
- for(const [x,z,s,lit] of [
-  [-2.15,10.4,1.25,true],[2.15,10.6,1.22,true],
-  [-3.45,13.0,1.38,true],[3.50,12.8,1.34,true],
-  [-5.1,16.0,1.35,false],[5.0,16.5,1.38,false],
-  [-1.2,18.5,.95,false],[1.3,19.2,.98,false],
-  [-7.2,20.5,1.30,false],[-3.8,22.0,1.05,false],[0.1,23.5,.88,false],[3.9,21.8,1.08,false],[7.4,20.0,1.32,false],
-  // Distant orbit backdrop pines on +X side (47.4s left orbit) AND -X side (59.4-60.0s right return orbit!)
-  [8.5,1.8,1.35,true],[9.8,-2.2,1.45,true],[9.2,5.8,1.32,true],[11.2,2.4,1.48,false],[10.4,-6.0,1.35,false],
-  [-11.5,1.6,1.42,true],[-13.0,-2.6,1.48,false],[-11.8,6.2,1.36,true],[-14.2,3.4,1.50,false]
- ]){
-  const p=makeWorldPine(env,glowTex,x*13+z,lit);p.position.set(x,-.05,z);p.scale.setScalar(s);backHorizon.add(p)
- }
 
  // ---- B. Scene 13 Snowman Honest Pause ("Nói thẳng nhé! ♥" sign + cozy wooden hanging streetlamps framed neatly!)
  const honestGroup=new T.Group();honestGroup.visible=false;scene.add(honestGroup)
@@ -396,7 +325,7 @@ export function createOutdoorActs(kit,glowTex){
 
  // ---- D. Scenes 16–17 Sculpted Painterly Mountain 2026 Peak + Animated Cloth Flag2026 + 10 Glowing Stars + Distant Valley Lights
  const oldFlag=find(props,'Flag2026');oldFlag.visible=false
- const mountainAct=createMountainAct(kit,glowTex,makeWorldPine)
+ const mountainAct=createMountainAct(kit,glowTex)
 
  // ---- E. Scene 18 Grand Finale 2027 Props (gift boxes & "YAY 2027!" sign cleanly framed inside margins!)
  const finaleGroup=new T.Group();finaleGroup.visible=false;scene.add(finaleGroup)
@@ -418,29 +347,27 @@ export function createOutdoorActs(kit,glowTex){
  }
  // "YAY 2027!" snow-capped artisan wooden sign placed cleanly LEFT & BELOW Em's waving right arm!
  const yaySign=new T.Group()
- const yPost=new T.Mesh(new T.CylinderGeometry(.012,.014,.48,8),new T.MeshStandardMaterial({color:'#5e391f',roughness:.85}))
- yPost.position.y=.24
+ const yPost=new T.Mesh(new T.CylinderGeometry(.012,.014,.34,8),new T.MeshStandardMaterial({color:'#5e391f',roughness:.85}))
+ yPost.position.y=.17
  const yBoard=createArtisanWoodSign('YAY','2027!',.36,.205)
- yBoard.position.y=.48
+ yBoard.position.y=.34
  yaySign.add(yPost,yBoard)
- yaySign.position.set(-.88,0,.16);yaySign.rotation.set(0,.16,-.06);finaleGroup.add(yaySign)
+ yaySign.position.set(-.80,0,.10);yaySign.rotation.set(0,.16,-.06);finaleGroup.add(yaySign)
 
  const E=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
 
  function update(t){
   if(t<=34){
-   backHorizon.visible=honestGroup.visible=yforkGroup.visible=finaleGroup.visible=false
+   honestGroup.visible=yforkGroup.visible=finaleGroup.visible=false
    mountainAct.update(t,false)
    skyLanterns.forEach(l=>{l.sp.visible=false})
    return
   }
 
-  // A. Back-view horizon (+Z) visible from 47.0..59.5 s (zero pop-in during 47.5s left orbit, hidden once front camera settles!)
-  backHorizon.visible=t>=47.0&&t<59.5
 
   // B. Scene 13 Snowman Honest Pause. It hands off earlier so external t=105
   // shows the requested back-view Y-fork reference rather than this separate beat.
-  const s13=t>=88.2&&t<90.35
+  const s13=t>=88.2&&t<90.35&&!PLATES_ON
   honestGroup.visible=s13
   if(s13){
    old.man.visible=true
@@ -475,7 +402,7 @@ export function createOutdoorActs(kit,glowTex){
   const s16=t>=119.7&&t<139.3
   mountainAct.update(t,s16)
   if(s16){
-   old.man.visible=true;old.man.position.set(-.68,0,-.20);old.man.quaternion.copy(E(0,.32,.03*sin(t*2.2)));old.man.scale.setScalar(.94)
+   old.man.visible=true;old.man.position.set(...MAN_BASE);old.man.quaternion.copy(E(0,.32,.03*sin(t*2.2)));old.man.scale.setScalar(.94)
    old.sign.visible=false
   }
 
@@ -483,10 +410,10 @@ export function createOutdoorActs(kit,glowTex){
   const s18=t>=139.3
   finaleGroup.visible=s18
   if(s18){
-   old.man.visible=true;old.man.position.set(-1.02,0,-.26);old.man.quaternion.copy(E(0,.34,.03*sin(t*2)));old.man.scale.setScalar(.84)
+   old.man.visible=true;old.man.position.set(-.92,0,-.62);old.man.quaternion.copy(E(0,.34,.03*sin(t*2)));old.man.scale.setScalar(.84)
    old.sign.visible=false
   }
  }
 
- return {update,backHorizon,honestGroup,yforkGroup,finaleGroup,mtnGroup:mountainAct.group,setMountainReferenceBackdropMode:mountainAct.setReferenceBackdropMode}
+ return {update,honestGroup,yforkGroup,finaleGroup,hillReady:mountainAct.ready}
 }

@@ -5,9 +5,9 @@ import {find,hold} from './rig.mjs'
 import {pose} from './story-actor.mjs'
 import {setupAnimeLook} from './anime-look.mjs?v=2027v6'
 import {setupInteract} from './interact.mjs'
-import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=6'
-import {createOutdoorActs} from './set-acts.mjs?v=6'
-import {getMountainSteps,STEP_T0,STEP_DT} from './set-mountain.mjs'
+import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v11'
+import {createOutdoorActs} from './set-acts.mjs?v=2027v11'
+import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v11'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
 
@@ -36,20 +36,9 @@ export function toBaseT(newT){
  const last=PACE_ANCHORS[PACE_ANCHORS.length-1];return last[0]+(newT-last[1])
 }
 
-// A clean reference plate can replace the mountain set during the flag beat
-// while the two animated characters continue to use the live rig and poses.
-// The caller passes the already-mapped base time so non-flag scenes restore
-// their procedural set on the next frame.
-export function setReferenceBackdropMode(full,tb){
- if(!outdoorActs?.mtnGroup)return
- if(full){
-  outdoorActs.mtnGroup.visible=true
-  outdoorActs.setMountainReferenceBackdropMode?.(true)
- }else{
-  outdoorActs.setMountainReferenceBackdropMode?.(false)
-  outdoorActs.mtnGroup.visible=tb>=119.7&&tb<139.3
- }
-}
+// Set pieces a painted plate may stand in for (see scene-plates.mjs).
+export const sets=()=>({cafe:cafe?.group,village:villageGroup,pineLights,honest:outdoorActs?.honestGroup,yfork:outdoorActs?.yforkGroup})
+export const ready=()=>outdoorActs?.hillReady
 const mapKeys=ks=>ks.map(([kt,v])=>[+toNewT(kt).toFixed(3),v])
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -162,11 +151,11 @@ export const em=last=>mapKeys([
  // === Scene 13: Snowman Honest Pause, then back-view Y-fork (87.8–96.4 s) ===
  [88.70,pose(last,{at:[-2.1,0,-.48],yaw:[1.45],spine:[.03,0,0],head:[0,0,0],...RELAX_L,...RELAX_R,face:[0,1,0,0,0,0,0,.15,0]})],
  // External t=105 now lands on the intended back-view winter fork instead of the separate snowman pause.
- [90.20,pose(last,{at:[-.38,0,-1.35],yaw:[PI-.04],spine:[.03,0,0],head:[-.03,-.16,0],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.15,.08,.15,0]})],
- [92.40,pose(last,{at:[-.38,0,-1.66],yaw:[PI-.04],spine:[.02,-.05,0],head:[-.02,-.34,.02],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[0,1,0,0,0,-.28,.07,.16,0]})],
- [93.40,pose(last,{at:[-.38,0,-1.86],yaw:[PI-.06],spine:[.02,-.10,0],head:[.01,-.48,.03],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[0,1,0,0,0,-.38,.06,.16,0]})],
- [94.60,pose(last,{at:[-.38,0,-2.08],yaw:[PI-.07],spine:[.03,-.14,0],head:[.02,-.62,.03],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[.12,.88,0,0,0,-.46,.06,.18,0]})],
- [96.10,pose(last,{at:[-.38,0,-1.25],yaw:[PI-.04],spine:[.02,-.06,0],head:[-.02,-.24,.02],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.20,.10,.15,0]})],
+ [90.20,pose(last,{at:[-.38,0,-.30],yaw:[PI-.04],spine:[.03,0,0],head:[-.03,-.16,0],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.15,.08,.15,0]})],
+ [92.40,pose(last,{at:[-.38,0,-.62],yaw:[PI-.04],spine:[.02,-.05,0],head:[-.02,-.34,.02],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[0,1,0,0,0,-.28,.07,.16,0]})],
+ [93.40,pose(last,{at:[-.38,0,-.78],yaw:[PI-.06],spine:[.02,-.10,0],head:[.01,-.48,.03],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[0,1,0,0,0,-.38,.06,.16,0]})],
+ [94.60,pose(last,{at:[-.38,0,-.95],yaw:[PI-.07],spine:[.03,-.14,0],head:[.02,-.62,.03],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[.12,.88,0,0,0,-.46,.06,.18,0]})],
+ [96.10,pose(last,{at:[-.38,0,-1.16],yaw:[PI-.04],spine:[.02,-.06,0],head:[-.02,-.24,.02],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.20,.10,.15,0]})],
 
  // === Scenes 14–15: Walk Hand-in-Hand & Talk toward Y-Fork (96.4–118.8 s — unhurried walk z=-1.35 -> -3.85 facing twin glowing paths!) ===
  [97.40,pose(last,{at:[-.38,0,-1.35],yaw:[PI-.04],spine:[.03,0,0],head:[-.03,-.16,0],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.15,.08,.15,0]})],
@@ -184,7 +173,7 @@ export const em=last=>mapKeys([
  ...(()=>{
   const steps=getMountainSteps(),ks=[]
   // Smooth off-camera transition from Y-fork to foot of Mountain 2026 (ground-level y=0.04 — ZERO harsh jump!)
-  ks.push([119.65,pose(last,{at:[-.18,.04,-2.48],yaw:[.60],spine:[.04,0,0],head:[-.06,0,0],...RELAX_L,...RELAX_R,face:JOY_EM})])
+  ks.push([119.65,pose(last,{at:TRAIL_FOOT,yaw:[.60],spine:[.04,0,0],head:[-.06,0,0],...RELAX_L,...RELAX_R,face:JOY_EM})])
   // 12 footsteps = 12 months of 2026 (Tháng 1 -> Tháng 12): every step illuminates 1 golden star along the snowy S-trail!
   steps.forEach((st,i)=>{
    if(i===11){
@@ -210,14 +199,14 @@ export const em=last=>mapKeys([
   })
   // Big Joyful Summit Victory Hop #1 right after Step 12 (132.35 crouch -> 133.15 high joyful mid-air leap -> 133.95 soft snowy landing!)
   ks.push(
-   [132.35,pose(last,{at:[-.06,1.65,-2.38],yaw:[.12],hips:[0,-.054,0],spine:[.07,0,0],head:[.02,.10,-.04],...WAVE_L,Lh:[.33,.84,.15],...WAVE_R,Rh:[-.35,.84,.14],face:JOY_EM})],
-   [133.15,pose(last,{at:[-.06,1.85,-2.38],yaw:[.16],hips:[0,.014,0],spine:[-.10,0,-.02],head:[-.06,.12,-.06],...WAVE_L,Lh:[.38,1.04,.18],...WAVE_R,Rh:[-.40,1.03,.16],Lk:[.15,.15,-.04],Rk:[-.15,.15,-.04],Lt:[.26,.26,0],Rt:[-.26,.26,0],face:BLISS_JOY})],
-   [133.95,pose(last,{at:[-.06,1.65,-2.38],yaw:[.22],hips:[0,-.042,0],spine:[.08,.07,-.02],head:[.24,.24,-.06],...WAVE_L,Lh:[.35,.94,.16],...WAVE_R,Rh:[-.39,.96,.16],face:[1,0,0,0,0,.44,-.50,.56,0]})],
+   [132.35,pose(last,{at:SUMMIT,yaw:[.12],hips:[0,-.054,0],spine:[.07,0,0],head:[.02,.10,-.04],...WAVE_L,Lh:[.33,.84,.15],...WAVE_R,Rh:[-.35,.84,.14],face:JOY_EM})],
+   [133.15,pose(last,{at:[SUMMIT[0],SUMMIT[1]+.20,SUMMIT[2]],yaw:[.16],hips:[0,.014,0],spine:[-.10,0,-.02],head:[-.06,.12,-.06],...WAVE_L,Lh:[.38,1.04,.18],...WAVE_R,Rh:[-.40,1.03,.16],Lk:[.15,.15,-.04],Rk:[-.15,.15,-.04],Lt:[.26,.26,0],Rt:[-.26,.26,0],face:BLISS_JOY})],
+   [133.95,pose(last,{at:SUMMIT,yaw:[.22],hips:[0,-.042,0],spine:[.08,.07,-.02],head:[.24,.24,-.06],...WAVE_L,Lh:[.35,.94,.16],...WAVE_R,Rh:[-.39,.96,.16],face:[1,0,0,0,0,.44,-.50,.56,0]})],
    // Em turns & beams joyfully DOWN at Anh below, takes a cute second happy hop looking right down at him & waves happily!
-   [134.85,pose(last,{at:[-.06,1.65,-2.38],yaw:[.26],hips:[0,-.046,0],spine:[.11,.08,-.02],head:[.27,.28,-.07],...WAVE_L,Lh:[.33,.86,.16],...WAVE_R,Rh:[-.37,.87,.16],face:[1,0,0,0,0,.46,-.54,.58,0]})],
-   [135.65,pose(last,{at:[-.06,1.81,-2.38],yaw:[.26],hips:[0,.010,0],spine:[.03,.08,-.03],head:[.22,.28,-.09],...WAVE_L,Lh:[.38,1.03,.18],...WAVE_R,Rh:[-.41,1.04,.18],Lk:[.14,.13,-.04],Rk:[-.14,.13,-.04],Lt:[.24,.24,0],Rt:[-.24,.24,0],face:[1,0,0,0,0,.46,-.54,.60,0]})],
-   [136.45,pose(last,{at:[-.06,1.65,-2.38],yaw:[.26],hips:[0,-.034,0],spine:[.09,.08,-.02],head:[.26,.28,-.07],...WAVE_L,Lh:[.35,.95,.17],...WAVE_R,Rh:[-.41,1.00,.18],face:[1,0,0,0,0,.46,-.54,.58,0]})],
-   [137.70,pose(last,{at:[-.06,1.65,-2.38],yaw:[.22],hips:[0,-.012,0],spine:[.06,.06,-.02],head:[.23,.24,-.06],...WAVE_L,Lh:[.35,.94,.16],...WAVE_R,Rh:[-.40,.97,.17],face:[1,0,0,0,0,.42,-.48,.54,0]})]
+   [134.85,pose(last,{at:SUMMIT,yaw:[.26],hips:[0,-.046,0],spine:[.11,.08,-.02],head:[.27,.28,-.07],...WAVE_L,Lh:[.33,.86,.16],...WAVE_R,Rh:[-.37,.87,.16],face:[1,0,0,0,0,.46,-.54,.58,0]})],
+   [135.65,pose(last,{at:[SUMMIT[0],SUMMIT[1]+.16,SUMMIT[2]],yaw:[.26],hips:[0,.010,0],spine:[.03,.08,-.03],head:[.22,.28,-.09],...WAVE_L,Lh:[.38,1.03,.18],...WAVE_R,Rh:[-.41,1.04,.18],Lk:[.14,.13,-.04],Rk:[-.14,.13,-.04],Lt:[.24,.24,0],Rt:[-.24,.24,0],face:[1,0,0,0,0,.46,-.54,.60,0]})],
+   [136.45,pose(last,{at:SUMMIT,yaw:[.26],hips:[0,-.034,0],spine:[.09,.08,-.02],head:[.26,.28,-.07],...WAVE_L,Lh:[.35,.95,.17],...WAVE_R,Rh:[-.41,1.00,.18],face:[1,0,0,0,0,.46,-.54,.58,0]})],
+   [137.70,pose(last,{at:SUMMIT,yaw:[.22],hips:[0,-.012,0],spine:[.06,.06,-.02],head:[.23,.24,-.06],...WAVE_L,Lh:[.35,.94,.16],...WAVE_R,Rh:[-.40,.97,.17],face:[1,0,0,0,0,.42,-.48,.54,0]})]
   )
   return ks
  })(),
@@ -303,11 +292,11 @@ export const boy=last=>mapKeys([
 
  // === Scene 13: Snowman Honest Pause, then back-view Y-fork (87.8–96.4 s) ===
  [88.75,pose(last,{at:[-1.5,0,-.48],yaw:[1.45],spine:[.03,0,0],head:[0,0,0],...MUG_R,Rh:[-.10,.68,.26],...MUG_L,Lh:[.10,.68,.26],face:[0,1,0,0,0,0,0,.15,0]})],
- [90.25,pose(last,{at:[.38,0,-1.35],yaw:[-PI+.04],spine:[.03,0,0],head:[-.02,.32,0],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.22,.06,.15,0]})],
- [92.45,pose(last,{at:[.38,0,-1.66],yaw:[-PI+.06],spine:[.03,.12,0],head:[.00,.58,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.31,.58,.14],face:[.10,.90,0,0,0,.36,.04,.18,0]})],
- [93.55,pose(last,{at:[.38,0,-1.86],yaw:[-PI+.08],spine:[.03,.18,0],head:[.02,.82,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.32,.62,.17],face:[.12,.88,0,0,0,.44,.02,.18,0]})],
- [94.75,pose(last,{at:[.38,0,-2.08],yaw:[-PI+.12],spine:[.03,.24,0],head:[.02,1.00,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.34,.66,.20],Rc:[0,.14,.30],face:[.14,.86,0,0,0,.52,-.02,.18,0]})],
- [96.15,pose(last,{at:[.38,0,-1.25],yaw:[-PI+.04],spine:[.02,.12,0],head:[-.02,.42,-.03],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.30,.08,.15,0]})],
+ [90.25,pose(last,{at:[.38,0,-.30],yaw:[-PI+.04],spine:[.03,0,0],head:[-.02,.32,0],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.22,.06,.15,0]})],
+ [92.45,pose(last,{at:[.38,0,-.62],yaw:[-PI+.06],spine:[.03,.12,0],head:[.00,.58,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.31,.58,.14],face:[.10,.90,0,0,0,.36,.04,.18,0]})],
+ [93.55,pose(last,{at:[.38,0,-.78],yaw:[-PI+.08],spine:[.03,.18,0],head:[.02,.82,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.32,.62,.17],face:[.12,.88,0,0,0,.44,.02,.18,0]})],
+ [94.75,pose(last,{at:[.38,0,-.95],yaw:[-PI+.12],spine:[.03,.24,0],head:[.02,1.00,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.34,.66,.20],Rc:[0,.14,.30],face:[.14,.86,0,0,0,.52,-.02,.18,0]})],
+ [96.15,pose(last,{at:[.38,0,-1.16],yaw:[-PI+.04],spine:[.02,.12,0],head:[-.02,.42,-.03],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.30,.08,.15,0]})],
 
  // === Scenes 14–15: Walk Hand-in-Hand & Talk toward Y-Fork (96.4–118.8 s — Anh turns tenderly talking with sincere right-hand gestures while strolling!) ===
  [97.45,pose(last,{at:[.38,0,-1.35],yaw:[-PI+.04],spine:[.03,0,0],head:[-.02,.32,0],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.22,.06,.15,0]})],
@@ -323,13 +312,13 @@ export const boy=last=>mapKeys([
 
  // === Scenes 16–17: Mountain 2026 Base — Anh follows Em's 12 steps with his gaze clapping proudly, then waves happily UP (100% inside right margin!) ===
  [119.65,pose(last,{at:[.52,0,-2.02],yaw:[-1.55],spine:[-.02,0,0],head:[-.08,-.16,.02],...CLAP_HANDS,Lc:[0,.15,0],Rc:[0,.15,0],Lh:[.16,.58,.18],Rh:[-.16,.58,.18],face:JOY_ANH})],
- [120.95,pose(last,{at:[.61,0,-.20],yaw:[-.36],spine:[-.02,0,0],head:[-.04,-.44,.03],...CLAP_HANDS,face:[1,0,0,0,0,-.46,.08,.48,0]})],
- [124.80,pose(last,{at:[.61,0,-.20],yaw:[-.36],spine:[-.04,0,0],head:[-.14,-.40,.04],...CLAP_HANDS,face:[1,0,0,0,0,-.44,.26,.50,0]})],
- [128.40,pose(last,{at:[.61,0,-.20],yaw:[-.32],spine:[-.06,0,0],head:[-.24,-.30,.05],...CLAP_HANDS,Lh:[.10,.74,.27],Rh:[-.10,.74,.27],face:[1,0,0,0,0,-.38,.42,.54,0]})],
- [131.80,pose(last,{at:[.61,0,-.20],yaw:[-.30],hips:[0,.010,0],spine:[-.08,0,.02],head:[-.36,-.26,.06],...CLAP_HANDS,Lh:[.10,.76,.28],Rh:[-.10,.76,.28],face:BLISS_JOY})],
- [133.20,pose(last,{at:[.61,0,-.20],yaw:[-.28],spine:[-.08,0,.02],head:[-.35,-.24,.06],...CLAP_HANDS,Lc:[0,.18,.35],Lh:[.34,.95,.18],face:[1,0,0,0,0,-.36,.52,.58,0]})],
- [134.80,pose(last,{at:[.61,0,-.20],yaw:[-.28],spine:[-.08,0,.02],head:[-.35,-.24,.06],...RELAX_R,Rh:[-.20,.64,.16],...WAVE_L,Lh:[.36,.99,.18],face:[1,0,0,0,0,-.36,.54,.58,0]})],
- [137.70,pose(last,{at:[.61,0,-.20],yaw:[-.26],spine:[-.06,0,.01],head:[-.30,-.22,.05],...RELAX_R,Rh:[-.20,.62,.16],...WAVE_L,Lh:[.35,.96,.17],face:[1,0,0,0,0,-.32,.48,.52,0]})],
+ [120.95,pose(last,{at:ANH_BASE,yaw:[-.36],spine:[-.02,0,0],head:[-.04,-.44,.03],...CLAP_HANDS,face:[1,0,0,0,0,-.46,.08,.48,0]})],
+ [124.80,pose(last,{at:ANH_BASE,yaw:[-.36],spine:[-.04,0,0],head:[-.14,-.40,.04],...CLAP_HANDS,face:[1,0,0,0,0,-.44,.26,.50,0]})],
+ [128.40,pose(last,{at:ANH_BASE,yaw:[-.32],spine:[-.06,0,0],head:[-.24,-.30,.05],...CLAP_HANDS,Lh:[.10,.74,.27],Rh:[-.10,.74,.27],face:[1,0,0,0,0,-.38,.42,.54,0]})],
+ [131.80,pose(last,{at:ANH_BASE,yaw:[-.30],hips:[0,.010,0],spine:[-.08,0,.02],head:[-.36,-.26,.06],...CLAP_HANDS,Lh:[.10,.76,.28],Rh:[-.10,.76,.28],face:BLISS_JOY})],
+ [133.20,pose(last,{at:ANH_BASE,yaw:[-.28],spine:[-.08,0,.02],head:[-.35,-.24,.06],...CLAP_HANDS,Lc:[0,.18,.35],Lh:[.34,.95,.18],face:[1,0,0,0,0,-.36,.52,.58,0]})],
+ [134.80,pose(last,{at:ANH_BASE,yaw:[-.28],spine:[-.08,0,.02],head:[-.35,-.24,.06],...RELAX_R,Rh:[-.20,.64,.16],...WAVE_L,Lh:[.36,.99,.18],face:[1,0,0,0,0,-.36,.54,.58,0]})],
+ [137.70,pose(last,{at:ANH_BASE,yaw:[-.26],spine:[-.06,0,.01],head:[-.30,-.22,.05],...RELAX_R,Rh:[-.20,.62,.16],...WAVE_L,Lh:[.35,.96,.17],face:[1,0,0,0,0,-.32,.48,.52,0]})],
 
  // === Scene 18: Grand Finale 2027 (139.3–159.5 s): hold hands & wave -> step close holding hands -> warm protective hug! ===
  [139.10,pose(last,{at:[.52,0,.04],yaw:[-.16],spine:[-.03,0,0],head:[-.16,-.06,.04],...RELAX_R,Re:[-.35,-.35,-.85],...WAVE_L,Lc:[0,.15,.4],Lh:[.36,.84,.18],face:JOY_ANH})],
@@ -356,10 +345,10 @@ export const cam=(last,shot)=>mapKeys([
  [47.00,shot([0,1.44,9.50],[.01,1.40,.25],24,0)],
  // Scenes 7–8: smooth 180° orbit around forested left side (-X), balanced back-view framing so Anh's shoulder stays comfortably inside left margin!
  [48.35,shot([-7.6,1.48,.4],[.01,1.38,.30],24,0)],
- [49.70,shot([0,1.42,-8.45],[.01,1.38,.30],24,0)],
- [52.80,shot([-.05,1.40,-8.10],[.01,1.36,.30],24,0)],
- [55.20,shot([-1.58,1.25,-6.95],[.05,1.18,.30],24,0)],
- [58.30,shot([-1.64,1.25,-6.85],[.05,1.18,.30],24,0)],
+ [49.70,shot([0,1.80,-8.55],[.01,1.45,.30],24,0)],
+ [52.80,shot([-.05,1.80,-8.20],[.01,1.44,.30],24,0)],
+ [55.20,shot([-1.58,1.64,-7.05],[.05,1.26,.30],24,0)],
+ [58.30,shot([-1.64,1.64,-6.95],[.05,1.26,.30],24,0)],
  // Transition 8 -> 9: arc cleanly around +X to front for Em's cold-shiver prompt -> smoothly track their hand-in-hand walk straight to "Cocoa Ấm · 2027"!
  [58.85,shot([5.4,1.38,.35],[-.02,1.22,.30],24,0)],
  [59.30,shot([.04,1.29,8.10],[0,1.20,.30],24,0)],
@@ -367,39 +356,29 @@ export const cam=(last,shot)=>mapKeys([
  [60.58,shot([-.18,1.34,8.55],[-.18,1.22,.30],24,0)],
  [61.18,shot([-1.80,1.40,8.75],[-1.80,1.28,.26],24,0)],
  [61.60,shot([-3.12,1.37,7.50],[-3.18,1.44,.30],24,0)],
- [62.00,shot([CAFE_X,1.36,7.05],[CAFE_X,1.48,CAFE_Z],24,0)],
- // Scenes 9–11: tight 2D-faithful stall framing (grained wood fills bottom edge 100% even on tall 390x844, uncropped train & wreaths!)
- [67.40,shot([CAFE_X,1.36,7.02],[CAFE_X,1.48,CAFE_Z],24,0)],
- [69.90,shot([CAFE_X,1.32,6.88],[CAFE_X,1.43,CAFE_Z],24,0)],
- [73.20,shot([CAFE_X,1.36,7.00],[CAFE_X,1.47,CAFE_Z],24,0)],
+ // Scenes 9-12: the painted stall stays level and centred; only a slow breathing push towards the mugs and the card.
+ [62.00,shot([CAFE_X,1.36,7.05],[CAFE_X,1.47,CAFE_Z],24,0)],
+ [69.90,shot([CAFE_X,1.36,6.86],[CAFE_X,1.47,CAFE_Z],24,0)],
  [78.80,shot([CAFE_X,1.36,7.02],[CAFE_X,1.47,CAFE_Z],24,0)],
- // Scene 12: gentle warm framing on "2026 → 2027" card (balanced left/right margin for both Em & Anh!)
- [80.80,shot([CAFE_X+.04,1.40,7.10],[CAFE_X+.04,1.43,CAFE_Z+.2],24,0)],
- [87.20,shot([CAFE_X+.04,1.39,7.15],[CAFE_X+.04,1.45,CAFE_Z+.1],24,0)],
- // Scene 13: short honest pause, then a clear back-view Y-fork composition.
- // This keeps the split, warm lamps, mountains and couple readable at external t=105.
- [90.20,shot([-.10,1.76,6.65],[0,1.16,-3.55],24,0)],
- [95.80,shot([0,1.98,7.70],[0,1.18,-6.20],24,0)],
- // Scenes 14–15: Elevated slightly wider tracking shot framing BOTH glowing Y-fork roads + streetlamps + central pine while Em & Anh walk hand-in-hand talking!
- [97.80,shot([-.24,2.04,8.90],[0,1.20,-4.80],24,0)],
- [101.40,shot([-.38,2.18,8.45],[0,1.10,-6.20],24,0)],
- // A gentle crane reveals the split before the characters reach it. The camera
- // stays wide enough for both figures while the two warm trails enter the frame.
- [105.00,shot([-.18,2.46,8.00],[0,.98,-8.00],24,0)],
- [108.60,shot([.42,2.58,7.55],[0,.94,-8.90],24,0)],
- [112.20,shot([.70,2.52,7.10],[0,.98,-9.60],24,0)],
- [115.80,shot([.42,2.36,6.70],[0,1.06,-10.00],24,0)],
- [117.30,shot([.10,2.25,6.60],[0,1.14,-9.55],24,0)],
- [118.22,shot([-.24,2.04,6.50],[0,1.42,-7.80],24,0)],
- [118.75,shot([-.18,1.85,6.15],[0,2.05,-5.80],24,0)],
+ [87.40,shot([CAFE_X,1.36,6.92],[CAFE_X,1.47,CAFE_Z],24,0)],
+ // Scenes 13-15: close behind the two of them at first, then pull back to show the road dividing when Anh names it
+ // ("mình sẽ đi về hai phía", t = 123 s), and come close again for the last lines. The camera stays level so the painting sits still.
+ [90.20,shot([0,1.60,8.70],[0,1.60,-1.0],24,0)],
+ [95.80,shot([0,1.60,8.10],[0,1.60,-1.6],24,0)],
+ [100.40,shot([0,1.62,7.70],[0,1.62,-2.0],24,0)],
+ [104.20,shot([0,2.32,10.30],[0,2.32,-2.2],24,0)],
+ [109.60,shot([0,2.30,9.70],[0,2.30,-2.9],24,0)],
+ [115.80,shot([0,1.66,6.50],[0,1.66,-3.8],24,0)],
+ [117.90,shot([0,1.62,6.20],[0,1.62,-3.84],24,0)],
+ [118.60,shot([0,1.56,5.95],[0,2.10,-4.6],24,0)],
  // Memory Sky-Tilt Transition 15 -> 16 (pure Aurora sky 119.1..120.3 s -> glide smoothly down onto Mountain 2026!)
  [119.65,shot([0,1.65,5.50],[0,6.80,-2.85],24,0)],
- [121.25,shot([-.02,2.10,10.45],[-.02,1.48,-1.35],24,0)],
+ [121.25,shot([-.02,2.07,10.45],[-.02,1.455,-1.35],24,0)],
  // Scenes 16–17: Mountain 2026 — start wider so the 12-step S-curve star trail breathes, then glide smoothly closer as Em reaches Step 12 & leaps!
- [126.50,shot([-.02,2.06,10.35],[-.02,1.45,-1.35],24,0)],
- [131.60,shot([-.02,2.02,10.15],[-.02,1.42,-1.35],24,0)],
- [134.80,shot([-.02,2.00,10.05],[-.02,1.40,-1.35],24,0)],
- [137.60,shot([-.02,2.00,10.05],[-.02,1.40,-1.35],24,0)],
+ [126.50,shot([-.02,2.06,10.38],[-.02,1.45,-1.35],24,0)],
+ [131.60,shot([-.02,2.055,10.30],[-.02,1.45,-1.35],24,0)],
+ [134.80,shot([-.02,2.05,10.22],[-.02,1.45,-1.35],24,0)],
+ [137.60,shot([-.02,2.05,10.22],[-.02,1.45,-1.35],24,0)],
  // Sky-Sweep Transition 17 -> 18 (pure starry sky 138.7..139.9 s -> glide down into Grand Finale 2027!)
  [139.25,shot([0,2.20,9.50],[0,7.40,-1.35],24,0)],
  [140.95,shot([0,1.46,10.65],[0,1.42,.25],24,0)],
@@ -1015,7 +994,7 @@ export function reach(t,hands,P,B){
  // Scenes 14–15 (Y-Fork walking hand-in-hand & talking facing -Z): inner hands Em.Hand_R + Anh.Hand_L stay gently held until after 2026 click transition!
  const holdFork=ss(tb,90.35,91.25)*(1-ss(tb,118.30,118.90))
  if(holdFork>.001){
-  const kZ=[[97.4,-1.35],[101.2,-1.86],[104.8,-2.36],[108.4,-2.86],[112.0,-3.36],[115.6,-3.76],[117.1,-3.84]]
+  const kZ=[[90.2,-.30],[92.4,-.62],[93.4,-.78],[94.6,-.95],[96.1,-1.16],[97.4,-1.35],[101.2,-1.86],[104.8,-2.36],[108.4,-2.86],[112.0,-3.36],[115.6,-3.76],[117.1,-3.84]]
   let walkZ=kZ[0][1]
   if(tb>=kZ[kZ.length-1][0])walkZ=kZ[kZ.length-1][1]
   else if(tb>kZ[0][0]){
@@ -1381,7 +1360,7 @@ export function frame(t,kit){
      const x=fw.pos[0]+sp.vx*ef,y=fw.pos[1]+sp.vy*ef-.5*sp.grav*dt*dt,z=fw.pos[2]+sp.vz*ef
      const prog=dt/sp.life,fade=Math.pow(1-prog,1.35)
      const tw=prog>.38?.52+.48*sin(dt*26+sp.phase):1
-     const br=ss(dt,0,.07)*fade*tw*.98
+     const br=ss(dt,0,.07)*(.22+.78*ss(dt,.06,.42))*fade*tw*.98 // sparks still packed together would burn into one white blob
      pArr[pi*3]=x;pArr[pi*3+1]=y;pArr[pi*3+2]=z
      cArr[pi*3]=sp.r*br;cArr[pi*3+1]=sp.g*br;cArr[pi*3+2]=sp.b*br
      sArr[pi]=sp.sz*(.52+.52*fade)*1.22;pi++

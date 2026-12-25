@@ -4,13 +4,15 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
-import {world} from './story-world.mjs?v=2027v6'
-import {createWorldPhysics} from './world-physics.mjs?v=2027v6'
+import {world} from './story-world.mjs?v=2027v11'
+import {createWorldPhysics} from './world-physics.mjs?v=2027v11'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v6'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v6'
-import * as next from './story-next.mjs?v=2027v6'
+import * as next from './story-next.mjs?v=2027v11'
+import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v11'
+import {createValley} from './set-valley.mjs?v=2027v11'
 // Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
 const PART1=34,LENGTH=PART1+next.EXTRA,V=(...a)=>new T.Vector3(...a),sin=Math.sin,cos=Math.cos,PI=Math.PI
 const step=(t,a,b)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)}
@@ -29,65 +31,6 @@ const isMob=matchMedia('(pointer:coarse)').matches||innerWidth<600
 const gl=new T.WebGLRenderer({canvas,antialias:!isMob||devicePixelRatio<2.5,preserveDrawingBuffer:headless})
 gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.12
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(24,.46,.05,120);scene.add(camera)
-
-// Optional reference-backed environment bands. These are cropped to contain only
-// sky, mountain and tree layers, so the animated 3D actors and props remain the
-// only characters on screen. The overlay is deliberately shallow and blended with
-// the procedural world below it to keep the mobile scene light.
-const backdropQuery=new URLSearchParams(location.search)
-const backdropLayer=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,opacity:.86,depthTest:true,depthWrite:false,toneMapped:false}))
-backdropLayer.name='ReferenceEnvironmentBand';backdropLayer.renderOrder=-100;backdropLayer.frustumCulled=false;backdropLayer.visible=false;camera.add(backdropLayer);backdropLayer.position.z=-55
-const backdropTextures={}
-const backdropFiles={ski:'ski-top.png',yfork:'yfork-top.png',flag:'flag-top.png',flagGemini:'flag-gemini.jpg',finale:'finale-top.png'}
-if(!backdropQuery.has('nobackdrop')){
- const loader=new T.TextureLoader()
- await Promise.all(Object.entries(backdropFiles).map(async([name,file])=>{try{const tx=await loader.loadAsync(`./backdrops/${file}`);tx.colorSpace=T.SRGBColorSpace;tx.needsUpdate=true;backdropTextures[name]=tx}catch{}}))
-}
-function updateReferenceBackdrop(t){
- if(backdropQuery.has('nobackdrop')){backdropLayer.visible=false;return}
- const tb=next?.toBaseT?next.toBaseT(t):t
- let key=null
- let full=false
- if(tb<34)key='ski'
- else if(tb>=39.3&&tb<47.1)key='finale'
- else if(tb>=62&&tb<87.8)key=null
- else if(tb>=90.35&&tb<119.9)key='yfork'
- else if(tb>=119.7&&tb<139.3){key='flagGemini';full=true}
- else if(tb>=139.3&&tb<159.5)key='finale'
- const tx=key&&backdropTextures[key]
- if(!tx){scene.background=null;backdropLayer.visible=false;next?.setReferenceBackdropMode?.(false,tb);return}
- if(full){
-  scene.background=tx
-  backdropLayer.visible=false
-  next?.setReferenceBackdropMode?.(true,tb)
-  if(kit?.old?.man)kit.old.man.visible=false
-  if(env?.mountains)env.mountains.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
-  if(env?.trees)env.trees.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
-  if(env?.ground)env.ground.visible=false
-  if(env?.back)env.back.visible=false
-  if(env?.sky)env.sky.visible=false
-  return
- }
- scene.background=null
- const vh=2*Math.tan(camera.fov*Math.PI/360)*55,vw=vh*camera.aspect
- const aspect=tx.image?.width&&tx.image?.height?tx.image.width/tx.image.height:1.8
- const height=full?vh*1.035:undefined,width=full?height*aspect:vw*1.04,heightBand=full?height:width/aspect
- backdropLayer.scale.set(width,heightBand,1)
- backdropLayer.position.x=0;backdropLayer.position.y=full?0:(vh-heightBand)/2-.015*vh
- backdropLayer.material.map=tx;backdropLayer.material.opacity=full?.98:.86;backdropLayer.material.needsUpdate=true;backdropLayer.visible=true
- next?.setReferenceBackdropMode?.(full,tb)
- if(full&&kit?.old?.man)kit.old.man.visible=false
- if(full&&env?.mountains)env.mountains.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
- if(full&&env?.trees)env.trees.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
- if(full&&env?.ground)env.ground.visible=false
- if(full&&env?.back)env.back.visible=false
- if(full&&env?.sky)env.sky.visible=false
- if(!full&&env?.mountains)env.mountains.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=true})
- if(!full&&env?.trees)env.trees.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=true})
- if(!full&&env?.ground)env.ground.visible=true
- if(!full&&env?.back)env.back.visible=true
- if(!full&&env?.sky)env.sky.visible=true
-}
 
 // Exact neutral hand/arm bone rest quaternions from Em.glb so new Actor(ski, emRest(ski)) matches new Actor(ski, em) 100% without loading Em.glb!
 const EM_REST_Q={
@@ -307,7 +250,7 @@ function supporting(t,p){
  return p
 }
 function emAt(t){
- let P=stride(through(t,stagedEm),emPace,t,t>PART1);const s=ride(t),go=1-step(t,6.8,8)
+ let P=stride(through(t,stagedEm),emPace,t,(t>PART1)*unseen(t));const s=ride(t),go=1-step(t,6.8,8)
  if(go>0){const c=turn(s),bob=sin(s*3.1)
   P=add(P,{yaw:[Math.atan(slope(s))*.8*go],hips:[c*.075*go,(-.03+.02*bob)*go,0],tilt:[0,0,-c*.3*go],spine:[0,0,c*.12*go],head:[0,-Math.atan(slope(s))*.62*go,c*.1*go],
    Lh:[c*.05*go,(-c*.1+.02*bob)*go,(.05*cos(s*1.55))*go],Rh:[c*.05*go,(c*.1+.02*bob)*go,(-.05*cos(s*1.55))*go],Lk:[c*.02*go,0,-.03*cos(s*1.55)*go],Rk:[c*.02*go,0,.03*cos(s*1.55)*go],Lt:[0,0,-c*.2*go],Rt:[0,0,-c*.2*go]})}
@@ -348,8 +291,10 @@ boyKeys.push(...next.boy(boyKeys.at(-1)[1]))
 // Feet plant and lift with the ground each of them actually covers.
 const tread=keys=>{const list=[];let d=0,p=null;for(let i=0;i<=LENGTH*30;i++){const [x,,z]=through(i/30,keys).at;if(p)d+=Math.hypot(x-p[0],z-p[1]);p=[x,z];list.push(d)}
  return t=>{const i=Math.max(0,Math.min(list.length-1.01,t*30)),j=Math.floor(i);return list[j]+(list[j+1]-list[j])*(i-j)}}
+// They change places while the camera looks at the sky (t 152.4-158.0), so nobody needs to run there.
+const unseen=t=>1-during(t,153.4,157.9,.6)
 function stride(P,pace,t,on){
- const v=(pace(t+.06)-pace(t-.06))/.12,w=on?Math.min(1,v/.35):0;if(w<=.01)return P
+ const v=(pace(t+.06)-pace(t-.06))/.12,w=on*Math.min(1,v/.35);if(w<=.01)return P
  const a=pace(t)*PI/.24
  // Biomechanical heel-strike -> flat stance -> toe-off foot roll + exact clearance lift (zero sole sinking!)
  const foot=q=>{
@@ -380,6 +325,10 @@ function stride(P,pace,t,on){
  })
 }
 const boyPace=tread(boyKeys),emPace=tread(emKeys)
+// Footprints of the three walks on open snow: Anh coming to help, the way to the stall, the way to the fork.
+env.snow.setTracks([[emPace,emKeys],[boyPace,boyKeys]].map(([pace,keys])=>({pace,path:t=>{const [x,,z]=through(t,keys).at;return {x,z}}})),[[8.6,34],[64.2,69.6],[101,152.6]])
+env.snow.setRide(t=>END-ride(t))
+const snow={height:env.snow.height,prints:env.snow.prints}
 // Moving the seated pose changes the integrated distance used to time all
 // later footsteps. Stage the landing and rise on a separate pose track and
 // leave the original keys as the reference for stride, foley and powder.
@@ -388,7 +337,7 @@ const stagedEm=emKeys.map(([t,p])=>{
  return [t,x===null ? p : pose(p,{at:[x,p.at[1],p.at[2]]})]
 })
 function boyAt(t){
- let P=stride(through(t,boyKeys),boyPace,t,t<16||t>PART1)
+ let P=stride(through(t,boyKeys),boyPace,t,(t<16||t>PART1)*unseen(t))
  const clap=during(t,10.75,13.35,.25),c=(.5-.5*cos(t*15))*clap,b=sin(t*2.05+1),diz=during(t,24.1,28.4,.5),laugh=during(t,10.6,13.4)+during(t,29.6,31.4),j=sin(t*18+1)*laugh
  P=add(P,{Lh:[.075*c,-.01*c,0],Rh:[-.075*c,-.01*c,0],spine:[.012*b+.014*j,0,.03*sin(t*3.1)*diz],tilt:[.03*sin(t*2.6)*diz,0,.05*sin(t*3.1)*diz],head:[-.012*j+.05*cos(t*3.1)*diz,.03*sin(t*.8),.09*sin(t*3.1+.8)*diz],
   hips:[.018*sin(t*3.1)*diz,0,0],Rk:[0,.02*sin(t*3.1)*diz,.02*cos(t*3.1)*diz]})
@@ -423,11 +372,24 @@ const place=(o,p,q,s=one)=>{o.position.copy(p);o.quaternion.copy(q);o.scale.copy
 const euler=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
 const blendTo=(o,fromM,toP,toQ,w,arc,spin=0)=>{const p=V(),q=new T.Quaternion(),s=V();fromM.decompose(p,q,s);p.lerp(toP,w);p.y+=arc*4*w*(1-w);q.slerp(toQ,w);if(spin)q.multiply(euler(spin*w*(1-w)*4,0,0));place(o,p,q,s)}
 
-const physics=createWorldPhysics(),director=createWorldDirector(),post=createWorldPost(scene,camera,gl,env,{isMob})
+const physics=createWorldPhysics({height:()=>0}),director=createWorldDirector(),post=createWorldPost(scene,camera,gl,env,{isMob})
 const aiActors=createAiActors(scene,{autoLoad:query.get('ai')==='1'})
 if(query.get('ai')==='1')await aiActors.ready
 const kit={scene,camera,gl,isMob,headless,props,free,girl,boy,env,em:null,ski,anh,outfit,old:{skis,poles,helmet,ball,man,sign,dust,splat,swirl,stars},step,during,rnd,place,euler,burst:null,physics,director,fwBounce:{color:new T.Color('#ffd99a'),flash:0}}
 next.init(kit)
+// Painted plates replace the procedural mountains, pines and snowfield in the composed shots (?nobackdrop=1 compares without them).
+const plates=createScenePlates({scene,camera,env}),valley=createValley({scene,camera,env})
+let sets
+const markSets=()=>{sets=next.sets();plates.setBelow([env.sky,...env.mountains.map(m=>m[0]),...env.trees.map(t=>t[0]),...['village','honest','yfork'].flatMap(k=>sets[k])])}
+markSets();plates.warm(gl);valley.warm(gl)
+if(headless)await Promise.all([plates.ready(),next.ready(),valley.ready])
+function updatePlates(tb,travel,reach){
+ const {covered,spec}=plates.update(tb,travel,reach)
+ if(valley.update(tb))for(const [m] of [...env.mountains,...env.trees])m.visible=false
+ else for(const [m] of env.mountains)m.visible=!covered
+ if(PLATES_ON){for(const b of env.boughs)b.visible=false;if(tb>61.97&&sets.cafe)sets.cafe.visible=false} // the painted stall stays the only stall once they are inside
+ if(covered){for(const [m] of env.trees)m.visible=false;for(const k of spec.hides||[])for(const o of [sets[k]].flat())if(o)o.visible=false}
+}
 
 // ---- Stage 2 background progressive loading (Anh.glb + Em-LongHair.glb) in live browser mode
 let boyReady=!!boy,hairReady=!!outfit.hair,stage2Ready=boyReady&&hairReady,stage2Promise=null
@@ -453,7 +415,7 @@ if(!headless&&!stage2Ready){
  })
  stage2Promise=Promise.all([hairP,boyP]).then(async()=>{
   if(boyReady&&hairReady){
-   await next.initStage2?.(kit)
+   await next.initStage2?.(kit);markSets()
    stage2Ready=true
   }
  }).catch(err=>{console.warn('Stage 2 load failed:',err)})
@@ -603,13 +565,20 @@ function draw(t,liveTime=null){
  camera.position.sub(lookAtV).multiplyScalar(wide).add(lookAtV)
  camera.position.y+=.008*sin(t*.8);camera.up.set(sin(c.r[0]),cos(c.r[0]),0);camera.lookAt(lookAtV);camera.fov=c.f[0];camera.updateProjectionMatrix();camera.updateMatrixWorld()
  director.applyToCamera(camera,lookAtV,phys);camera.updateMatrixWorld()
- const b=through(t,boughKeys).b,look={time:clockTime,dusk:step(t,21.2,24.4),scroll:s,end:END,heading:{x:H.x,y:H.z},track:1-step(t,18,20)*.6,feet:step(t,9.5,14),frame:[0,4,8,12,16,20].map(i=>b.slice(i,i+4)),wind:phys.wind}
+ const b=through(t,boughKeys).b,look={time:clockTime,dusk:step(t,21.2,24.4),scroll:s,end:END,heading:{x:H.x,y:H.z},track:t<PART1?1-step(t,18,20)*.6:0,feet:0,frame:[0,4,8,12,16,20].map(i=>b.slice(i,i+4)),wind:phys.wind}
  if(t>PART1)next.look(t,look)
  director.applyToLook(look,kit.fwBounce.color,kit.fwBounce.flash)
  env.update(look)
- updateReferenceBackdrop(t)
+ updatePlates(tb,END-s,Math.max(...[girl,boy].map(A=>A?A.root.position.distanceTo(camera.position):0)))
  kit.updateAnimeLook?.(tb,{dusk:look.dusk,night:look.night,styleMode:look.styleMode,moodTint:director.state.moodTint,fwColor:look.fwColor,fwFlash:look.fwFlash})
  aiActors.finalize({girl,boy,ski,anh,physics,kit,t})
+ // Boots on the ground sink 1.4 cm into the powder; nobody on skis, sitting or up on the hill is touched.
+ for(const A of [girl,boy]){
+  if(!A?.root||A.root.position.y>.28)continue
+  const gap=Math.min(...['Sole_L','Sole_R'].map(n=>{const p=A.bones[n].getWorldPosition(V());return p.y-env.snow.base(p.x,p.z,t)}))
+  if(gap<.045){A.root.position.y-=gap+.014;A.root.updateMatrixWorld(true)}
+ }
+ env.snow.update({t,scroll:s,track:look.track,actors:[girl,boy]})
  post.render({girl,boy,dusk:look.dusk,night:look.night,styleMode:look.styleMode})
 }
 
@@ -620,7 +589,7 @@ function caption(t){const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)ret
 function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)}
 addEventListener('resize',size);size()
 document.body.classList.add('ready')
-window.story={part1:PART1,get cafeGroup(){return kit.cafe?.group},draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene,physics,director,aiActors}
+window.story={part1:PART1,get cafeGroup(){return kit.cafe?.group},draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene,physics,director,aiActors,snow}
 if(query.has('t')){story.draw(+query.get('t'));document.title='done'}
 else if(!query.has('sheet')){
  let clock=0,liveTime=0,last=performance.now(),playing=false,started=false,ended=false,holding=false,buffering=false,wakeLock=null

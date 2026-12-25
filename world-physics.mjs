@@ -112,7 +112,7 @@ class VerletChain{
  }
 }
 
-export function createWorldPhysics(){
+export function createWorldPhysics({height=snowHeight}={}){
  // 3 independent 6-node Hair strand chains (Left cheek/side, Back cascade, Right cheek/side — natural clump lag & centrifugal fan!)
  const hairL=new VerletChain(
   [V(.08,-1,-.06),V(.06,-1,-.08),V(.04,-1,-.10),V(.02,-1,-.10),V(0,-1,-.08),V(0,-1,-.06)],
@@ -248,9 +248,9 @@ export function createWorldPhysics(){
    for(let k=0;k<N;k++){
     const sk=Math.max(0,scroll-speed*(N-1-k)*subDt)
     const cx=heading.x*sk,cz=heading.y*sk
-    const hL=snowHeight(cx+sideX*.12,cz+sideZ*.12)
-    const hR=snowHeight(cx-sideX*.12,cz-sideZ*.12)
-    const hF=snowHeight(cx+heading.x*.28,cz+heading.y*.28)
+    const hL=height(cx+sideX*.12,cz+sideZ*.12)
+    const hR=height(cx-sideX*.12,cz-sideZ*.12)
+    const hF=height(cx+heading.x*.28,cz+heading.y*.28)
     bumpAvg+=(hL+hR)*.5-hF;rollAvg+=(hL-hR)
    }
    bumpAvg/=N;rollAvg/=N

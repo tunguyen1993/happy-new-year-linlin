@@ -1,6 +1,7 @@
 // Snowy mountain set: sky, ridges, pines with string lights, drifting snow. `update` takes dusk 0..1 and the ground scroll.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {createSnow} from './set-snow.mjs?v=2027v11'
 const rnd=(()=>{let s=7;return ()=>(s=(s*16807)%2147483647)/2147483647})()
 const C=c=>new T.Color(c),lerp=T.MathUtils.lerp
 const NOISE=`
@@ -389,132 +390,8 @@ export function world(scene,camera,gl){
    }`
  })
  const spindrift=new T.Points(spinGeo,spinMat);spindrift.frustumCulled=false;scene.add(spindrift)
- // Snowfield: real 3D rolling perimeter snowdrifts + multi-scale wind sastrugi, granular powder micro-bump, subsurface ice scattering, carved ski tracks & dual-layer diamond-dust sparkles!
- const field={scroll:{value:new T.Vector2()},heading:{value:new T.Vector2(.5,.86)},track:{value:0},ski:{value:0},tint:{value:C('#fff')},shade:{value:C('#fff')},feet:{value:0}}
- const snow=new T.MeshStandardMaterial({color:'#e2eaf4',roughness:.93,envMapIntensity:.32})
- snow.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,{uScroll:field.scroll,uHead:field.heading,uTrack:field.track,uSki:field.ski,uTint:field.tint,uShade:field.shade,uFeet:field.feet,uMist:atmo.mist,uFwCol:atmo.fwColor,uFwFlash:atmo.fwFlash,uTime:atmo.time,uStyle:atmo.styleMode,uNight:atmo.night,uAurora:atmo.aurora,uDusk:atmo.dusk})
-  s.vertexShader='varying vec3 vW;varying float vGDist;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 _gw=modelMatrix*vec4(transformed,1.);vW=_gw.xyz;vGDist=length(cameraPosition-_gw.xyz);')
-  s.fragmentShader='varying vec3 vW;varying float vGDist;uniform vec2 uScroll,uHead;uniform float uTrack,uSki,uFeet,uFwFlash,uTime,uStyle,uNight,uAurora,uDusk;uniform vec3 uTint,uShade,uMist,uFwCol;'+NOISE+`
-  float lane(float s){return .34*sin(s*1.55);}
-  // Multi-scale snow micro-relief: rolling drifts + anisotropic wind-carved sastrugi + fine powdery snow crust + crisp ski/boot carvings!
-  float hgt(vec2 p){
-   vec2 q=p+uScroll;
-   // Broad, low-frequency powder drifts read as soft snow on a phone screen.
-   // Keep the relief shallow so the ground does not turn into hard horizontal ridges.
-   float macro=.17*fbm(q*.42)+.045*fbm(q*1.45);
-   // Anisotropic wind-sculpted snow sastrugi waves (aligned obliquely across the slope)
-   vec2 sq=vec2(q.x*.84+q.y*.54,-q.x*.54+q.y*.84);
-   float sastrugi=.014*pow(.5+.5*sin(sq.y*2.8+fbm(sq*1.05)*3.0),1.45)*(.65+.35*vn(sq*2.2));
-   // Tactile powdery snow crust & fine crystal grain
-   float powder=.007*fbm(q*5.8)+.0025*vn(q*20.);
-   float h=macro+sastrugi+powder;
-   float s=dot(p,uHead),d=dot(p,vec2(uHead.y,-uHead.x)),sw=dot(q,uHead);
-   float c=lane(sw)-lane(dot(uScroll,uHead)),behind=1.-smoothstep(-.18,.34,s),fade=exp(-max(0.,-s-.8)*.085);
-   float pN=.82+.36*vn(vec2(sw*4.5,d*9.5));
-   for(int i=0;i<2;i++){
-    float e=d-c-(float(i)-.5)*.225;
-    float gr=exp(-e*e/.0025),bm=exp(-pow(abs(e)-.088,2.)/.0013)*pN;
-    h+=uTrack*behind*fade*(-.038*gr+.019*bm);
-   }
-   // Crisp sculpted boot footprints with raised powdery rims
-   vec2 g=q*vec2(2.6,1.7),id=floor(g),f=(fract(g)-.5-.3*(vec2(h21(id),h21(id+7.))-.5))*vec2(1.,1.5);
-   float fDist=dot(f,f),fOn=uFeet*step(.70,h21(id+3.));
-   h+=fOn*(-.034*exp(-fDist*46.)+.011*exp(-pow(sqrt(fDist)-.18,2.)*160.));
-   return h;}
-  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   float e=.009+length(vW.xz)*.0018,h0=hgt(vW.xz),hx=hgt(vW.xz+vec2(e,0.)),hz=hgt(vW.xz+vec2(0.,e));
-   vec3 bump=normalize(vec3((h0-hx)/e*.58,1.,(h0-hz)/e*.58));
-   float slope=(hgt(vW.xz+vec2(-.05,.07))-h0)/.086;
-   float grain=vn((vW.xz+uScroll)*32.);
-   float driftShade=smoothstep(-.42,.30,-slope*1.85+1.05*(h0-.14));
-   // Cold snow subsurface scattering (SSS): icy azure-cobalt in hollows, creamy bright powder on sunlit/moonlit crests!
-   vec3 sssTint=mix(uShade*vec3(.86,.95,1.08),uTint*vec3(1.02,1.02,1.03),driftShade);
-   diffuseColor.rgb*=sssTint*(.955+.070*grain);
-   vec2 sq=vW.xz+uScroll;
-   float ss0=dot(vW.xz,uHead),sd0=dot(vW.xz,vec2(uHead.y,-uHead.x)),ssw=dot(sq,uHead);
-   float sc0=lane(ssw)-lane(dot(uScroll,uHead));
-   float sBehind=1.-smoothstep(-.18,.34,ss0),sFade=exp(-max(0.,-ss0-.8)*.09);
-   float skiSpan=smoothstep(-.54,-.28,ss0)*(1.-smoothstep(.26,.54,ss0));
-   float grOcc=0.,bmLift=0.,skiAO=0.;
-   for(int i=0;i<2;i++){
-    float se=sd0-sc0-(float(i)-.5)*.225;
-    grOcc+=exp(-se*se/.0034);
-    bmLift+=exp(-pow(abs(se)-.090,2.)/.0016);
-    skiAO+=exp(-se*se/.0052);
-   }
-   float bootAO=exp(-pow(sd0-sc0,2.)/.034)*smoothstep(-.26,-.04,ss0)*(1.-smoothstep(.04,.24,ss0))*.44;
-   vec2 fg0=sq*vec2(2.6,1.7),fid=floor(fg0),ff=(fract(fg0)-.5-.3*(vec2(h21(fid),h21(fid+7.))-.5))*vec2(1.,1.5);
-   float footOcc=uFeet*step(.70,h21(fid+3.))*exp(-dot(ff,ff)*42.);
-   float footRim=uFeet*step(.70,h21(fid+3.))*exp(-pow(length(ff)-.18,2.)*140.);
-   float contact=clamp(uTrack*sBehind*sFade*grOcc*.38+uSki*(skiSpan*skiAO*.28+bootAO*.28)+footOcc*.26,0.,.52);
-   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uShade*vec3(.78,.88,1.04),contact);
-   diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*uTint*1.08,clamp(uTrack*sBehind*sFade*bmLift*.22+footRim*.14,0.,.26));
-`)
-  .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(bump,0.)).xyz);')
-  .replace('#include <tonemapping_fragment>',`
-   // Grazing frosty snow sheen (simulates forward-scattering backlit powder rim!)
-   vec3 viewD=normalize(cameraPosition-vW);
-   float graz=pow(1.-max(0.,dot(bump,viewD)),3.2);
-   vec3 sheenCol=mix(mix(vec3(.78,.90,1.),vec3(1.,.78,.68),uDusk),vec3(.24,.42,.74),uNight);
-   gl_FragColor.rgb+=sheenCol*graz*(1.-smoothstep(8.,26.,vGDist))*.16;
-   // Dual-scale physical micro-facet ice crystal diamond dust sparkles (fine crisp glints + subtle warm/cool twinkle!)
-   if(vGDist<18.){
-    float nearFade=(1.-smoothstep(3.5,16.5,vGDist));
-    vec2 sp1=floor((vW.xz+uScroll)*36.);
-    vec2 sf1=fract((vW.xz+uScroll)*36.)-.5;
-    float crystal1=exp(-dot(sf1,sf1)*180.);
-    float h1=h21(sp1+19.3);
-    float glintTot=0.;
-    if(h1>.905){
-     vec3 fN=normalize(vec3(h21(sp1+3.1)-.5,1.15,h21(sp1+7.7)-.5));
-     float g1=pow(max(0.,dot(reflect(-normalize(vec3(-.32,.84,.44)),fN),viewD)),34.);
-     glintTot+=g1*crystal1*(.52+.48*sin(uTime*4.8+h1*95.));
-    }
-    vec2 sp2=floor((vW.xz+uScroll)*18.);
-    vec2 sf2=fract((vW.xz+uScroll)*18.)-.5;
-    float crystal2=exp(-dot(sf2,sf2)*92.);
-    float h2=h21(sp2+71.7);
-    if(h2>.94){
-     vec3 fN2=normalize(vec3(h21(sp2+11.1)-.5,1.25,h21(sp2+29.3)-.5));
-     float g2=pow(max(0.,dot(reflect(-normalize(vec3(.28,.80,.52)),fN2),viewD)),28.);
-     glintTot+=g2*crystal2*(.45+.55*sin(uTime*3.3+h2*72.))*.85;
-    }
-    // Keep the Y-fork powder soft. Its own sparse shoe prints carry the detail,
-    // so the broad snowfield should not become a tiled field of bright squares.
-    glintTot*=mix(.28,1.,clamp(uFeet,0.,1.));
-    vec3 spCol=mix(vec3(1.,.98,.94),mix(vec3(.80,.92,1.),uFwCol,clamp(uFwFlash,0.,1.)),uNight);
-    if(uAurora>.01)spCol=mix(spCol,vec3(.55,1.,.88),uAurora*uNight*.45);
-    gl_FragColor.rgb+=spCol*glintTot*nearFade*(.95+uNight*.55+uFwFlash*1.05);
-   }
-   // Dynamic aurora & firework sky light bounce across snowfield drifts
-   float fwArea=exp(-length(vW.xz-vec2(0.,-1.))*.055);
-   gl_FragColor.rgb+=uFwCol*uFwFlash*fwArea*.30;
-   if(uAurora>.01)gl_FragColor.rgb+=vec3(.04,.24,.20)*uAurora*uNight*fwArea*.36;
-   if(uStyle>.01&&uStyle<=1.5){
-    float clayW=clamp(uStyle,0.,1.),lum=dot(gl_FragColor.rgb,vec3(.299,.587,.114));
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.54,.51,.48)*(.38+.82*lum),clayW);
-   }
-   float gMist=smoothstep(19.,43.,vGDist)*.88;
-   gl_FragColor.rgb=mix(gl_FragColor.rgb,uMist,gMist);
-   #include <tonemapping_fragment>`)
- }
- snow.customProgramCacheKey=()=>'world-snow-v5'
- // Continuous 360-deg subdivided snowfield (z in [-58, +54], x in [-42, +42]): eliminates the z=+12 horizon seam during 48-60s +Z orbit!
- // Dead-flat across the entire foreground/stage/cafe/Y-fork corridor (ZERO poke-through!), softly billowing snowbanks along outer flanks & far horizons!
- const groundGeo=new T.PlaneGeometry(84,112,84,104).rotateX(-Math.PI/2)
- {
-  const gp=groundGeo.attributes.position
-  for(let i=0;i<gp.count;i++){
-   const x=gp.getX(i),z=gp.getZ(i)-2
-   const corridorFlat=(1-T.MathUtils.smoothstep(Math.abs(x),5.8,9.2))*(1-T.MathUtils.smoothstep(-z,15.0,21.0))*(1-T.MathUtils.smoothstep(z,12.0,20.0))
-   const mask=1-corridorFlat
-   const drift=(.18*fbm2(x*.14+2.1,z*.14+4.3)+.07*vn(x*.34+7.3,z*.34+1.2)-.06)*mask
-   gp.setY(i,Math.max(0,drift))
-  }
-  groundGeo.computeVertexNormals()
- }
- const ground=new T.Mesh(groundGeo,snow);ground.position.z=-2;ground.receiveShadow=true;scene.add(ground)
+ // Snowfield (set-snow.mjs)
+ const snow=createSnow({scene,atmo}),ground=snow.mesh
  // Pines: 5 varied organic alpine species with feathery drooping spruce boughs and pillowy 3D snow cushions.
  const PINE_SPECS=[
   {tiers:7,h:2.48,baseR:.66,baseY:.44,taper:.88,droop:.44,snowCov:.92,snowThick:1.02,leanX:.022,leanZ:-.015,asym:.18,dark:'#0b221b',mid:'#173d30',tip:'#2d5c4a',bark:'#553b2b'},
@@ -915,9 +792,6 @@ export function world(scene,camera,gl){
   hemi.color.copy(mixc('#dcebff','#c6c4e6',dusk)).lerp(C('#9ab4e6'),night);hemi.groundColor.copy(mixc('#cfdcf0','#9a93bd',dusk)).lerp(C('#8f8498'),night);hemi.intensity=lerp(lerp(1.25,1.12,dusk),1.08,night)
   sun.color.copy(mixc('#fff0dc','#ffd2b8',dusk)).lerp(C('#ffe7cd'),night);if(sunWarmth>0)sun.color.lerp(C('#ffae68'),Math.min(1,sunWarmth));sun.intensity=lerp(lerp(2.1,1.55,dusk),1.52,night)*(1+sunWarmth*.22)
   back.color.copy(mixc('#fff3d8','#ff9c66',dusk)).lerp(C('#9fc4ff'),night);back.intensity=lerp(lerp(1.5,2.2,dusk),1.75,night);scene.environmentIntensity=lerp(lerp(.5,.4,dusk),.38,night)
-  field.tint.value.copy(mixc('#f7fbff','#e2dff0',dusk)).lerp(C('#d2e1f6'),night);field.shade.value.copy(mixc('#9dbbe6','#8492cc',dusk)).lerp(C('#6a84b8'),night)
-  field.scroll.value.set(heading.x*scroll,heading.y*scroll);field.heading.value.set(heading.x,heading.y);field.track.value=track;field.feet.value=feet
-  field.ski.value=track*T.MathUtils.clamp((end-scroll)/1.8,0,1)
   atmo.mist.value.copy(mixc('#b8d4ef','#cc98a4',dusk)).lerp(C('#182a4c'),night)
   atmo.peak.value.copy(mixc('#fff5e0','#ffb382',dusk)).lerp(C('#86a8dc'),night)
   atmo.dusk.value=dusk
@@ -1001,5 +875,5 @@ export function world(scene,camera,gl){
   driftMat.uniforms.uCol.value.copy(mixc('#f4f9ff','#ffd8c6',dusk)).lerp(C('#8cb0e0'),night)
   driftMat.uniforms.uOp.value=Math.min(.46,(.11+wMag*.11)*(1-night*.22))
  }
- return {update,sun,dot,glow,hemi,back,sky,fall,trees,mountains,ground,atmo,pineKinds:kinds,treeMat,lampGeo,lampMat}
+ return {update,sun,dot,glow,hemi,back,sky,fall,trees,boughs,mountains,ground,groundFade:snow.fade,snow,atmo,pineKinds:kinds,treeMat,lampGeo,lampMat}
 }

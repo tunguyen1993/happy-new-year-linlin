@@ -1,0 +1,105 @@
+// Painted scenery behind the live 3D actors. A picture with `depth` is real terrain: a sheet of geometry whose every point sits
+// at its own distance, with the painting projected on it from that scene's hero camera, so the actors stand on it, their shadows
+// fall on it and the camera sees true parallax (the 2026 hill). Without `depth` it is a flat far sheet (the scenes still to be rebuilt in 3D are listed in ../webgl-task/TASKS.md).
+// Pictures hold no characters and no text. They are layered in the order listed: a later one fades in over an earlier one.
+import * as T from 'three'
+import {CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v11'
+
+const TAN=Math.tan(12*Math.PI/180),RATIO=9/16,FAR=34
+const PHONE=1.082,MARGIN=1.045 // tall phones pull the camera back by PHONE; MARGIN is spare picture around the frame
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,w)=>a+(b-a)*w
+const ss=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x)}
+export const PLATES_ON=!new URLSearchParams(location.search).has('nobackdrop')
+
+// from/to: base-timeline seconds, fi/fo: fades. p/l: hero camera position and target.
+// ground:[pad,span] draws the live powder up to pad metres behind the actors, then dissolves it into the painting over span metres
+// (ground:{from,to} gives fixed camera distances instead). snow: its lit, middle and shaded colour, matched to the painting.
+// Moving shots use a flat far sheet instead (no depth): follow copies the camera's sideways travel, track its turning.
+// hides: set pieces the painting already contains. shadow: strength of the actors' shadows on the painted snow.
+export const PLATES={
+ ski:{file:'ski.webp',from:-2,to:35.4,fi:.1,fo:.1,p:[.05,1.35,8.1],l:[.04,1.0,0],dy:.035,zoom:1.05,ground:[.8,5.5],snow:['#f6f8fb','#e2e8ef','#a9bfdc'],pan:.03,follow:1,track:.9},
+ dusk:{file:'ski-dusk.webp',from:21.2,to:35.4,fi:3.2,fo:.1,p:[.05,1.35,8.1],l:[.04,1.0,0],dy:.035,zoom:1.05,ground:[.8,5.5],snow:['#dfcaec','#c7b3de','#8f82be'],pan:.03,follow:1,track:.9},
+ hands:{file:'village.webp',from:34.1,to:39.2,fi:1.2,fo:.1,p:[.36,.63,2.14],l:[.03,.59,.39],zoom:1.25,dy:-.05,follow:1,track:.7,hides:['village','pineLights']},
+ village:{file:'village.webp',from:37.9,to:48.1,fi:1.1,fo:.9,p:[0,1.46,9.9],l:[.01,1.40,.25],ground:[.8,5],snow:['#eceef4','#c4cadb','#7086b6'],hides:['village','pineLights'],shadow:.36,zoom:1.05,follow:.97,track:.97},
+ square:{file:'village.webp',from:58.75,to:62.4,fi:.45,fo:.2,p:[0,1.3,8.2],l:[0,1.2,.30],ground:[.8,3.5],snow:['#eceef4','#c4cadb','#7086b6'],zoom:1.14,follow:.97,track:.97,hides:['village','pineLights']},
+ cocoa:{file:'cocoa.webp',from:61.55,to:88.1,fi:.42,fo:.5,p:[CAFE_X,1.36,7.02],l:[CAFE_X,1.47,CAFE_Z],depth:()=>15,hides:['cafe','pineLights']},
+ fork:{file:'yfork.webp',from:87.5,to:119.9,fi:.55,fo:.5,p:[0,2.32,10.4],l:[0,2.32,-2],ground:[.8,5],snow:['#efe3d9','#c5bdc6','#6f84b0'],hides:['yfork','honest','pineLights','cafe'],shadow:.3,zoom:1.03,follow:.94},
+ mountain:{file:'mountain-far.webp',from:119.5,to:139.6,fi:.5,fo:.4,p:[-.02,2.06,10.35],l:[-.02,1.45,-1.35],ground:{from:10.6,to:12.6},snow:['#edf0f0','#c5cfdc','#6f8fba']},
+ finale:{file:'village.webp',from:139.2,to:1e9,fi:.4,p:[0,1.44,10.1],l:[0,1.38,.26],ground:[.8,5],snow:['#eceef4','#c4cadb','#7086b6'],hides:['village','pineLights'],shadow:.36,zoom:1.03},
+ // The counter, posts, roof and lantern of the same cocoa painting, drawn over the actors.
+ cocoaFront:{file:'cocoa-front.webp',front:true,from:61.55,to:88.1,fi:.42,fo:.5,p:[CAFE_X,1.36,7.02],l:[CAFE_X,1.47,CAFE_Z],depth:()=>7}
+}
+
+const basis=({p,l},wide=PHONE)=>{
+ const aim=new T.Vector3(...l),eye=new T.Vector3(...p).sub(aim).multiplyScalar(wide).add(aim),dir=aim.clone().sub(eye).normalize()
+ const right=dir.clone().cross(new T.Vector3(0,1,0)).normalize(),up=right.clone().cross(dir);return {eye,dir,right,up}
+}
+const rayAt=({dir,right,up},u,v)=>dir.clone().addScaledVector(right,(u-.5)*2*TAN*RATIO*MARGIN).addScaledVector(up,(.5-v)*2*TAN*MARGIN)
+function terrain(name){
+ const s=PLATES[name],b=basis(s),NX=108,NY=192,pos=[],uv=[],idx=[],flat=k=>{const y=rayAt(b,.5,k).y;return y<-.002?-b.eye.y/y:FAR}
+ for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){
+  const u=i/NX,v=j/NY,p=b.eye.clone().addScaledVector(rayAt(b,u,v),s.depth(u,v,flat));pos.push(p.x,p.y,p.z);uv.push(u,1-v)
+  if(i<NX&&j<NY){const a=j*(NX+1)+i,c=a+NX+1;idx.push(a,c,a+1,a+1,c,c+1)}
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g
+}
+
+export function createScenePlates({scene,camera,env}){
+ const loader=new T.TextureLoader(),files={},plane=new T.PlaneGeometry(1,1),items=[],look=new T.Vector3(),tmp=new T.Color(),NIGHT=['#cfdef5','#92abd8','#486499']
+ const shade=new T.ShadowMaterial({color:'#1b3466',opacity:0})
+ const catcher=new T.Mesh(new T.PlaneGeometry(26,26).rotateX(-Math.PI/2),shade);catcher.position.y=.003;catcher.receiveShadow=true;catcher.renderOrder=1;catcher.visible=false;catcher.userData.noAO=true;scene.add(catcher)
+ if(PLATES_ON)Object.entries(PLATES).forEach(([name,spec],i)=>{
+  // CustomBlending with transparent=false keeps the sheet in the opaque queue: old set first, paintings second, actors last.
+  const mat=new T.MeshBasicMaterial({toneMapped:false,fog:false,side:T.DoubleSide,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}),fade={value:0}
+  mat.onBeforeCompile=s=>{
+   s.uniforms.uFade=fade;
+   s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;')
+   s.fragmentShader='uniform float uFade;varying vec3 vP;\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+    gl_FragColor.a=diffuseColor.a*uFade${spec.front?'':'*smoothstep(1.,.76,vMapUv.y)'};`)
+  }
+  mat.customProgramCacheKey=()=>'plate'+(spec.front?1:0)
+  const m=new T.Mesh(spec.depth?terrain(name):plane,mat);m.name='Plate_'+name;m.renderOrder=spec.front?50:-50+i*.1;m.frustumCulled=false;m.visible=false;m.userData.noAO=true
+  if(!spec.front)m.onAfterRender=gl=>gl.clearDepth()
+  scene.add(m)
+  const it={name,spec,m,mat,fade,ready:false}
+  if(spec.shadow&&spec.depth){it.sh=new T.Mesh(m.geometry,shade);it.sh.receiveShadow=true;it.sh.renderOrder=1;it.sh.visible=false;it.sh.frustumCulled=false;it.sh.userData.noAO=true;scene.add(it.sh)}
+  files[spec.file]??=loader.loadAsync('./backdrops/'+spec.file).then(tx=>{tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=4;return tx})
+  it.load=files[spec.file].then(tx=>{mat.map=tx;mat.needsUpdate=true;it.ready=true;it.pix=sampler(tx.image)}).catch(e=>console.warn('plate',spec.file,e))
+  items.push(it)
+ })
+ return {
+  items,ready:()=>Promise.all(items.map(i=>i.load)),
+  // Upload the pictures early so no scene change has to wait for the GPU.
+  warm:gl=>items.forEach(i=>i.load.then(()=>i.mat.map&&gl.initTexture(i.mat.map))),
+  // Everything the paintings replace is drawn before them (groups keep order 0: three.js sorts by group first).
+  setBelow(list){for(const o of list)o?.traverse(c=>{if(!c.isGroup)c.renderOrder=Math.min(c.renderOrder,-60)});env.ground.renderOrder=-40},
+  update(tb,travel=0,reach=10){
+   let top=0,cur=null,ground=1,cut=0,near=1e3,far=2e3
+   const wide=Math.max(1,.5/camera.aspect),tint=env.snow.colors;tint.forEach((c,i)=>c.set(NIGHT[i]))
+   for(const it of items){
+    const s=it.spec,w=it.ready?ss(tb,s.from,s.from+s.fi)*(1-ss(tb,s.to-(s.fo||0),s.to)):0
+    it.m.visible=w>.003;it.fade.value=w;if(it.sh)it.sh.visible=false
+    if(!it.m.visible)continue
+    if(!s.depth){
+     const {eye,dir}=basis(s,wide),h=2*FAR*TAN*Math.max(PHONE/wide*MARGIN,camera.aspect/RATIO)*(s.zoom||1)
+     if(s.follow)eye.x+=(camera.position.x-eye.x)*s.follow
+     if(s.track)dir.lerp(camera.getWorldDirection(look),s.track).normalize()
+     it.m.position.copy(eye).addScaledVector(dir,FAR);it.m.lookAt(eye)
+     it.m.scale.set(h*RATIO,h,1);it.m.translateY(h*(s.dy||0));if(s.pan)it.m.translateX(travel*s.pan)
+    }
+    if(s.front)continue
+    ground*=1-w;cut*=1-w;tint.forEach((c,i)=>c.lerp(tmp.set(s.snow?s.snow[i]:NIGHT[i]),w))
+    if(s.ground){ground+=w;cut+=w;if(s.ground.from){near=s.ground.from*wide/PHONE;far=s.ground.to*wide/PHONE}else{near=reach+s.ground[0];far=near+s.ground[1]}}
+    if(w>=top){top=w;cur=it}
+   }
+   env.ground.visible=ground>.01;env.groundFade.value.set(near,far,ground,cut)
+   if(cur?.sh)cur.sh.visible=true;catcher.visible=!!cur?.spec.shadow&&!cur.sh&&!cur.spec.ground;shade.opacity=(cur?.spec.shadow||0)*top
+   return {w:top,covered:top>.985,spec:cur?.spec??null,it:cur}
+  }
+ }
+}
+// Average colour of the picture around (u,v), so live snow can match the painted snow next to it.
+function sampler(img){
+ const W=72,H=128,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);const d=x.getImageData(0,0,W,H).data
+ return (u,v,out)=>{const i=(clamp(Math.floor(v*H),0,H-1)*W+clamp(Math.floor(u*W),0,W-1))*4;return out.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255,T.SRGBColorSpace)}
+}

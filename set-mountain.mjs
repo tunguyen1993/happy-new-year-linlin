@@ -1,127 +1,60 @@
-// Studio-Illustration Anime Mountain 2026 for Scenes 16–17 (faithful to 15_mountain_2026.jpg):
-//   - High-res sculpted craggy alpine peak (96x56) with 3D Voronoi/faceted granite cliff planes & vertical fissures (analytical gradient, ZERO pixelation!)
-//   - Rich exposed alpine granite cliff walls (deep indigo crevices + twilight slate + chiseled warm granite-brown + crisp snow-dusted ledges)
-//   - Natural terraced 3D S-curve snow trail + 12 golden month-stars (Tháng 1 → Tháng 12) with 4-point diamond cross-flares ✨ blooming underfoot!
-//   - Heroic tall swallowtail cloth Flag2026 (1024x512 ornate gold-trimmed velvet banner + gleaming metallic finial)
-//   - Miniature foothill pines + misty alpine valleys + twinkling golden village light ribbons clearly visible on BOTH flanks!
+// Scene "2026": the sculpted hill (hill.bin, made by ../webgl-task/build-hill.mjs), Em's 12 steps up its snow trail with a star
+// for every month, the cloth flag on the summit and the wind turbine that starts turning in April.
 import * as T from 'three'
+import {STEPS,FLAG,TURBINE} from './hill-shape.mjs?v=2027v11'
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 const ss=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x)}
 const hash=i=>{const s=sin(i*127.1+3.7)*43758.5453;return s-Math.floor(s)}
 
-function h3(x,y,z){const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)}
-function vn3(x,y,z){
- const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z)
- let fx=x-ix,fy=y-iy,fz=z-iz
- fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);fz=fz*fz*(3-2*fz)
- const n000=h3(ix,iy,iz),n100=h3(ix+1,iy,iz),n010=h3(ix,iy+1,iz),n110=h3(ix+1,iy+1,iz)
- const n001=h3(ix,iy,iz+1),n101=h3(ix+1,iy,iz+1),n011=h3(ix,iy+1,iz+1),n111=h3(ix+1,iy+1,iz+1)
- const x00=n000+(n100-n000)*fx,x10=n010+(n110-n010)*fx
- const x01=n001+(n101-n001)*fx,x11=n011+(n111-n011)*fx
- return (x00+(x10-x00)*fy)*(1-fz)+(x01+(x11-x01)*fy)*fz
-}
-function ridge3(x,y,z){
- let v=0,a=.55,f=1
- for(let i=0;i<3;i++){
-  const n=1-Math.abs(vn3(x*f,y*f,z*f)*2-1)
-  v+=n*n*a;f*=2.12;a*=.48
- }
- return v
-}
-
-export const MTN_Z=-2.50
-export const MTN_H=1.66
-
-// Timing of Em's 12 footsteps (12 months of 2026: Tháng 1 at 121.20 s -> Tháng 12 summit at 131.65 s!)
 export const STEP_T0=121.20
 export const STEP_DT=0.95
-export const STEP_H=[.04,.13,.22,.31,.40,.49,.58,.67,.76,.84,.92,1.00]
 
-const TRAIL_SPLINE=new T.SplineCurve([
- new T.Vector2(.02,.00),
- new T.Vector2(.16,.14),
- new T.Vector2(-.06,.26),
- new T.Vector2(-.34,.39),
- new T.Vector2(-.07,.53),
- new T.Vector2(.24,.68),
- new T.Vector2(.12,.82),
- new T.Vector2(-.05,.94),
- new T.Vector2(-.06,1.00)
-])
-const TRAIL_SAMPLES=TRAIL_SPLINE.getPoints(160)
-export function trailXAt(h){
- const target=clamp(h,0,1)
- for(let i=1;i<TRAIL_SAMPLES.length;i++){
-  const a=TRAIL_SAMPLES[i-1],b=TRAIL_SAMPLES[i]
-  if(b.y>=target||i===TRAIL_SAMPLES.length-1){
-   const u=clamp((target-a.y)/Math.max(1e-5,b.y-a.y))
-   return a.x+(b.x-a.x)*u
-  }
+export const SUMMIT=STEPS[11],TRAIL_FOOT=[.02,0,2.42],ANH_BASE=[.565,0,2.95],MAN_BASE=[-.64,0,2.80]
+export const getMountainSteps=()=>STEPS.map(([x,y,z],i)=>({i,t:STEP_T0+i*STEP_DT,at:[x,y,z],yaw:i===11?.06:clamp((STEPS[i+1][0]-x)*2.6,-.7,.7),star:[x,y+.075,z+.13]}))
+
+// ---- The hill: rock and snow painted in the palette of the reference, lit by the low sun, warmed by the stars.
+export const STAR_GLOW=Array.from({length:12},()=>new T.Vector4(0,-99,0,0))
+function buildHill(atmo){
+ const mat=new T.ShadowMaterial();mat.transparent=false;mat.toneMapped=false;mat.fog=false
+ mat.onBeforeCompile=s=>{
+  Object.assign(s.uniforms,{uGlow:{value:STAR_GLOW},uTime:atmo.time})
+  s.vertexShader='attribute vec4 aBake;varying vec4 vB;varying vec3 vP,vN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvB=aBake;vP=transformed;vN=normal;')
+  s.fragmentShader=`varying vec4 vB;varying vec3 vP,vN;uniform vec4 uGlow[12];uniform float uTime;
+   float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973)*7.);p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+   float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+   vec3 srgb(vec3 c){return pow(c,vec3(2.2));}
+  `+s.fragmentShader.replace(/gl_FragColor = vec4\([^;]*;/,`
+   vec3 N=normalize(vN),L=normalize(vec3(-.80,.62,.52));float snow=vB.x,ao=vB.y,sun=vB.z;
+   // Rock: long vertical fractures and small chips. Snow: a fine crust.
+   float a=n3(vP*vec3(30.,8.,30.)),b=n3(vP*vec3(70.,34.,70.)),crack=smoothstep(.62,.70,n3(vP*vec3(19.,3.4,19.)+7.));
+   vec3 bump=vec3(n3(vP*vec3(34.,11.,34.)+3.)-.5,n3(vP*vec3(30.,16.,30.)+9.)-.5,n3(vP*vec3(34.,11.,34.)+17.)-.5);
+   vec3 Nr=normalize(N+bump*.75),Ns=normalize(N+(vec3(n3(vP*26.),n3(vP*26.+5.),n3(vP*26.+11.))-.5)*.20);
+   float lr=clamp(dot(Nr,L)*.62+.34,0.,1.)*mix(.45,1.,sun)*mix(.35,1.,ao);
+   vec3 rock=lr<.45?mix(srgb(vec3(.085,.10,.185)),srgb(vec3(.28,.28,.345)),lr/.45):mix(srgb(vec3(.28,.28,.345)),srgb(vec3(.60,.565,.555)),(lr-.45)/.55);
+   rock*=.80+.34*a+.16*b;rock*=1.-.42*crack;rock=mix(rock,rock*vec3(1.08,.99,.91),n3(vP*4.)*.7);
+   rock=mix(rock,srgb(vec3(.80,.85,.93)),smoothstep(.62,.86,N.y+.35*(b-.5))*.5); // powder caught on flat faces
+   float ls=smoothstep(.10,.92,dot(Ns,L)*.60+.40)*mix(.30,1.,sun)*mix(.42,1.,ao);
+   vec3 wh=ls<.5?mix(srgb(vec3(.44,.56,.75)),srgb(vec3(.77,.82,.895)),ls*2.):mix(srgb(vec3(.77,.82,.895)),srgb(vec3(.95,.955,.955)),ls*2.-1.);
+   wh*=.975+.05*n3(vP*60.);
+   vec3 col=mix(rock,wh,snow);
+   float man=1.-getShadowMask();col=mix(col,col*vec3(.42,.50,.66),man*.72);
+   // Each star warms the snow around it; the light saturates softly, so the trail keeps its grain and never burns out.
+   float g=0.;for(int i=0;i<12;i++){vec3 q=vP-uGlow[i].xyz;g+=uGlow[i].w*exp(-dot(q,q)*30.);}g=(1.-exp(-g*.95))*smoothstep(-.02,.15,vP.y);
+   col=mix(col,col*vec3(1.10,.84,.46)+vec3(.09,.045,.0)*(.3+.7*snow),g*mix(.35,.84,snow));
+   gl_FragColor=vec4(col,1.);`)
  }
- return -.06
-}
-
-function cliffRadius(hFrac,ang){
- const u=1-hFrac
- const rxBase=.39+1.52*Math.pow(u,1.26)
- const rzBase=.35+1.04*Math.pow(u,1.24)
- const leftSweep=Math.exp(-Math.pow((ang+1.26)/.72,2))*.48*Math.pow(u,1.08)
- const rightButtress=Math.exp(-Math.pow((ang-1.18)/.55,2))*.22*ss(hFrac,.06,.48)*(1-ss(hFrac,.66,.92))
- const sx=sin(ang)*1.45,sz=cos(ang)*1.45,sy=hFrac*2.8
- const rNoise=(ridge3(sx+3.1,sy+1.4,sz+2.2)-.48)
- const terrace=.052*sin(hFrac*PI*5.4+sin(ang*2.5+.5)*1.25)
- const detailMask=(1-ss(hFrac,.87,1.))*ss(hFrac,0,.08)
- const crag=detailMask*(.46*rNoise+terrace)
- return {
-  rx:rxBase+leftSweep+rightButtress+crag*1.08,
-  rz:rzBase+leftSweep*.50+rightButtress*.66+crag*.76
- }
-}
-
-function cliffPoint(hFrac,ang){
- const {rx,rz}=cliffRadius(hFrac,ang)
- return V(sin(ang)*rx,hFrac*MTN_H,cos(ang)*rz)
-}
-
-function solveFrontAng(h,targetX){
- let ang=clamp(targetX/Math.max(.34,cliffRadius(h,0).rx),-.95,.95)
- for(let k=0;k<5;k++){
-  const {rx}=cliffRadius(h,ang)
-  const err=sin(ang)*rx-targetX
-  ang=clamp(ang-err/Math.max(.26,cos(ang)*rx),-1.20,1.20)
- }
- return ang
-}
-
-function trailCrestLocal(h){
- const u=clamp((h-.005)/.935,0,1)
- const tx=trailXAt(h)
- const ang=solveFrontAng(h,tx)
- const p=cliffPoint(h,ang)
- const out=V(sin(ang),.24,cos(ang)).normalize()
- const baseFeather=ss(u,0,.10)
- const puff=(.120+.016*sin(u*22.+.01))*(.35+.65*baseFeather)+.012
- const pt=p.clone().addScaledVector(out,puff)
- pt.y+=.038*baseFeather-.018*(1-baseFeather)
- return {pt,ang,out}
-}
-
-export function getMountainSteps(){
- return STEP_H.map((h,i)=>{
-  const t=STEP_T0+i*STEP_DT
-  if(i===STEP_H.length-1){
-   return {i,t,h,at:[-.06,1.65,-2.38],yaw:.06,star:[-.06,1.63,-2.08]}
-  }
-  const {pt,out}=trailCrestLocal(h)
-  const wx=pt.x,wy=Math.max(.02,pt.y-.02),wz=MTN_Z+pt.z+.06
-  const hNext=STEP_H[Math.min(STEP_H.length-1,i+1)]
-  const dx=trailXAt(hNext)-trailXAt(h)
-  const yaw=clamp(dx*2.4,-.78,.78)
-  const sp=pt.clone().addScaledVector(out,.055)
-  return {i,t,h,at:[wx,wy,wz],yaw,star:[sp.x,sp.y+.02,MTN_Z+sp.z]}
- })
+ mat.customProgramCacheKey=()=>'hill-1'
+ const mesh=new T.Mesh(new T.BufferGeometry(),mat);mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.noAO=true;mesh.visible=false
+ const load=async(tries=4)=>{for(let k=1;;k++)try{const r=await fetch('./hill.bin?v=2027v10');if(!r.ok)throw Error(r.status);return await r.arrayBuffer()}catch(e){if(k>=tries)throw e;await new Promise(r=>setTimeout(r,900*k))}}
+ const ready=load().then(buf=>{
+  const [n,m,w]=new Uint32Array(buf,0,4),g=mesh.geometry,I=(a,k,norm)=>new T.InterleavedBufferAttribute(new T.InterleavedBuffer(a,4),k,0,norm),p=new Float32Array(n*3),raw=new Int16Array(buf,16,n*4)
+  for(let i=0;i<n;i++)for(let k=0;k<3;k++)p[i*3+k]=raw[i*4+k]/12000
+  g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',I(new Int8Array(buf,16+n*8,n*4),3,true));g.setAttribute('aBake',new T.BufferAttribute(new Uint8Array(buf,16+n*12,n*4),4,true))
+  g.setIndex(new T.BufferAttribute(new (w===4?Uint32Array:Uint16Array)(buf,16+n*16,m),1));mesh.visible=true
+ }).catch(e=>console.warn('hill',e))
+ return {mesh,ready}
 }
 
 function makeSwallowtailFlagTex(){
@@ -239,366 +172,6 @@ function makeStarFlareTex(){
  return new T.CanvasTexture(c)
 }
 
-function makeValleyMistTex(){
- const c=document.createElement('canvas');c.width=256;c.height=128
- const x=c.getContext('2d'),g=x.createRadialGradient(128,74,10,128,74,122)
- g.addColorStop(0,'rgba(176,208,248,.52)')
- g.addColorStop(.52,'rgba(122,162,218,.22)')
- g.addColorStop(1,'rgba(85,120,178,0)')
- x.fillStyle=g;x.fillRect(0,0,256,128)
- return new T.CanvasTexture(c)
-}
-
-// ---- LAYER 1: Studio-Illustration Craggy Alpine Granite Peak (3D Voronoi Faceted Cliff Planes + Sharp Vertical Fissures!)
-function buildAlpineMountain(starCoords){
- const segA=96,segH=56
- const pos=[],hArr=[],crevArr=[],idx=[]
- for(let ih=0;ih<=segH;ih++){
-  const h=ih/segH
-  for(let ia=0;ia<=segA;ia++){
-   const ang=(ia/segA)*PI*2
-   const p=cliffPoint(h,ang)
-   const rC=ridge3(sin(ang)*1.45+3.1,h*2.8+1.4,cos(ang)*1.45+2.2)
-   const py=h>.95?MTN_H-.01*(1-h)/.05:(p.y-.04*(1-h))
-   pos.push(p.x,py,p.z)
-   hArr.push(h)
-   crevArr.push(clamp(rC,0,1))
-  }
- }
- for(let ih=0;ih<segH;ih++){
-  for(let ia=0;ia<segA;ia++){
-   const a=ih*(segA+1)+ia,b=a+segA+1
-   idx.push(a,a+1,b,a+1,b+1,b)
-  }
- }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geo.setAttribute('aH',new T.Float32BufferAttribute(hArr,1))
- geo.setAttribute('aCrev',new T.Float32BufferAttribute(crevArr,1))
- geo.setIndex(idx)
- geo.computeVertexNormals()
-
- const trailSamples=[]
- for(let i=0;i<16;i++){
-  const h=.05+(i/15)*.88
-  const tx=trailXAt(h)
-  const ang=solveFrontAng(h,tx)
-  const p=cliffPoint(h,ang)
-  trailSamples.push(V(p.x,p.y,MTN_Z+p.z))
- }
-
- const uniforms={
-  uTime:{value:0},
-  uStarPos:{value:starCoords.map(p=>V(...p))},
-  uStarOn:{value:new Array(12).fill(0)},
-  uTrailPts:{value:trailSamples}
- }
-
- const mat=new T.ShaderMaterial({
-  uniforms,
-  vertexShader:`
-   attribute float aH;attribute float aCrev;
-   varying vec3 vW;varying vec3 vL;varying vec3 vN;varying float vH;varying float vCrev;
-   void main(){
-    vL=position;vH=aH;vCrev=aCrev;
-    vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;
-    vN=normalize(mat3(modelMatrix)*normal);
-    gl_Position=projectionMatrix*viewMatrix*wp;
-   }`,
-  fragmentShader:`
-   uniform float uTime;
-   uniform vec3 uStarPos[12];uniform float uStarOn[12];
-   uniform vec3 uTrailPts[16];
-   varying vec3 vW;varying vec3 vL;varying vec3 vN;varying float vH;varying float vCrev;
-
-   float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-   vec3 h33(vec3 p){
-    p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));
-    return fract(sin(p)*43758.5453);
-   }
-   float vn3(vec3 x){
-    vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-    return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-               mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);
-   }
-   // Fast 3D Voronoi cell edge distance (F2 - F1): carves razor-sharp angular granite planes & deep vertical cliff cracks!
-   float voronoiEdge(vec3 x){
-    vec3 n=floor(x),f=fract(x);
-    float d1=8.,d2=8.;
-    for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
-     vec3 g=vec3(float(i),float(j),float(k));
-     vec3 o=h33(n+g);
-     vec3 r=g+o-f;
-     float d=dot(r,r);
-     if(d<d1){d2=d1;d1=d;}else if(d<d2){d2=d;}
-    }
-    return sqrt(d2)-sqrt(d1);
-   }
-   // Fast ridged strata relief for micro-bump gradient (keeps Voronoi to 1x per pixel instead of 8x -> 5x faster on iPhone GPU!)
-   float strataField(vec3 p){
-    vec3 qs=vec3(p.x*4.4,p.y*3.2+p.x*.72,p.z*4.4);
-    float r1=1.-abs(vn3(qs)*2.-1.);
-    float r2=1.-abs(vn3(qs*2.25+vec3(4.3,1.7,2.9))*2.-1.);
-    return r1*r1*.68 + r2*r2*.32;
-   }
-
-   void main(){
-    vec3 N0=normalize(vN);
-    vec3 Vdir=normalize(cameraPosition-vW);
-
-    // Single crisp 3D Voronoi cell evaluation + fast 3-tap forward-difference strata gradient (cuts per-pixel GPU cost by ~80%!)
-    float e=.022;
-    float vEdge=voronoiEdge(vec3(vL.x*3.4,vL.y*2.1+vL.x*.48,vL.z*3.4));
-    float sf=strataField(vL);
-    float rf=smoothstep(0.,.55,vEdge)*.56 + sf*.44;
-    vec3 rGrad=vec3(
-     strataField(vL+vec3(e,0.,0.))-sf,
-     strataField(vL+vec3(0.,e,0.))-sf,
-     strataField(vL+vec3(0.,0.,e))-sf
-    )/e;
-    vec3 tGrad=rGrad - N0*dot(rGrad,N0);
-    float rockRough=smoothstep(.82,.32,N0.y)*smoothstep(.04,.18,vH);
-    vec3 N=normalize(N0 - tGrad*(.28*rockRough));
-
-    vec3 Lmoon=normalize(vec3(-.58,.64,.50));
-    vec3 Lright=normalize(vec3(.66,.22,.72));
-    float ndl=dot(N,Lmoon);
-    float ndr=dot(N,Lright);
-
-    // Hand-painted anime granite cliff shading (15_mountain_2026.jpg):
-    // Crisp dark ink-indigo cliff cracks -> cold slate faces -> sharp moonlit bevel highlights -> warm ochre-brown granite crags!
-    float fissureAO=smoothstep(.02,.24,vEdge);
-    float crack=smoothstep(.15,.68,rf);
-    float strata=vn3(vec3(vL.x*2.6,vL.y*7.4+vL.x*.9,vL.z*2.6));
-
-    vec3 cCrack=vec3(.09,.14,.25);     // deep blue fissure with visible separation
-    vec3 cSlate=vec3(.25,.35,.53);     // layered alpine blue-slate
-    vec3 cLitSlate=vec3(.50,.62,.78);  // pale granite bevel catching the night light
-    vec3 cBrownDark=vec3(.27,.23,.23); // restrained exposed rock shadow
-    vec3 cBrownLit=vec3(.50,.43,.40);  // cool umber granite, closer to the reference
-
-    // Semi-stepped painterly light bands so chiseled rock planes feel hand-illustrated!
-    float band1=smoothstep(-.22,.16,ndl);
-    float band2=smoothstep(.34,.64,ndl);
-    vec3 rock=mix(cCrack,cSlate,band1*(.38+.62*crack));
-    rock=mix(rock,cLitSlate,band2*crack*.82);
-
-    float graniteZone=smoothstep(.24,.62,vn3(vL*1.55+vec3(2.1,.4,1.3)))*smoothstep(.16,.84,vH);
-    float warmCatch=smoothstep(-.10,.56,ndr)*.62 + smoothstep(.22,.74,crack)*.38;
-    vec3 graniteCol=mix(cBrownDark,cBrownLit,clamp(warmCatch*(.58+.42*strata),0.,1.));
-    rock=mix(rock,graniteCol,graniteZone*smoothstep(.12,.48,crack)*.84);
-    // Crisp dark crevice lines along Voronoi rock-slab seams + subtle frosty rim highlight right next to lit rock ridges!
-    rock*=mix(.60,1.08,fissureAO);
-    float ridgeRim=smoothstep(.22,.06,vEdge)*smoothstep(.22,.65,ndl);
-    rock+=vec3(.14,.20,.30)*ridgeRim*.55;
-
-    // SELECTIVE alpine snow ledges (leaves ~68% rich dark chiseled rock exposed so white S-curve trail pops dramatically!)
-    float ledgeSignal=smoothstep(.65,.83,N.y) + smoothstep(.64,.80,N0.y)*.24;
-    // Keep windblown diagonal snow as a soft secondary layer. The old range
-    // made broad white slabs that read like flat geometry on a phone screen.
-    float diagStreak=smoothstep(.72,.92,vn3(vec3(vL.x*2.0+vL.y*2.4,vL.y*3.2-vL.x*1.5,vL.z*2.0)))*smoothstep(.36,.62,N.y);
-    float gullyPocket=smoothstep(.34,.16,vCrev)*smoothstep(.38,.60,N.y)*.52;
-    float snowScore=ledgeSignal*.85 + diagStreak*.46 + gullyPocket + smoothstep(.88,.98,vH)*.92;
-    float frostMask=smoothstep(.50,.80,snowScore);
-    float snowMask=smoothstep(.72,.96,snowScore);
-
-    vec3 snowShadow=vec3(.48,.64,.86);
-    vec3 snowMid=vec3(.79,.88,.98);
-    vec3 snowLit=vec3(.98,.99,1.);
-    vec3 snow=mix(snowShadow,snowMid,smoothstep(-.32,.18,dot(N,Lmoon)));
-    snow=mix(snow,snowLit,smoothstep(.18,.68,dot(N,Lmoon)));
-    // Subtle wind-carved snow sastrugi texture + ice-crystal micro-glints on Mountain 2026 snow ledges
-    float mSast=vn3(vec3(vL.x*9.5,vL.y*14.,vL.z*9.5));
-    snow*=.94+.10*mSast;
-    float mIce=smoothstep(.45,.90,1.-vCrev)*(1.-smoothstep(.0,.5,dot(N,Lmoon)))*smoothstep(.15,.85,vH);
-    snow=mix(snow,vec3(.30,.64,.90),mIce*.24);
-    float mSpark=h31(floor(vL*34.));
-    if(mSpark>.945&&snowMask>.6){
-     float tw=.55+.45*sin(uTime*4.2+mSpark*75.);
-     snow+=vec3(.95,.98,1.)*tw*pow(max(0.,dot(N,Vdir)),2.)*.35;
-    }
-
-    vec3 frosted=mix(rock,vec3(.48,.61,.81),.46);
-    vec3 col=mix(rock,frosted,frostMask);
-    col=mix(col,snow,snowMask);
-
-    // Cool cast shadow on rock immediately underneath the raised S-curve snow trail!
-    float underShadow=0.;
-    for(int i=0;i<16;i++){
-     vec3 d=vW-uTrailPts[i];
-     if(d.y<0.&&d.y>-.22){
-      float horiz=length(d.xz);
-      underShadow=max(underShadow,exp(-horiz*horiz*15.)*smoothstep(-.22,-.03,d.y));
-     }
-    }
-    col*=mix(1.,.64,underShadow*.80);
-
-    // Seamless blend into foreground snowfield at foot (ZERO bottom seam!)
-    float footBlend=smoothstep(.13,.01,vH);
-    vec3 groundSnow=mix(vec3(.66,.77,.92),vec3(.82,.89,.98),smoothstep(-.3,.5,dot(N0,Lmoon)));
-    col=mix(col,groundSnow,footBlend);
-
-    // Delicate silver-blue moonlit rim along craggy peak silhouettes
-    float fres=pow(1.-max(0.,dot(N0,Vdir)),2.8);
-    col+=vec3(.13,.21,.37)*fres*smoothstep(.20,.86,vH);
-
-    // Warm golden bounce from the 12 month-stars onto adjacent granite cliffs
-    for(int i=0;i<12;i++){
-     if(uStarOn[i]>.01){
-      float d=length(vW-uStarPos[i]);
-      col+=vec3(.94,.66,.24)*uStarOn[i]*exp(-d*d*10.)*.30;
-     }
-    }
-    gl_FragColor=vec4(col,1.);
-   }`
- })
- const mesh=new T.Mesh(geo,mat)
- mesh.position.set(0,0,MTN_Z)
- mesh.receiveShadow=true
- return {mesh,uniforms}
-}
-
-function makeSnowShaderMat(starCoords){
- const uniforms={
-  uTime:{value:0},
-  uStarPos:{value:starCoords.map(p=>V(...p))},
-  uStarOn:{value:new Array(12).fill(0)}
- }
- const mat=new T.ShaderMaterial({
-  uniforms,
-  vertexShader:`
-   varying vec3 vW;varying vec3 vL;varying vec3 vN;varying float vEdge;varying float vH;
-   attribute float aEdge;attribute float aH;
-   void main(){
-    vL=position;vEdge=aEdge;vH=aH;
-    vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;
-    vN=normalize(mat3(modelMatrix)*normal);
-    gl_Position=projectionMatrix*viewMatrix*wp;
-   }`,
-  fragmentShader:`
-   uniform float uTime;uniform vec3 uStarPos[12];uniform float uStarOn[12];
-   varying vec3 vW;varying vec3 vL;varying vec3 vN;varying float vEdge;varying float vH;
-   float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
-   float vn3(vec3 x){
-    vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-    return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-               mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);
-   }
-   void main(){
-    vec3 N0=normalize(vN);
-    float e=.028;
-    // Multi-scale snow micro-normal: wind-sculpted sastrugi ripples + powdery grain crust
-    vec3 p1=vL*5.8,p2=vL*16.5;
-    vec3 g=vec3(
-     (vn3(p1+vec3(e,0.,0.))-vn3(p1-vec3(e,0.,0.)))*.70+(vn3(p2+vec3(e,0.,0.))-vn3(p2-vec3(e,0.,0.)))*.30,
-     (vn3(p1+vec3(0.,e,0.))-vn3(p1-vec3(0.,e,0.)))*.70+(vn3(p2+vec3(0.,e,0.))-vn3(p2-vec3(0.,e,0.)))*.30,
-     (vn3(p1+vec3(0.,0.,e))-vn3(p1-vec3(0.,0.,e)))*.70+(vn3(p2+vec3(0.,0.,e))-vn3(p2-vec3(0.,0.,e)))*.30
-    )/(2.*e);
-    vec3 N=normalize(N0-(g-N0*dot(g,N0))*.095);
-
-    vec3 Vdir=normalize(cameraPosition-vW);
-    vec3 Lmoon=normalize(vec3(-.52,.76,.40));
-    float ndl=dot(N,Lmoon);
-    float powder=vn3(vL*26.);
-    // Richer painterly snow shading with icy cyan subsurface shadow + powdery grain micro-contrast
-    vec3 shadowCol=vec3(.38,.56,.84);
-    vec3 midCol=vec3(.74,.85,.97);
-    vec3 litCol=vec3(.95,.98,1.);
-    vec3 col=mix(shadowCol,midCol,smoothstep(-.34,.20,ndl));
-    col=mix(col,litCol,smoothstep(.20,.70,ndl))*(.94+.10*powder);
-    // Sculpted cool alpine shadow along outer snow-drift rims hugging dark rock (feathers away cleanly at ground foot)
-    float edgeTint=mix(1.,smoothstep(0.,.52,vEdge),smoothstep(.02,.12,vH));
-    col*=mix(vec3(.56,.71,.92),vec3(1.),edgeTint);
-    float fres=pow(1.-max(0.,dot(N,Vdir)),2.4);
-    col+=vec3(.10,.17,.30)*fres;
-    // Dual-layer twinkling diamond-dust ice crystals along the snowy 2026 trail!
-    float sp1=step(.955,h31(floor(vW*36.)))*(.45+.55*sin(uTime*4.2+h31(floor(vW*36.))*60.));
-    float sp2=step(.972,h31(floor(vW*20.)))*(.45+.55*sin(uTime*3.1+h31(floor(vW*20.))*44.));
-    col+=vec3(.34,.42,.54)*(sp1*.75+sp2*.55);
-    for(int i=0;i<12;i++){
-     if(uStarOn[i]>.01){
-      float d=length(vW-uStarPos[i]);
-      col=min(vec3(.96,.93,.87),col+vec3(.96,.69,.16)*uStarOn[i]*exp(-d*d*18.)*.17);
-     }
-    }
-    gl_FragColor=vec4(col,1.);
-   }`
- })
- return {mat,uniforms}
-}
-
-function buildSummitSnowCap(snowMat){
- const segA=72,segV=16
- const pos=[],edge=[],hArr=[],idx=[]
- for(let iv=0;iv<=segV;iv++){
-  const v=iv/segV
-  for(let ia=0;ia<=segA;ia++){
-   const ang=(ia/segA)*PI*2
-   const frontDip=.058*Math.exp(-Math.pow((ang+.05)/.42,2))
-   const cragVar=.052*(ridge3(sin(ang)*2.3+1.3,.9,cos(ang)*2.3+4.2)-.4)
-   const skirtDrop=clamp(.088+cragVar+frontDip,.045,.20)
-   const h=1.-v*skirtDrop
-   const {rx,rz}=cliffRadius(h,ang)
-   const rScale=v<.26?(v/.26):1.
-   const thick=.046*sin(PI*clamp(v*1.02,.04,.96))+.024*(1-v)
-   const px=sin(ang)*(v<.26?rx*rScale:rx+thick)
-   const pz=cos(ang)*(v<.26?rz*rScale:rz+thick)
-   const py=v<.26?(MTN_H+.018*(1-v/.26)):(h*MTN_H+thick*.42)
-   pos.push(px,py,pz)
-   edge.push(1.-Math.pow(v,2.0))
-   hArr.push(h)
-  }
- }
- for(let iv=0;iv<segV;iv++){
-  for(let ia=0;ia<segA;ia++){
-   const a=iv*(segA+1)+ia,b=a+segA+1
-   idx.push(a,b,a+1,a+1,b,b+1)
-  }
- }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geo.setAttribute('aEdge',new T.Float32BufferAttribute(edge,1))
- geo.setAttribute('aH',new T.Float32BufferAttribute(hArr,1))
- geo.setIndex(idx);geo.computeVertexNormals()
- const mesh=new T.Mesh(geo,snowMat);mesh.position.set(0,0,MTN_Z);return mesh
-}
-
-function buildSnowTrail(snowMat){
- const segL=72,segW=14,pos=[],edge=[],hArr=[],idx=[]
- for(let i=0;i<=segL;i++){
-  const u=i/segL,h=.005+u*.935
-  const tx=trailXAt(h)
-  const driftNoise=(vn3(tx*4.4,h*7.8,1.7)-.5)*.095
-  const bendBoost=.048*Math.abs(sin(u*PI*3.2))
-  const halfW=.135+.16*(1-u)+bendBoost+driftNoise
-  const baseFeather=ss(u,0,.10)
-  for(let j=0;j<=segW;j++){
-   const s=(j/segW)*2-1
-   const edgeWobble=(vn3(s*2.6+3.1,h*10.2,2.2)-.5)*.052*Math.abs(s)
-   const ang=solveFrontAng(h,tx+(s*halfW+edgeWobble))
-   const p=cliffPoint(h,ang)
-   const out=V(sin(ang),.24,cos(ang)).normalize()
-   const arch=Math.sqrt(Math.max(0,1-s*s))
-   const puff=((.120+.018*sin(u*24.+s*3.))*arch+.012-.044*(1-arch))*(.35+.65*baseFeather)
-   const pt=p.clone().addScaledVector(out,puff)
-   pt.y+=.038*arch*baseFeather-.018*(1-baseFeather)
-   pos.push(pt.x,pt.y,pt.z)
-   edge.push(arch)
-   hArr.push(h)
-  }
- }
- for(let i=0;i<segL;i++)for(let j=0;j<segW;j++){
-  const a=i*(segW+1)+j,b=a+segW+1
-  idx.push(a,a+1,b,a+1,b+1,b)
- }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geo.setAttribute('aEdge',new T.Float32BufferAttribute(edge,1))
- geo.setAttribute('aH',new T.Float32BufferAttribute(hArr,1))
- geo.setIndex(idx);geo.computeVertexNormals()
- const mesh=new T.Mesh(geo,snowMat);mesh.position.set(0,0,MTN_Z);return mesh
-}
-
 function buildClothFlag2026(){
  const g=new T.Group()
  const pole=new T.Mesh(new T.CylinderGeometry(.013,.017,1.16,10),new T.MeshStandardMaterial({color:'#6c4428',roughness:.74}))
@@ -648,7 +221,7 @@ function buildWindTurbine(glowTex){
 
  // Solid concrete plinth sunk deep into mountain cliff (zero floating base!) + subtle snow collar
  const plinth=new T.Mesh(new T.CylinderGeometry(.078,.105,.26,10),baseMat)
- plinth.position.y=-.08;g.add(plinth)
+ plinth.position.y=-.08;plinth.visible=false;g.add(plinth)
  const snowCollar=new T.Mesh(new T.SphereGeometry(.095,12,8),snowCapMat)
  snowCollar.scale.set(1.15,.36,1.15);snowCollar.position.y=.04;g.add(snowCollar)
 
@@ -743,85 +316,13 @@ function buildWindTurbine(glowTex){
  return {group:g,update}
 }
 
-export function createMountainAct(kit,glowTex,makeWorldPine){
+export function createMountainAct(kit,glowTex){
  const {scene,env}=kit
  const group=new T.Group();group.visible=false;scene.add(group)
+ const steps=getMountainSteps(),starCoords=steps.map(s=>s.star),hill=buildHill(env.atmo);group.add(hill.mesh)
 
- const steps=getMountainSteps()
- const starCoords=steps.map(s=>s.star)
-
- const {mesh:mtnMesh,uniforms:mtnUni}=buildAlpineMountain(starCoords)
- const {mat:snowMat,uniforms:snowUni}=makeSnowShaderMat(starCoords)
- const snowCap=buildSummitSnowCap(snowMat)
- const snowTrail=buildSnowTrail(snowMat)
- group.add(mtnMesh,snowCap,snowTrail)
-
- // Small paired shoe impressions replace the old broad procedural grid in the
- // foreground. They appear one step at a time so the climb leaves a believable
- // path in the powder instead of a repeated decal pattern.
- const printGeo=new T.CircleGeometry(.043,14).rotateX(-PI/2)
- const mountainPrints=[]
- steps.forEach((st,i)=>{
-  const stepX=st.at[0],stepY=st.at[1]+.012,stepZ=st.at[2]+.035
-  for(const side of [-1,1]){
-   const mat=new T.MeshBasicMaterial({color:'#6b84ad',transparent:true,opacity:0,depthWrite:false,toneMapped:false})
-   const print=new T.Mesh(printGeo,mat)
-   print.position.set(stepX+side*.055,stepY,stepZ-side*.018)
-   print.rotation.y=st.yaw+side*.035
-   print.scale.set(.88,.58,1)
-   group.add(print)
-   mountainPrints.push({print,mat,stepTime:st.t})
-  }
- })
-
- const flag2026=buildClothFlag2026()
- flag2026.group.position.set(.32,MTN_H-.03,MTN_Z+.02)
- flag2026.group.rotation.set(0,-.10,-.08)
- group.add(flag2026.group)
-
- // Sleek 3D Wind Turbine planted solidly on the left alpine cliff ridge right beside Star #4 (Tháng 4 — her 2026 wind-power projects!)
- const turbineStartT=steps[3].t
- const turbH=.41,turbAng=solveFrontAng(turbH,-.78)
- const turbPt=cliffPoint(turbH,turbAng)
- const windTurbine=buildWindTurbine(glowTex)
- windTurbine.group.position.set(turbPt.x,turbPt.y-.02,MTN_Z+turbPt.z)
- windTurbine.group.visible=false
- group.add(windTurbine.group)
-
- // Luminous blue alpine valley mist & golden twinkling distant village lights clearly visible on BOTH left & right valley flanks!
- const mistTex=makeValleyMistTex()
- for(const [mx,my,mz,sx,sy] of [[-1.95,1.52,-5.8,4.0,1.25],[2.05,1.50,-6.0,4.0,1.25],[0,.95,-5.2,5.6,1.15]]){
-  const sp=new T.Sprite(new T.SpriteMaterial({map:mistTex,transparent:true,opacity:.62,depthWrite:false}))
-  sp.position.set(mx,my,mz);sp.scale.set(sx,sy,1);group.add(sp)
- }
- const vPts=[],vCols=[]
- for(const side of [-1,1]){
-  for(let i=0;i<28;i++){
-   const f=i/27,jit=hash(i*29+side*13)
-   const vx=side*(1.22+f*1.45)+(jit-.5)*.12
-   const vy=1.52+.16*sin(f*4.5+side)+jit*.12
-   const vz=-5.4-f*1.8
-   vPts.push(vx,vy,vz)
-   const c=C('#fff5c4').lerp(C('#ffac3e'),jit*.52)
-   vCols.push(c.r,c.g,c.b)
-  }
- }
- const vGeo=new T.BufferGeometry()
- vGeo.setAttribute('position',new T.Float32BufferAttribute(vPts,3))
- vGeo.setAttribute('color',new T.Float32BufferAttribute(vCols,3))
- const valleyLights=new T.Points(vGeo,new T.PointsMaterial({map:glowTex,size:.15,vertexColors:true,transparent:true,opacity:.95,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
- group.add(valleyLights)
-
- for(const [px,py,pz,sc] of [
-  [-1.78,-.06,-1.6,.86],[1.80,-.06,-1.7,.84],
-  [-2.30,-.05,-4.4,.94],[2.34,-.05,-4.6,.92],
-  [-1.36,.36,-2.85,.28],[-1.18,.44,-2.72,.22],[-1.52,.26,-3.10,.32],
-  [1.24,.34,-2.90,.26],[1.42,.24,-3.12,.30],
-  [-.92,.54,-2.48,.19],[.86,.42,-2.65,.18]
- ]){
-  const p=makeWorldPine(env,glowTex,px*19+pz,false)
-  p.position.set(px,py,pz);p.scale.setScalar(sc);group.add(p)
- }
+ const flag2026=buildClothFlag2026();flag2026.group.position.set(...FLAG);flag2026.group.rotation.set(0,-.10,-.08);group.add(flag2026.group)
+ const turbineStartT=steps[3].t,windTurbine=buildWindTurbine(glowTex);windTurbine.group.position.set(...TURBINE);windTurbine.group.visible=false;group.add(windTurbine.group)
 
  // 12 Golden stars (Tháng 1 -> Tháng 12) with 4-point diamond cross-flares ✨ + progressive glowing golden ribbon!
  const starFlareTex=makeStarFlareTex()
@@ -857,11 +358,8 @@ export function createMountainAct(kit,glowTex,makeWorldPine){
  function update(t,active){
   group.visible=active
   if(!active)return
-  mtnUni.uTime.value=t
-  snowUni.uTime.value=t
   flag2026.animate(t)
   windTurbine.update(t,turbineStartT)
-  valleyLights.material.opacity=.84+.15*sin(t*2.1)
 
   const prog=clamp((t-STEP_T0)/(11*STEP_DT),0,1)
   const segCount=Math.floor(prog*84)
@@ -869,11 +367,6 @@ export function createMountainAct(kit,glowTex,makeWorldPine){
   trailTubeMat.opacity=ss(t,STEP_T0,STEP_T0+.5)*.82
   dustGeo.setDrawRange(0,Math.floor(prog*76))
   dustMat.opacity=ss(t,STEP_T0,STEP_T0+.5)*(.80+.16*sin(t*4.5))
-
-  mountainPrints.forEach(({mat,stepTime})=>{
-   const birth=ss(t,stepTime-.22,stepTime+.18)
-   mat.opacity=.15*birth
-  })
 
   mtnStars.forEach(({g,core,rim,halo,i,stepTime})=>{
    const on=ss(t,stepTime-.18,stepTime+.24)
@@ -884,19 +377,9 @@ export function createMountainAct(kit,glowTex,makeWorldPine){
    core.rotation.z=rot;rim.rotation.z=rot
    halo.material.opacity=on*(.66+.24*sin(t*5+i))
    const lit=on*(.85+.15*sin(t*4+i))
-   mtnUni.uStarOn.value[i]=lit
-   snowUni.uStarOn.value[i]=lit
+   STAR_GLOW[i].set(g.position.x,g.position.y,g.position.z,lit)
   })
  }
 
- // When the Gemini reference plate supplies the mountain, keep the animated
- // 2026 flag as a live 3D prop so the character, cloth motion and flag remain
- // part of the scene. The plate already contains its own route, turbine and
- // snowman, so the remaining procedural children are hidden for that beat.
- function setReferenceBackdropMode(full){
-  for(const child of group.children) child.visible=full?child===flag2026.group:true
-  flag2026.group.visible=true
- }
-
- return {group,update,setReferenceBackdropMode}
+ return {group,update,ready:hill.ready}
 }

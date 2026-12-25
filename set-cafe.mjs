@@ -666,12 +666,13 @@ export function createCafe(kit,glowTex){
  msEm.add(foamEm);foamEm.position.set(0,.030,.017);foamEm.scale.setScalar(1.08)
  msAnh.add(foamAnh);foamAnh.position.set(0,.032,.019);foamAnh.scale.setScalar(1.12)
  scene.add(cupEm,cupAnh)
+ for(const o of [cupEm,cupAnh])o.traverse(m=>{m.renderOrder=60})
 
  const note=new T.Group()
  const noteCard=new T.Mesh(new T.BoxGeometry(.36,.175,.006),new T.MeshStandardMaterial({color:'#f4e3bc',roughness:.85}))
  const noteFace=new T.Mesh(new T.PlaneGeometry(.345,.162),new T.MeshBasicMaterial({map:makeNoteTex()}))
  noteFace.position.z=.004;note.add(noteCard,noteFace)
- note.visible=false;scene.add(note)
+ note.visible=false;scene.add(note);note.traverse(m=>{m.renderOrder=60})
 
  const steams=Array.from({length:8},(_,i)=>{
   const sp=new T.Sprite(new T.SpriteMaterial({map:steamTex,transparent:true,opacity:0,depthWrite:false}))
