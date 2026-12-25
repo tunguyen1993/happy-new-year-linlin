@@ -1001,5 +1001,5 @@ export function world(scene,camera,gl){
   driftMat.uniforms.uCol.value.copy(mixc('#f4f9ff','#ffd8c6',dusk)).lerp(C('#8cb0e0'),night)
   driftMat.uniforms.uOp.value=Math.min(.46,(.11+wMag*.11)*(1-night*.22))
  }
- return {update,sun,dot,glow,hemi,back,fall,trees,mountains,ground,atmo,pineKinds:kinds,treeMat,lampGeo,lampMat}
+ return {update,sun,dot,glow,hemi,back,sky,fall,trees,mountains,ground,atmo,pineKinds:kinds,treeMat,lampGeo,lampMat}
 }

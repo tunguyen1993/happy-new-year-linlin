@@ -889,5 +889,14 @@ export function createMountainAct(kit,glowTex,makeWorldPine){
   })
  }
 
- return {group,update}
+ // When the Gemini reference plate supplies the mountain, keep the animated
+ // 2026 flag as a live 3D prop so the character, cloth motion and flag remain
+ // part of the scene. The plate already contains its own route, turbine and
+ // snowman, so the remaining procedural children are hidden for that beat.
+ function setReferenceBackdropMode(full){
+  for(const child of group.children) child.visible=full?child===flag2026.group:true
+  flag2026.group.visible=true
+ }
+
+ return {group,update,setReferenceBackdropMode}
 }

@@ -30,6 +30,65 @@ const gl=new T.WebGLRenderer({canvas,antialias:!isMob||devicePixelRatio<2.5,pres
 gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.12
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(24,.46,.05,120);scene.add(camera)
 
+// Optional reference-backed environment bands. These are cropped to contain only
+// sky, mountain and tree layers, so the animated 3D actors and props remain the
+// only characters on screen. The overlay is deliberately shallow and blended with
+// the procedural world below it to keep the mobile scene light.
+const backdropQuery=new URLSearchParams(location.search)
+const backdropLayer=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,opacity:.86,depthTest:true,depthWrite:false,toneMapped:false}))
+backdropLayer.name='ReferenceEnvironmentBand';backdropLayer.renderOrder=-100;backdropLayer.frustumCulled=false;backdropLayer.visible=false;camera.add(backdropLayer);backdropLayer.position.z=-55
+const backdropTextures={}
+const backdropFiles={ski:'ski-top.png',yfork:'yfork-top.png',flag:'flag-top.png',flagGemini:'flag-gemini.jpg',finale:'finale-top.png'}
+if(!backdropQuery.has('nobackdrop')){
+ const loader=new T.TextureLoader()
+ await Promise.all(Object.entries(backdropFiles).map(async([name,file])=>{try{const tx=await loader.loadAsync(`./backdrops/${file}`);tx.colorSpace=T.SRGBColorSpace;tx.needsUpdate=true;backdropTextures[name]=tx}catch{}}))
+}
+function updateReferenceBackdrop(t){
+ if(backdropQuery.has('nobackdrop')){backdropLayer.visible=false;return}
+ const tb=next?.toBaseT?next.toBaseT(t):t
+ let key=null
+ let full=false
+ if(tb<34)key='ski'
+ else if(tb>=39.3&&tb<47.1)key='finale'
+ else if(tb>=62&&tb<87.8)key=null
+ else if(tb>=90.35&&tb<119.9)key='yfork'
+ else if(tb>=119.7&&tb<139.3){key='flagGemini';full=true}
+ else if(tb>=139.3&&tb<159.5)key='finale'
+ const tx=key&&backdropTextures[key]
+ if(!tx){scene.background=null;backdropLayer.visible=false;next?.setReferenceBackdropMode?.(false,tb);return}
+ if(full){
+  scene.background=tx
+  backdropLayer.visible=false
+  next?.setReferenceBackdropMode?.(true,tb)
+  if(kit?.old?.man)kit.old.man.visible=false
+  if(env?.mountains)env.mountains.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
+  if(env?.trees)env.trees.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
+  if(env?.ground)env.ground.visible=false
+  if(env?.back)env.back.visible=false
+  if(env?.sky)env.sky.visible=false
+  return
+ }
+ scene.background=null
+ const vh=2*Math.tan(camera.fov*Math.PI/360)*55,vw=vh*camera.aspect
+ const aspect=tx.image?.width&&tx.image?.height?tx.image.width/tx.image.height:1.8
+ const height=full?vh*1.035:undefined,width=full?height*aspect:vw*1.04,heightBand=full?height:width/aspect
+ backdropLayer.scale.set(width,heightBand,1)
+ backdropLayer.position.x=0;backdropLayer.position.y=full?0:(vh-heightBand)/2-.015*vh
+ backdropLayer.material.map=tx;backdropLayer.material.opacity=full?.98:.86;backdropLayer.material.needsUpdate=true;backdropLayer.visible=true
+ next?.setReferenceBackdropMode?.(full,tb)
+ if(full&&kit?.old?.man)kit.old.man.visible=false
+ if(full&&env?.mountains)env.mountains.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
+ if(full&&env?.trees)env.trees.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=false})
+ if(full&&env?.ground)env.ground.visible=false
+ if(full&&env?.back)env.back.visible=false
+ if(full&&env?.sky)env.sky.visible=false
+ if(!full&&env?.mountains)env.mountains.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=true})
+ if(!full&&env?.trees)env.trees.forEach(entry=>{const m=Array.isArray(entry)?entry[0]:entry;if(m)m.visible=true})
+ if(!full&&env?.ground)env.ground.visible=true
+ if(!full&&env?.back)env.back.visible=true
+ if(!full&&env?.sky)env.sky.visible=true
+}
+
 // Exact neutral hand/arm bone rest quaternions from Em.glb so new Actor(ski, emRest(ski)) matches new Actor(ski, em) 100% without loading Em.glb!
 const EM_REST_Q={
  Arm_R:[0,0,-0.263838928,0.964566753],Hand_R:[-0.0227510133,-0.308979995,0.0698206295,0.948229315],Grip_R:[0,0,0,1],
@@ -548,6 +607,7 @@ function draw(t,liveTime=null){
  if(t>PART1)next.look(t,look)
  director.applyToLook(look,kit.fwBounce.color,kit.fwBounce.flash)
  env.update(look)
+ updateReferenceBackdrop(t)
  kit.updateAnimeLook?.(tb,{dusk:look.dusk,night:look.night,styleMode:look.styleMode,moodTint:director.state.moodTint,fwColor:look.fwColor,fwFlash:look.fwFlash})
  aiActors.finalize({girl,boy,ski,anh,physics,kit,t})
  post.render({girl,boy,dusk:look.dusk,night:look.night,styleMode:look.styleMode})

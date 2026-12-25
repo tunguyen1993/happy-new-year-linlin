@@ -35,6 +35,21 @@ export function toBaseT(newT){
  }
  const last=PACE_ANCHORS[PACE_ANCHORS.length-1];return last[0]+(newT-last[1])
 }
+
+// A clean reference plate can replace the mountain set during the flag beat
+// while the two animated characters continue to use the live rig and poses.
+// The caller passes the already-mapped base time so non-flag scenes restore
+// their procedural set on the next frame.
+export function setReferenceBackdropMode(full,tb){
+ if(!outdoorActs?.mtnGroup)return
+ if(full){
+  outdoorActs.mtnGroup.visible=true
+  outdoorActs.setMountainReferenceBackdropMode?.(true)
+ }else{
+  outdoorActs.setMountainReferenceBackdropMode?.(false)
+  outdoorActs.mtnGroup.visible=tb>=119.7&&tb<139.3
+ }
+}
 const mapKeys=ks=>ks.map(([kt,v])=>[+toNewT(kt).toFixed(3),v])
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI

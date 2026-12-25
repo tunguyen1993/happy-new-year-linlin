@@ -488,5 +488,5 @@ export function createOutdoorActs(kit,glowTex){
   }
  }
 
- return {update,backHorizon,honestGroup,yforkGroup,finaleGroup,mtnGroup:mountainAct.group}
+ return {update,backHorizon,honestGroup,yforkGroup,finaleGroup,mtnGroup:mountainAct.group,setMountainReferenceBackdropMode:mountainAct.setReferenceBackdropMode}
 }
