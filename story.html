@@ -84,8 +84,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gate .ghead::after{background:linear-gradient(90deg,#e6c88488,transparent)}
 
 /* Warm Cream Envelope Card */
-.envelope{position:relative;width:min(286px,84cqw,calc(33cqh * 1.54));aspect-ratio:1.54/1;border-radius:9px;background:linear-gradient(180deg,#fcf5e4 0%,#f4e4c5 68%,#ecd7b1 100%);box-shadow:0 16px 36px #030714b8,0 2px 0 #ffffff88 inset,0 -2px 6px #c8aa7944 inset;overflow:hidden;flex-shrink:0}
-.envelope .env-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.envelope{position:relative;width:min(304px,88cqw,calc(33cqh * 1.54));aspect-ratio:1.54/1;border-radius:11px;border:1px solid #fff4d452;background:linear-gradient(180deg,#fcf5e4 0%,#f4e4c5 68%,#ecd7b1 100%);box-shadow:0 18px 42px #030714c4,0 2px 0 #ffffffaa inset,0 -2px 6px #c8aa7944 inset;overflow:hidden;flex-shrink:0;filter:drop-shadow(0 3px 5px #050b19aa)}
+.envelope::after{content:'';position:absolute;inset:6px;border:1px solid #a27d4b2a;border-radius:7px;pointer-events:none;z-index:3}.envelope .env-svg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .envelope .env-to{position:absolute;top:9%;left:6.5%;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-style:italic;font-size:clamp(11.5px,3.6cqw,15px);color:#6a4c32;letter-spacing:.01em;text-shadow:0 1px 0 #fff9ec88}
 .envelope .env-stamp{position:absolute;top:7%;right:5.2%;width:15.5%;aspect-ratio:1/1.15;padding:3px;background:#fffaf0;border-radius:2px;box-shadow:0 2px 5px #4d351d36,0 0 0 1px #d7c39d;display:grid;place-items:center}
 .envelope .env-stamp-in{width:100%;height:100%;background:linear-gradient(180deg,#20386a,#15274e);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #e6c67e55}
@@ -105,24 +105,35 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gate .gsub{margin:0;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-style:italic;font-size:clamp(12px,3.7cqw,15px);line-height:1.4;color:#e9d8b8;max-width:92%}
 
 
-#gate .memory-note{position:relative;width:min(100%,340px);padding:9px 10px 10px;border:1px solid #f4d3983a;border-radius:17px;background:linear-gradient(180deg,#162b55c9,#0d1c3bd1);box-shadow:0 10px 26px #04091838,inset 0 1px 0 #ffffff12;backdrop-filter:blur(8px)}
-#gate .memory-kicker{font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-size:clamp(9px,2.6cqw,10.5px);letter-spacing:.16em;color:#e6c883;text-transform:uppercase}
-#gate .memory-copy{margin:4px auto 0;max-width:302px;font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-style:italic;font-size:clamp(11px,3.2cqw,13px);line-height:1.34;color:#e9d8b8}
-#gate .memory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
-#gate .memory-card{position:relative;min-width:0;height:76px;margin:0;overflow:hidden;border-radius:11px;border:1px solid #f4d39844;background:#0b142b;box-shadow:0 5px 14px #03071466;isolation:isolate}
-#gate .memory-card img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(.92) contrast(.98);transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s ease}
-#gate .memory-card:first-child img{object-position:50% 58%}
+#gate .memory-note{position:relative;width:min(100%,340px);padding:2px 0 0;background:transparent}
+#gate .memory-kicker{display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-size:clamp(9px,2.6cqw,10.5px);letter-spacing:.16em;color:#e6c883;text-transform:uppercase}
+#gate .memory-kicker::before,#gate .memory-kicker::after{content:'';width:30px;height:1px;background:linear-gradient(90deg,transparent,#e6c884aa)}
+#gate .memory-kicker::after{background:linear-gradient(90deg,#e6c884aa,transparent)}
+#gate .memory-copy{margin:4px auto 0;max-width:310px;font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-style:italic;font-size:clamp(11px,3.2cqw,13px);line-height:1.34;color:#e9d8b8}
+#gate .memory-collage{position:relative;width:min(100%,326px);height:118px;margin:8px auto 0}
+#gate .memory-card{position:absolute;min-width:0;margin:0;padding:4px;overflow:hidden;border-radius:12px;border:1px solid #fff0c380;background:#f8ecd6;box-shadow:0 12px 24px #02081680,0 1px 0 #fff8e2 inset;isolation:isolate;transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s ease}
+#gate .memory-card:first-child{left:3px;top:0;width:198px;height:114px;transform:rotate(-2.2deg);z-index:2}
+#gate .memory-card:last-child{right:2px;top:13px;width:146px;height:101px;transform:rotate(3.4deg);z-index:3}
+#gate .memory-card img{position:relative;z-index:0;display:block;width:100%;height:100%;object-fit:cover;border-radius:8px;filter:saturate(.94) contrast(1.02);transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .45s ease}
+#gate .memory-card:first-child img{object-position:50% 54%}
 #gate .memory-card:last-child img{object-position:50% 62%}
-#gate .memory-card::after{content:'';position:absolute;inset:30% 0 0;background:linear-gradient(180deg,transparent,#071127e8);z-index:1;pointer-events:none}
-#gate .memory-card:hover img{transform:scale(1.035);filter:saturate(1.05) contrast(1.02)}
-#gate .memory-card figcaption{position:absolute;z-index:2;left:8px;right:7px;bottom:6px;text-align:left;text-shadow:0 1px 8px #030714cc}
-#gate .memory-card b{display:block;font-size:clamp(9.5px,2.8cqw,11px);line-height:1.2;color:#fff7e7;font-weight:700}
+#gate .memory-card::before{content:'';position:absolute;z-index:1;inset:4px;border:1px solid #fff6d34a;border-radius:8px;pointer-events:none}
+#gate .memory-card::after{content:'';position:absolute;z-index:2;inset:32% 4px 4px;background:linear-gradient(180deg,transparent,#071127ef);border-radius:0 0 8px 8px;pointer-events:none}
+#gate .memory-card:hover{box-shadow:0 15px 30px #020816a0,0 1px 0 #fff8e2 inset}
+#gate .memory-card:first-child:hover{transform:rotate(-1deg) translateY(-2px)}
+#gate .memory-card:last-child:hover{transform:rotate(2.2deg) translateY(-2px)}
+#gate .memory-card figcaption{position:absolute;z-index:3;left:9px;right:7px;bottom:7px;text-align:left;text-shadow:0 1px 8px #030714d9}
+#gate .memory-card b{display:block;font-size:clamp(9.5px,2.8cqw,11px);line-height:1.15;color:#fff7e7;font-weight:700}
 #gate .memory-card span{display:block;margin-top:2px;font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-size:clamp(8.5px,2.4cqw,9.5px);line-height:1.15;color:#f3dcae}
+#gate .memory-index{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:4px;border:1px solid #f5d99a88;border-radius:50%;font-family:Georgia,serif;font-size:8px;color:#ffe5ad;vertical-align:middle}
+#gate .memory-footer{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:3px;color:#c7d2e8;font-size:clamp(9px,2.6cqw,10.5px);letter-spacing:.02em}
+#gate .memory-footer i{width:20px;height:1px;background:#f4d39888}
 @media (max-height:680px){
- #gate .memory-note{padding:7px 8px 8px}
  #gate .memory-copy{font-size:10.5px;margin-top:2px}
- #gate .memory-grid{margin-top:6px}
- #gate .memory-card{height:64px}
+ #gate .memory-collage{height:106px;margin-top:6px}
+ #gate .memory-card:first-child{width:184px;height:103px}
+ #gate .memory-card:last-child{width:136px;height:91px;top:11px}
+ #gate .memory-footer{margin-top:1px;font-size:9px}
 }
 
 #gate button#gbtn{margin-top:clamp(3px,.9cqh,8px);padding:clamp(9px,2cqh,13px) clamp(22px,6.8cqw,32px);border-radius:999px;border:1px solid #fff3cf99;background:linear-gradient(92deg,#fbf0c9 0%,#f4d284 55%,#ecc069 100%);color:#2b1a0c;font-family:inherit;font-size:clamp(13.5px,4.1cqw,15.8px);font-weight:700;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 26px #04091888,0 0 22px #f2c86b3d;opacity:.42;filter:saturate(.45);pointer-events:none;transform:translateY(2px);transition:opacity .45s ease,transform .45s ease,filter .45s ease,box-shadow .45s ease}
@@ -264,16 +275,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <section class="memory-note" aria-label="Ký ức và điều còn hẹn">
    <div class="memory-kicker">Ký ức &amp; điều còn hẹn</div>
    <p class="memory-copy">Từ lần đầu anh nhìn thấy em, đến những điều hai đứa mình vẫn còn hẹn nhau thực hiện.</p>
-   <div class="memory-grid">
+   <div class="memory-collage">
     <figure class="memory-card">
      <img src="assets/memory-first-look.jpg" alt="Ảnh Linh trên sườn tuyết, khoảnh khắc anh nhớ từ lần đầu nhìn thấy em" loading="eager">
-     <figcaption><b>Lần đầu anh nhìn thấy em</b><span>Khoảnh khắc anh vẫn nhớ.</span></figcaption>
+     <figcaption><b><span class="memory-index">01</span>Lần đầu anh nhìn thấy em</b><span>Khoảnh khắc anh vẫn nhớ.</span></figcaption>
     </figure>
     <figure class="memory-card">
      <img src="assets/memory-unfinished-plan.jpg" alt="Hai bàn tay nắm lấy nhau dưới ánh đèn mùa đông" loading="eager">
-     <figcaption><b>Điều mình còn hẹn</b><span>Một ngày mình sẽ cùng làm.</span></figcaption>
+     <figcaption><b><span class="memory-index">02</span>Điều mình còn hẹn</b><span>Một ngày mình sẽ cùng làm.</span></figcaption>
     </figure>
    </div>
+   <div class="memory-footer" aria-hidden="true"><i></i><span>Hai điều anh muốn nói thật chậm</span><i></i></div>
   </section>
 
   <div id="cdpanel" class="cdpanel hidden" aria-live="polite">
