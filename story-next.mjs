@@ -407,7 +407,7 @@ export const lines=[
  [96.4,100.7,'Nhưng càng muốn bước gần,<br>anh càng hiểu mọi thứ khó đến nhường nào.'],
  [104.5,109.1,'Có những lúc em im lặng,<br>anh không biết em bận hay chỉ muốn yên lặng.'],
  [109.7,113.9,'Nếu em cảm thấy điều gì,<br>hãy nói cho anh biết nhé.'],
- [116.3,121.9,'Vì khi em im lặng,<br>anh không biết phải làm gì để ở bên em cho đúng.'],
+ [116.3,121.9,'Vì khi em im lặng,<br>anh không biết phải làm gì cho đúng.'],
  [123.1,127.9,'Anh hiểu, có thể sang năm 2027<br>mình sẽ đi về hai phía.'],
  [128.4,132.2,'Nhưng trước ngã rẽ này,<br>anh vẫn muốn đi cùng em thêm một đoạn.'],
  [133.1,136.9,'Nếu em chọn con đường khác,<br>anh sẽ tôn trọng điều đó.'],
