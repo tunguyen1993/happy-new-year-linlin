@@ -175,7 +175,8 @@ export function world(scene,camera,gl){
     float hx=alpineRelief(sp+vec2(eps,0.));
     float hy=alpineRelief(sp+vec2(0.,eps));
     vec2 grad=vec2(hx-h0,hy-h0)/eps;
-    float rockAmp=mix(.38,.58,uNear)*smoothstep(.03,.24,vHf);
+    // Keep relief visible while avoiding the hard low-poly facets in the distant ranges.
+    float rockAmp=mix(.24,.40,uNear)*smoothstep(.03,.24,vHf);
     vec3 N=normalize(N0+vec3(-grad.x*rockAmp,-grad.y*rockAmp*.62,0.));
 
     // Dynamic alpine light direction (crisp morning sun -> low coral-gold alpenglow sunset -> crisp silver moonlight)
@@ -210,15 +211,15 @@ export function world(scene,camera,gl){
     vec3 rLitDay=uRockLit*vec3(1.08,1.12,1.18);
     vec3 rDarkEve=uRockDark*vec3(.65,.46,.76);
     vec3 rLitEve=mix(uRockLit,vec3(.44,.19,.28),.52);
-    vec3 rDarkNite=uRockDark*vec3(.24,.30,.46);
-    vec3 rLitNite=uRockLit*vec3(.30,.40,.62);
+    vec3 rDarkNite=uRockDark*vec3(.34,.40,.56);
+    vec3 rLitNite=uRockLit*vec3(.42,.52,.70);
     vec3 rDark=mix(mix(rDarkDay,rDarkEve,uDusk),rDarkNite,uNight);
     vec3 rLit=mix(mix(rLitDay,rLitEve,uDusk),rLitNite,uNight);
     vec3 rockCol=mix(rDark,rLit,rockLitW);
     // Warm sunlit granite crag highlight on steep lit rock faces
     float warmCrag=smoothstep(.35,.85,ndl)*smoothstep(.3,.7,strataBand)*(1.-uNight*.88);
     rockCol=mix(rockCol,rockCol+vec3(.12,.065,.038)*(1.+uSunWarmth*.8),warmCrag*.52);
-    rockCol*=mix(.44,1.14,smoothstep(.12,.68,fissure));
+    rockCol*=mix(.60,1.10,smoothstep(.12,.68,fissure));
 
     // 2) Sculpted Glacial Snow Shading (all colors in TRUE LINEAR radiance so night stays velvety sapphire-indigo!)
     float sunSplit=smoothstep(-.18,.36,ndl*.72+ndlMacro*.28);
@@ -228,8 +229,8 @@ export function world(scene,camera,gl){
     vec3 sLitEve=mix(vec3(.95,.62,.46),vec3(1.,.44,.26),clamp(.45+uSunWarmth*.55,0.,1.));
     vec3 sShdEve=vec3(.14,.11,.31);
     // Moonlit alpine night: deep velvety sapphire shadows + crisp moonlit silver-blue lit ridges!
-    vec3 sLitNite=vec3(.105,.195,.420);
-    vec3 sShdNite=vec3(.020,.046,.132);
+    vec3 sLitNite=vec3(.18,.30,.56);
+    vec3 sShdNite=vec3(.045,.085,.22);
     vec3 snowLit=mix(mix(sLitDay,sLitEve,uDusk),sLitNite,uNight);
     vec3 snowShd=mix(mix(sShdDay,sShdEve,uDusk),sShdNite,uNight);
     vec3 snowCol=mix(snowShd,snowLit,sunSplit)*(.92+.12*sastrugi);
@@ -399,12 +400,14 @@ export function world(scene,camera,gl){
   // Multi-scale snow micro-relief: rolling drifts + anisotropic wind-carved sastrugi + fine powdery snow crust + crisp ski/boot carvings!
   float hgt(vec2 p){
    vec2 q=p+uScroll;
-   float macro=.30*fbm(q*.50)+.085*fbm(q*1.85);
+   // Broad, low-frequency powder drifts read as soft snow on a phone screen.
+   // Keep the relief shallow so the ground does not turn into hard horizontal ridges.
+   float macro=.17*fbm(q*.42)+.045*fbm(q*1.45);
    // Anisotropic wind-sculpted snow sastrugi waves (aligned obliquely across the slope)
    vec2 sq=vec2(q.x*.84+q.y*.54,-q.x*.54+q.y*.84);
-   float sastrugi=.034*pow(.5+.5*sin(sq.y*3.4+fbm(sq*1.15)*3.6),1.6)*(.6+.4*vn(sq*2.6));
+   float sastrugi=.014*pow(.5+.5*sin(sq.y*2.8+fbm(sq*1.05)*3.0),1.45)*(.65+.35*vn(sq*2.2));
    // Tactile powdery snow crust & fine crystal grain
-   float powder=.015*fbm(q*6.8)+.0055*vn(q*24.);
+   float powder=.007*fbm(q*5.8)+.0025*vn(q*20.);
    float h=macro+sastrugi+powder;
    float s=dot(p,uHead),d=dot(p,vec2(uHead.y,-uHead.x)),sw=dot(q,uHead);
    float c=lane(sw)-lane(dot(uScroll,uHead)),behind=1.-smoothstep(-.18,.34,s),fade=exp(-max(0.,-s-.8)*.085);
@@ -421,7 +424,7 @@ export function world(scene,camera,gl){
    return h;}
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float e=.009+length(vW.xz)*.0018,h0=hgt(vW.xz),hx=hgt(vW.xz+vec2(e,0.)),hz=hgt(vW.xz+vec2(0.,e));
-   vec3 bump=normalize(vec3((h0-hx)/e*1.08,1.,(h0-hz)/e*1.08));
+   vec3 bump=normalize(vec3((h0-hx)/e*.58,1.,(h0-hz)/e*.58));
    float slope=(hgt(vW.xz+vec2(-.05,.07))-h0)/.086;
    float grain=vn((vW.xz+uScroll)*32.);
    float driftShade=smoothstep(-.42,.30,-slope*1.85+1.05*(h0-.14));
@@ -492,7 +495,7 @@ export function world(scene,camera,gl){
     float clayW=clamp(uStyle,0.,1.),lum=dot(gl_FragColor.rgb,vec3(.299,.587,.114));
     gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.54,.51,.48)*(.38+.82*lum),clayW);
    }
-   float gMist=smoothstep(22.,48.,vGDist)*.96;
+   float gMist=smoothstep(19.,43.,vGDist)*.88;
    gl_FragColor.rgb=mix(gl_FragColor.rgb,uMist,gMist);
    #include <tonemapping_fragment>`)
  }
@@ -506,7 +509,7 @@ export function world(scene,camera,gl){
    const x=gp.getX(i),z=gp.getZ(i)-2
    const corridorFlat=(1-T.MathUtils.smoothstep(Math.abs(x),5.8,9.2))*(1-T.MathUtils.smoothstep(-z,15.0,21.0))*(1-T.MathUtils.smoothstep(z,12.0,20.0))
    const mask=1-corridorFlat
-   const drift=(.28*fbm2(x*.16+2.1,z*.16+4.3)+.12*vn(x*.42+7.3,z*.42+1.2)-.08)*mask
+   const drift=(.18*fbm2(x*.14+2.1,z*.14+4.3)+.07*vn(x*.34+7.3,z*.34+1.2)-.06)*mask
    gp.setY(i,Math.max(0,drift))
   }
   groundGeo.computeVertexNormals()
@@ -752,7 +755,9 @@ export function world(scene,camera,gl){
  const lampGeo=new T.BufferGeometry().setFromPoints(Array.from({length:46},(_,i)=>{const f=i/46,a=f*27,R=(1-f)*.68+.08;return new T.Vector3(Math.sin(a)*R,.3+f*2.05-.12*R,Math.cos(a)*R)}))
  const nearOrder=[0,2,1,3,4,0,4,1,2,3]
  let treeIdx=0
- for(const [x,z,s,far] of [[-1.5,-7,1.12,1],[-2.35,-8.4,1.3,1],[-1.25,-11,1.05,1],[1.55,-7.6,1.05,1],[2.4,-9.4,1.35,1],[1.45,-12,1.1,1],[-3.6,-10,1.3,1],[3.9,-11,1.4,1],[5,-9,1.2,1],[-5,-8,1.2,1],
+ // Keep the hero ski lane clear. The side pines still frame the scene but do not
+ // cover the crouched skier or the dominant mountain peak in the portrait crop.
+ for(const [x,z,s,far] of [[-2.25,-7,1.02,1],[-3.0,-8.4,1.12,1],[-2.10,-11,1.00,1],[2.25,-7.6,1.00,1],[3.05,-9.4,1.12,1],[2.15,-12,1.02,1],[-3.9,-10,1.16,1],[4.2,-11,1.18,1],[5.2,-9,1.08,1],[-5.2,-8,1.08,1],
   ...Array.from({length:52},(_,i)=>{
    const gx=(i-26)*.46+rnd()*.5,gz=-14.6-Math.pow(rnd(),.88)*12.2
    const ridgeCluster=.82+.34*vn(i*.34,2.1),valleyDip=.86+.22*T.MathUtils.smoothstep(Math.abs(gx),1.8,7.5)

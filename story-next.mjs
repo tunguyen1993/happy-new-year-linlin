@@ -144,13 +144,14 @@ export const em=last=>mapKeys([
  [84.90,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.24],spine:[.02,.05,0],head:[-.02,.28,-.04],...RELAX_L,Lh:[.10,.66,.22],...RELAX_R,Rh:[-.24,.60,.12],face:[0,1,0,0,0,.45,.08,.18,0]})],
  [87.40,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.24],spine:[.02,.05,0],head:[-.02,.26,-.04],...RELAX_L,Lh:[.10,.66,.22],...RELAX_R,Rh:[-.24,.60,.12],face:[0,1,0,0,0,.45,.08,.18,0]})],
 
- // === Scene 13: Snowman Honest Pause (87.8–96.4 s) ===
+ // === Scene 13: Snowman Honest Pause, then back-view Y-fork (87.8–96.4 s) ===
  [88.70,pose(last,{at:[-2.1,0,-.48],yaw:[1.45],spine:[.03,0,0],head:[0,0,0],...RELAX_L,...RELAX_R,face:[0,1,0,0,0,0,0,.15,0]})],
- [90.20,pose(last,{at:[-.62,0,-1.20],yaw:[.24],spine:[0,0,0],head:[0,.24,-.04],...RELAX_L,...RELAX_R,face:HONEST_EM})],
- [92.40,pose(last,{at:[-.62,0,-1.20],yaw:[.24],spine:[.02,0,0],head:[.06,.24,-.04],...RELAX_L,...RELAX_R,face:[0,1,0,0,0,.4,.05,.18,0]})],
- [93.40,pose(last,{at:[-.62,0,-1.20],yaw:[.24],spine:[.05,0,0],head:[.16,.24,-.03],...RELAX_L,...RELAX_R,face:[0,1,0,0,.5,.4,0,.18,0]})],
- [94.60,pose(last,{at:[-.62,0,-1.20],yaw:[.24],spine:[.01,0,0],head:[-.02,.24,-.04],...RELAX_L,...RELAX_R,face:[.2,.8,0,0,0,.4,.08,.22,0]})],
- [96.10,pose(last,{at:[-.38,0,-1.25],yaw:[.40],spine:[0,0,0],head:[0,.15,0],...RELAX_L,...RELAX_R,face:[0,1,0,0,0,.25,.05,.15,0]})],
+ // External t=105 now lands on the intended back-view winter fork instead of the separate snowman pause.
+ [90.20,pose(last,{at:[-.38,0,-1.35],yaw:[PI-.04],spine:[.03,0,0],head:[-.03,-.16,0],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.15,.08,.15,0]})],
+ [92.40,pose(last,{at:[-.38,0,-1.66],yaw:[PI-.04],spine:[.02,-.05,0],head:[-.02,-.34,.02],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[0,1,0,0,0,-.28,.07,.16,0]})],
+ [93.40,pose(last,{at:[-.38,0,-1.86],yaw:[PI-.06],spine:[.02,-.10,0],head:[.01,-.48,.03],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[0,1,0,0,0,-.38,.06,.16,0]})],
+ [94.60,pose(last,{at:[-.38,0,-2.08],yaw:[PI-.07],spine:[.03,-.14,0],head:[.02,-.62,.03],...RELAX_L,...RELAX_R,Rc:[0,.58,.03],face:[.12,.88,0,0,0,-.46,.06,.18,0]})],
+ [96.10,pose(last,{at:[-.38,0,-1.25],yaw:[PI-.04],spine:[.02,-.06,0],head:[-.02,-.24,.02],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.20,.10,.15,0]})],
 
  // === Scenes 14–15: Walk Hand-in-Hand & Talk toward Y-Fork (96.4–118.8 s — unhurried walk z=-1.35 -> -3.85 facing twin glowing paths!) ===
  [97.40,pose(last,{at:[-.38,0,-1.35],yaw:[PI-.04],spine:[.03,0,0],head:[-.03,-.16,0],...RELAX_L,...RELAX_R,Rc:[0,.56,.03],face:[0,1,0,0,0,-.15,.08,.15,0]})],
@@ -285,13 +286,13 @@ export const boy=last=>mapKeys([
  [84.95,pose(last,{at:[CAFE_X+.39,0,CAFE_Z-.02],yaw:[-.24],spine:[.02,-.05,0],head:[-.02,-.28,.04],...RELAX_R,Rh:[-.10,.66,.22],...RELAX_L,Lh:[.24,.60,.12],face:[0,1,0,0,0,-.45,.08,.18,0]})],
  [87.45,pose(last,{at:[CAFE_X+.39,0,CAFE_Z-.02],yaw:[-.24],spine:[.02,-.05,0],head:[-.02,-.26,.04],...RELAX_R,Rh:[-.10,.66,.22],...RELAX_L,Lh:[.24,.60,.12],face:[0,1,0,0,0,-.45,.08,.18,0]})],
 
- // === Scene 13: Snowman Honest Pause (87.8–96.4 s) ===
+ // === Scene 13: Snowman Honest Pause, then back-view Y-fork (87.8–96.4 s) ===
  [88.75,pose(last,{at:[-1.5,0,-.48],yaw:[1.45],spine:[.03,0,0],head:[0,0,0],...MUG_R,Rh:[-.10,.68,.26],...MUG_L,Lh:[.10,.68,.26],face:[0,1,0,0,0,0,0,.15,0]})],
- [90.25,pose(last,{at:[.62,0,-1.20],yaw:[-.24],spine:[0,0,0],head:[0,-.24,.04],...MUG_R,Rh:[-.10,.68,.26],...MUG_L,Lh:[.10,.68,.26],face:HONEST_ANH})],
- [92.45,pose(last,{at:[.62,0,-1.20],yaw:[-.24],spine:[.02,0,0],head:[.06,-.24,.04],...MUG_R,Rh:[-.10,.68,.26],...MUG_L,Lh:[.10,.68,.26],face:[0,1,0,0,0,-.4,.05,.18,0]})],
- [93.55,pose(last,{at:[.62,0,-1.20],yaw:[-.24],spine:[.05,0,0],head:[.16,-.24,.03],...MUG_R,Rh:[-.10,.68,.26],...MUG_L,Lh:[.10,.68,.26],face:[0,1,0,0,.5,-.4,0,.18,0]})],
- [94.75,pose(last,{at:[.62,0,-1.20],yaw:[-.24],spine:[.01,0,0],head:[-.02,-.24,.04],...RELAX_R,Rh:[-.18,.62,.16],...RELAX_L,Lh:[.18,.62,.16],face:[.2,.8,0,0,0,-.4,.08,.22,0]})],
- [96.15,pose(last,{at:[.38,0,-1.25],yaw:[-.40],spine:[0,0,0],head:[0,-.15,0],...RELAX_L,...RELAX_R,face:[0,1,0,0,0,-.25,.05,.15,0]})],
+ [90.25,pose(last,{at:[.38,0,-1.35],yaw:[-PI+.04],spine:[.03,0,0],head:[-.02,.32,0],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.22,.06,.15,0]})],
+ [92.45,pose(last,{at:[.38,0,-1.66],yaw:[-PI+.06],spine:[.03,.12,0],head:[.00,.58,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.31,.58,.14],face:[.10,.90,0,0,0,.36,.04,.18,0]})],
+ [93.55,pose(last,{at:[.38,0,-1.86],yaw:[-PI+.08],spine:[.03,.18,0],head:[.02,.82,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.32,.62,.17],face:[.12,.88,0,0,0,.44,.02,.18,0]})],
+ [94.75,pose(last,{at:[.38,0,-2.08],yaw:[-PI+.12],spine:[.03,.24,0],head:[.02,1.00,-.03],...RELAX_L,Lc:[0,.58,.03],...RELAX_R,Rh:[-.34,.66,.20],Rc:[0,.14,.30],face:[.14,.86,0,0,0,.52,-.02,.18,0]})],
+ [96.15,pose(last,{at:[.38,0,-1.25],yaw:[-PI+.04],spine:[.02,.12,0],head:[-.02,.42,-.03],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.30,.08,.15,0]})],
 
  // === Scenes 14–15: Walk Hand-in-Hand & Talk toward Y-Fork (96.4–118.8 s — Anh turns tenderly talking with sincere right-hand gestures while strolling!) ===
  [97.45,pose(last,{at:[.38,0,-1.35],yaw:[-PI+.04],spine:[.03,0,0],head:[-.02,.32,0],...RELAX_L,Lc:[0,.56,.03],...RELAX_R,face:[0,1,0,0,0,.22,.06,.15,0]})],
@@ -360,9 +361,10 @@ export const cam=(last,shot)=>mapKeys([
  // Scene 12: gentle warm framing on "2026 → 2027" card (balanced left/right margin for both Em & Anh!)
  [80.80,shot([CAFE_X+.04,1.40,7.10],[CAFE_X+.04,1.43,CAFE_Z+.2],24,0)],
  [87.20,shot([CAFE_X+.04,1.39,7.15],[CAFE_X+.04,1.45,CAFE_Z+.1],24,0)],
- // Scene 13: pan back to snowy wooden lantern lane & Snowman ("Nói thẳng nhé! ♥")
- [90.20,shot([0,1.38,7.90],[0,1.26,-1.20],24,0)],
- [95.80,shot([0,1.34,7.40],[0,1.22,-1.20],24,0)],
+ // Scene 13: short honest pause, then a clear back-view Y-fork composition.
+ // This keeps the split, warm lamps, mountains and couple readable at external t=105.
+ [90.20,shot([-.10,1.76,6.65],[0,1.16,-3.55],24,0)],
+ [95.80,shot([0,1.98,7.70],[0,1.18,-6.20],24,0)],
  // Scenes 14–15: Elevated slightly wider tracking shot framing BOTH glowing Y-fork roads + streetlamps + central pine while Em & Anh walk hand-in-hand talking!
  [97.80,shot([-.24,2.04,8.90],[0,1.20,-4.80],24,0)],
  [101.40,shot([-.38,2.18,8.45],[0,1.10,-6.20],24,0)],
@@ -377,12 +379,12 @@ export const cam=(last,shot)=>mapKeys([
  [118.75,shot([-.18,1.85,6.15],[0,2.05,-5.80],24,0)],
  // Memory Sky-Tilt Transition 15 -> 16 (pure Aurora sky 119.1..120.3 s -> glide smoothly down onto Mountain 2026!)
  [119.65,shot([0,1.65,5.50],[0,6.80,-2.85],24,0)],
- [121.25,shot([-.02,2.02,10.75],[-.02,1.80,-1.35],24,0)],
+ [121.25,shot([-.02,2.10,10.45],[-.02,1.48,-1.35],24,0)],
  // Scenes 16–17: Mountain 2026 — start wider so the 12-step S-curve star trail breathes, then glide smoothly closer as Em reaches Step 12 & leaps!
- [126.50,shot([-.02,2.02,10.65],[-.02,1.80,-1.35],24,0)],
- [131.60,shot([-.02,2.00,9.60],[-.02,1.84,-1.35],24,0)],
- [134.80,shot([-.02,1.98,9.45],[-.02,1.85,-1.35],24,0)],
- [137.60,shot([-.02,1.98,9.45],[-.02,1.84,-1.35],24,0)],
+ [126.50,shot([-.02,2.06,10.35],[-.02,1.45,-1.35],24,0)],
+ [131.60,shot([-.02,2.02,10.15],[-.02,1.42,-1.35],24,0)],
+ [134.80,shot([-.02,2.00,10.05],[-.02,1.40,-1.35],24,0)],
+ [137.60,shot([-.02,2.00,10.05],[-.02,1.40,-1.35],24,0)],
  // Sky-Sweep Transition 17 -> 18 (pure starry sky 138.7..139.9 s -> glide down into Grand Finale 2027!)
  [139.25,shot([0,2.20,9.50],[0,7.40,-1.35],24,0)],
  [140.95,shot([0,1.46,10.65],[0,1.42,.25],24,0)],
@@ -996,7 +998,7 @@ export function reach(t,hands,P,B){
  }
 
  // Scenes 14–15 (Y-Fork walking hand-in-hand & talking facing -Z): inner hands Em.Hand_R + Anh.Hand_L stay gently held until after 2026 click transition!
- const holdFork=ss(tb,96.8,97.8)*(1-ss(tb,118.30,118.90))
+ const holdFork=ss(tb,90.35,91.25)*(1-ss(tb,118.30,118.90))
  if(holdFork>.001){
   const kZ=[[97.4,-1.35],[101.2,-1.86],[104.8,-2.36],[108.4,-2.86],[112.0,-3.36],[115.6,-3.76],[117.1,-3.84]]
   let walkZ=kZ[0][1]
@@ -1006,7 +1008,7 @@ export function reach(t,hands,P,B){
     if(tb<=kZ[i+1][0]){const u=(tb-kZ[i][0])/(kZ[i+1][0]-kZ[i][0]);walkZ=kZ[i][1]+(kZ[i+1][1]-kZ[i][1])*u;break}
    }
   }
-  const walkOn=ss(tb,97.6,98.6)*(1-ss(tb,115.8,117.1))
+  const walkOn=ss(tb,90.8,91.8)*(1-ss(tb,115.8,117.1))
   const swing=.040*sin((walkZ+1.35)*PI/.24)*walkOn
   const bob=.007*Math.abs(sin((walkZ+1.35)*PI/.24))*walkOn
   hands.girl.R={to:V(-.028,.545+breath+bob,walkZ-.015+swing),w:holdFork}
@@ -1020,10 +1022,10 @@ export function look(t,set){
  set.dusk=1
  set.night=ss(tb,34.0,35.5)
  set.aurora=ss(tb,98.0,102.0)*(1-ss(tb,119.5,120.3))*1.0+ss(tb,119.9,121.9)*.45
- set.hideCenterTrees=(tb>=48.0&&tb<59.6)||(tb>=96.8&&tb<139.3)
+ set.hideCenterTrees=(tb>=48.0&&tb<59.6)||(tb>=90.35&&tb<139.3)
  // The Y-fork gets its own sparse moving footprints. Remove the ground shader's
  // repeating procedural shoe pattern here so the foreground reads as soft snow.
- if(tb>=96.8&&tb<139.3)set.feet=0
+ if(tb>=90.35&&tb<139.3)set.feet=0
 
  const hideBough=ss(tb,34.0,34.75)
  const showFinale=ss(tb,139.9,141.3)

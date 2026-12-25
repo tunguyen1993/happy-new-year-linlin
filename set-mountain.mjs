@@ -371,11 +371,11 @@ function buildAlpineMountain(starCoords){
     float crack=smoothstep(.15,.68,rf);
     float strata=vn3(vec3(vL.x*2.6,vL.y*7.4+vL.x*.9,vL.z*2.6));
 
-    vec3 cCrack=vec3(.07,.11,.22);     // deep crisp cliff fissure
-    vec3 cSlate=vec3(.17,.26,.43);     // twilight alpine blue-slate
-    vec3 cLitSlate=vec3(.38,.50,.70);  // crisp moonlit granite bevel
-    vec3 cBrownDark=vec3(.32,.24,.23); // weathered umber rock shadow
-    vec3 cBrownLit=vec3(.59,.48,.42);  // warm sunlit ochre-brown cliff plane
+    vec3 cCrack=vec3(.09,.14,.25);     // deep blue fissure with visible separation
+    vec3 cSlate=vec3(.25,.35,.53);     // layered alpine blue-slate
+    vec3 cLitSlate=vec3(.50,.62,.78);  // pale granite bevel catching the night light
+    vec3 cBrownDark=vec3(.27,.23,.23); // restrained exposed rock shadow
+    vec3 cBrownLit=vec3(.50,.43,.40);  // cool umber granite, closer to the reference
 
     // Semi-stepped painterly light bands so chiseled rock planes feel hand-illustrated!
     float band1=smoothstep(-.22,.16,ndl);
@@ -388,7 +388,7 @@ function buildAlpineMountain(starCoords){
     vec3 graniteCol=mix(cBrownDark,cBrownLit,clamp(warmCatch*(.58+.42*strata),0.,1.));
     rock=mix(rock,graniteCol,graniteZone*smoothstep(.12,.48,crack)*.84);
     // Crisp dark crevice lines along Voronoi rock-slab seams + subtle frosty rim highlight right next to lit rock ridges!
-    rock*=mix(.46,1.12,fissureAO);
+    rock*=mix(.60,1.08,fissureAO);
     float ridgeRim=smoothstep(.22,.06,vEdge)*smoothstep(.22,.65,ndl);
     rock+=vec3(.14,.20,.30)*ridgeRim*.55;
 
@@ -402,9 +402,9 @@ function buildAlpineMountain(starCoords){
     float frostMask=smoothstep(.50,.80,snowScore);
     float snowMask=smoothstep(.72,.96,snowScore);
 
-    vec3 snowShadow=vec3(.36,.53,.79);
-    vec3 snowMid=vec3(.70,.82,.95);
-    vec3 snowLit=vec3(.93,.97,1.);
+    vec3 snowShadow=vec3(.48,.64,.86);
+    vec3 snowMid=vec3(.79,.88,.98);
+    vec3 snowLit=vec3(.98,.99,1.);
     vec3 snow=mix(snowShadow,snowMid,smoothstep(-.32,.18,dot(N,Lmoon)));
     snow=mix(snow,snowLit,smoothstep(.18,.68,dot(N,Lmoon)));
     // Subtle wind-carved snow sastrugi texture + ice-crystal micro-glints on Mountain 2026 snow ledges

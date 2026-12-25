@@ -350,7 +350,7 @@ export function createOutdoorActs(kit,glowTex){
  })
  const printPos=V(),printQ=new T.Quaternion(),printS=V(),printM=new T.Matrix4()
  function updateMovingPrints(t){
-  const walk=ss(t,96.9,99.0)*(1-ss(t,116.6,118.8))
+  const walk=ss(t,90.35,93.0)*(1-ss(t,116.6,118.8))
   movingPrints.forEach((mesh,actorIndex)=>{
    const actor=actorIndex?kit.boy:kit.girl
    if(!actor){mesh.visible=false;return}
@@ -438,8 +438,9 @@ export function createOutdoorActs(kit,glowTex){
   // A. Back-view horizon (+Z) visible from 47.0..59.5 s (zero pop-in during 47.5s left orbit, hidden once front camera settles!)
   backHorizon.visible=t>=47.0&&t<59.5
 
-  // B. Scene 13 Snowman Honest Pause (88.2 .. 96.95 s — exits cleanly right before Y-fork appears!)
-  const s13=t>=88.2&&t<96.95
+  // B. Scene 13 Snowman Honest Pause. It hands off earlier so external t=105
+  // shows the requested back-view Y-fork reference rather than this separate beat.
+  const s13=t>=88.2&&t<90.35
   honestGroup.visible=s13
   if(s13){
    old.man.visible=true
@@ -448,10 +449,10 @@ export function createOutdoorActs(kit,glowTex){
    old.man.scale.setScalar(.96)
   }
 
-  // C. Scenes 14–15 Y-Fork Snowy Path (96.95 -> 119.9 s — ZERO overlap with Snowman!)
-  yforkGroup.visible=t>=96.95&&t<119.9
+  // C. Scenes 14–15 Y-Fork Snowy Path (90.35 -> 119.9 s — ZERO overlap with Snowman!)
+  yforkGroup.visible=t>=90.35&&t<119.9
   yTimeUni.value=t
-  const forkReveal=ss(t,101.8,105.0)*(1-ss(t,117.8,119.15))
+  const forkReveal=ss(t,90.35,93.0)*(1-ss(t,117.8,119.15))
   forkTrails.forEach(({halo,core})=>{
   halo.material.opacity=.10+.22*forkReveal
   core.material.opacity=.24+.44*forkReveal
