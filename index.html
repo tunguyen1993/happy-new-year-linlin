@@ -97,6 +97,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .envelope .env-bot{position:absolute;left:0;right:0;bottom:7.5%;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-style:italic;font-size:clamp(10px,3.25cqw,14px);color:#4f3520;letter-spacing:.01em;white-space:nowrap}
 .envelope .env-bot b{font-style:normal;color:#c99241;font-weight:400;margin:0 3px;font-size:.86em}
 
+/* Deluxe stationery finish for the envelope */
+.envelope{background:radial-gradient(circle at 18% 23%,#fffdf6b8 0 1px,transparent 1.7px),radial-gradient(circle at 82% 68%,#a97a3e24 0 1px,transparent 1.8px),repeating-linear-gradient(0deg,transparent 0 4px,#8d6b3d0b 4px 5px),linear-gradient(180deg,#fff9e9 0%,#f7e8c9 56%,#ead2a6 100%);}
+.envelope::before{content:'';position:absolute;z-index:1;inset:8px;border-radius:8px;background:linear-gradient(110deg,#fffdf633 0 24%,transparent 40% 70%,#b4874d12 100%);pointer-events:none}
+.envelope .env-svg{z-index:0}
+.envelope .env-gloss{position:absolute;z-index:2;inset:-28% -25%;background:linear-gradient(120deg,transparent 38%,#fffdf63b 47%,transparent 55%);transform:rotate(8deg);pointer-events:none}
+.envelope .env-to{z-index:4}
+.envelope .env-to::after{content:'PRIVATE LETTER';display:block;margin-top:4px;font-family:Georgia,serif;font-style:normal;font-size:clamp(5.5px,1.65cqw,7px);letter-spacing:.19em;color:#a48051;opacity:.72}
+.envelope .env-mini{position:absolute;z-index:4;top:31%;left:7.2%;font-family:Georgia,serif;font-size:clamp(5.8px,1.7cqw,7.5px);letter-spacing:.15em;color:#9d784b;opacity:.72;white-space:nowrap}
+.envelope .env-mini::after{content:'';display:block;width:42px;height:1px;margin-top:4px;background:linear-gradient(90deg,#b68c53aa,transparent)}
+.envelope .env-line{position:absolute;z-index:4;top:35.5%;right:7.2%;max-width:31%;font-family:Georgia,serif;font-size:clamp(5.4px,1.55cqw,6.8px);line-height:1.35;letter-spacing:.04em;text-align:right;color:#9d784b;opacity:.72}
+.envelope .env-star{position:absolute;z-index:4;top:49%;font-size:clamp(9px,2.8cqw,12px);color:#c69242;text-shadow:0 1px 5px #fff7d855}
+.envelope .env-star-left{left:16%}.envelope .env-star-right{right:16%}
+.envelope .env-stamp{z-index:4;transform:rotate(2deg);box-shadow:0 4px 8px #4d351d44,0 0 0 1px #d7c39d,0 0 0 3px #fffaf055}
+.envelope .env-stamp::before{content:'';position:absolute;inset:3px;border:1px dashed #d6b67b88;border-radius:1px;pointer-events:none}
+.envelope .env-stamp-in{box-shadow:inset 0 0 0 2px #08142e44,inset 0 0 16px #06102e55}
+.envelope .env-seal{z-index:5;width:clamp(45px,14.5cqw,58px);height:clamp(45px,14.5cqw,58px);box-shadow:0 7px 14px #2c070990,0 1px 2px #ff9b9e88 inset,0 -3px 6px #380508aa inset,0 0 0 3px #8a161c55}
+.envelope .env-seal::after{content:'✦';position:absolute;bottom:4px;font-family:Georgia,serif;font-size:clamp(6px,1.8cqw,8px);color:#f8d995aa}
+.envelope .env-seal span{transform:translateY(-2px)}
+.envelope .env-bot{z-index:4;bottom:8.2%;text-shadow:0 1px 0 #fff8e766}
+.envelope .env-bot::before{content:'✧  31 · 12 · 2026  ✧';display:block;margin-bottom:3px;font-family:Georgia,serif;font-style:normal;font-size:clamp(5.8px,1.7cqw,7.5px);letter-spacing:.19em;color:#a37c4d;opacity:.75}
+
 #gate .gdiv{display:flex;align-items:center;justify-content:center;gap:10px;width:min(148px,46%);margin:1px 0;color:#d6b779;font-size:10px;opacity:.85}
 #gate .gdiv::before,#gate .gdiv::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#e3c47f66)}
 #gate .gdiv::after{background:linear-gradient(90deg,#e3c47f66,transparent)}
@@ -234,6 +255,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   <div class="ghead">THIỆP MÙA ĐÔNG · 2027</div>
 
   <div class="envelope" aria-hidden="true">
+   <div class="env-gloss"></div>
    <svg class="env-svg" viewBox="0 0 320 208" preserveAspectRatio="none">
     <defs>
      <linearGradient id="eFlap" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffaf0"/><stop offset="100%" stop-color="#efe0c2"/></linearGradient>
@@ -258,6 +280,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
     <path d="M179 97 Q185 88 190 83" stroke="#d0a457" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round" fill="none"/>
    </svg>
    <div class="env-to">Gửi Linh,</div>
+   <div class="env-mini">MỘT ĐIỀU ANH NHỚ</div>
+   <div class="env-line">một điều hai đứa mình<br>còn hẹn</div>
+   <span class="env-star env-star-left">✦</span><span class="env-star env-star-right">✦</span>
    <div class="env-stamp">
     <div class="env-stamp-in">
      <svg viewBox="0 0 24 24" fill="none"><path d="M12 2V22M2 12H22M5 5L19 19M19 5L5 19" stroke="#f3d48c" stroke-width="1.35" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="#fff3cf"/></svg>
