@@ -643,8 +643,11 @@ export function createAiActors(scene,{autoLoad=false}={}){
     a.limb(arm,fore,hand,goal,pole)
     const [w]=p[id+'c']
     if(w>0.001){
-     const y=a.dir(p[id+'f']).negate(),x=a.dir(p[id+'p']).multiplyScalar(-d)
-     x.addScaledVector(y,-x.dot(y)).normalize()
+     const foreAxis=hand.getWorldPosition(V()).sub(fore.getWorldPosition(V())).normalize().negate()
+     const y=a.dir(p[id+'f']).negate().lerp(foreAxis,.16).normalize(),x=a.dir(p[id+'p']).multiplyScalar(-d)
+     x.addScaledVector(y,-x.dot(y))
+     if(x.lengthSq()<1e-6)x.copy(a.dir([d,0,0])).addScaledVector(y,-a.dir([d,0,0]).dot(y))
+     x.normalize()
      a.turn(hand,hand.getWorldQuaternion(Q()).slerp(Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,V().crossVectors(x,y))),Math.min(1,w)))
     }
     hand.updateWorldMatrix(false,true)
@@ -807,6 +810,9 @@ export function createAiActors(scene,{autoLoad=false}={}){
        n=a.dir([-d,0.55,0.05])
       }
      }
+     // Keep the contact wrist aligned with the live forearm before building the
+     // palm basis. This removes a visible hinge at the cuff during pull and clasp.
+     f.lerp(pos(h).sub(pos(el)).normalize(),.14).normalize()
      const goalQ=handBasisQuat({fdir:f.toArray(),pnorm:n.toArray()},d)
      a.turn(h,original.slerp(goalQ,w))
 

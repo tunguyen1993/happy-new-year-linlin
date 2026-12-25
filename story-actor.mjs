@@ -76,8 +76,16 @@ export class Actor{
    this.limb(B['Arm_'+id],B['Forearm_'+id],B['Hand_'+id],goal,this.dir(P[id+'e']))
    const [w,curl,spread]=P[id+'c'],hand=B['Hand_'+id]
    if(w>.001){
-    const y=this.dir(P[id+'f']).negate(),x=this.dir(P[id+'p']).multiplyScalar(-s);x.addScaledVector(y,-x.dot(y)).normalize()
-    this.turn(hand,hand.getWorldQuaternion(Q()).slerp(Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,V().crossVectors(x,y))),Math.min(1,w)))
+    // Keep the hand shaft close to the forearm axis. A small blend preserves the
+    // authored palm direction while removing the sharp rubber-wrist crease seen
+    // when the arm reaches across the body.
+    const foreAxis=hand.getWorldPosition(V()).sub(B['Forearm_'+id].getWorldPosition(V())).normalize().negate()
+    const y=this.dir(P[id+'f']).negate().lerp(foreAxis,.16).normalize()
+    const x=this.dir(P[id+'p']).multiplyScalar(-s);x.addScaledVector(y,-x.dot(y))
+    if(x.lengthSq()<1e-6)x.copy(this.dir([s,0,0])).addScaledVector(y,-this.dir([s,0,0]).dot(y))
+    x.normalize()
+    const z=V().crossVectors(x,y).normalize()
+    this.turn(hand,hand.getWorldQuaternion(Q()).slerp(Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),Math.min(1,w)))
    }
    ;['Index','Middle','Ring','Little'].forEach((n,i)=>{
     // Small staggered tendon response keeps the glove readable at close range.
