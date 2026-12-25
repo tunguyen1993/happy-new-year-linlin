@@ -38,7 +38,7 @@ export function toBaseT(newT){
 
 // Set pieces a painted plate may stand in for (see scene-plates.mjs).
 export const sets=()=>({cafe:cafe?.group,village:villageGroup,pineLights,honest:outdoorActs?.honestGroup,yfork:outdoorActs?.yforkGroup})
-export const ready=()=>outdoorActs?.hillReady
+export const ready=()=>Promise.all([outdoorActs?.hillReady,cafe?.cocoaReady].filter(Boolean))
 const mapKeys=ks=>ks.map(([kt,v])=>[+toNewT(kt).toFixed(3),v])
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI

@@ -387,7 +387,7 @@ function updatePlates(tb,travel,reach){
  const {covered,spec}=plates.update(tb,travel,reach)
  if(valley.update(tb))for(const [m] of [...env.mountains,...env.trees])m.visible=false
  else for(const [m] of env.mountains)m.visible=!covered
- if(PLATES_ON){for(const b of env.boughs)b.visible=false;if(tb>61.97&&sets.cafe)sets.cafe.visible=false} // the painted stall stays the only stall once they are inside
+ if(PLATES_ON)for(const b of env.boughs)b.visible=false
  if(covered){for(const [m] of env.trees)m.visible=false;for(const k of spec.hides||[])for(const o of [sets[k]].flat())if(o)o.visible=false}
 }
 
