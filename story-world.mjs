@@ -459,20 +459,27 @@ export function world(scene,camera,gl){
    if(vGDist<18.){
     float nearFade=(1.-smoothstep(3.5,16.5,vGDist));
     vec2 sp1=floor((vW.xz+uScroll)*36.);
+    vec2 sf1=fract((vW.xz+uScroll)*36.)-.5;
+    float crystal1=exp(-dot(sf1,sf1)*180.);
     float h1=h21(sp1+19.3);
     float glintTot=0.;
     if(h1>.905){
      vec3 fN=normalize(vec3(h21(sp1+3.1)-.5,1.15,h21(sp1+7.7)-.5));
      float g1=pow(max(0.,dot(reflect(-normalize(vec3(-.32,.84,.44)),fN),viewD)),34.);
-     glintTot+=g1*(.52+.48*sin(uTime*4.8+h1*95.));
+     glintTot+=g1*crystal1*(.52+.48*sin(uTime*4.8+h1*95.));
     }
     vec2 sp2=floor((vW.xz+uScroll)*18.);
+    vec2 sf2=fract((vW.xz+uScroll)*18.)-.5;
+    float crystal2=exp(-dot(sf2,sf2)*92.);
     float h2=h21(sp2+71.7);
     if(h2>.94){
      vec3 fN2=normalize(vec3(h21(sp2+11.1)-.5,1.25,h21(sp2+29.3)-.5));
      float g2=pow(max(0.,dot(reflect(-normalize(vec3(.28,.80,.52)),fN2),viewD)),28.);
-     glintTot+=g2*(.45+.55*sin(uTime*3.3+h2*72.))*.85;
+     glintTot+=g2*crystal2*(.45+.55*sin(uTime*3.3+h2*72.))*.85;
     }
+    // Keep the Y-fork powder soft. Its own sparse shoe prints carry the detail,
+    // so the broad snowfield should not become a tiled field of bright squares.
+    glintTot*=mix(.28,1.,clamp(uFeet,0.,1.));
     vec3 spCol=mix(vec3(1.,.98,.94),mix(vec3(.80,.92,1.),uFwCol,clamp(uFwFlash,0.,1.)),uNight);
     if(uAurora>.01)spCol=mix(spCol,vec3(.55,1.,.88),uAurora*uNight*.45);
     gl_FragColor.rgb+=spCol*glintTot*nearFade*(.95+uNight*.55+uFwFlash*1.05);

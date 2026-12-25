@@ -394,15 +394,17 @@ function buildAlpineMountain(starCoords){
 
     // SELECTIVE alpine snow ledges (leaves ~68% rich dark chiseled rock exposed so white S-curve trail pops dramatically!)
     float ledgeSignal=smoothstep(.65,.83,N.y) + smoothstep(.64,.80,N0.y)*.24;
-    float diagStreak=smoothstep(.64,.84,vn3(vec3(vL.x*2.0+vL.y*2.4,vL.y*3.2-vL.x*1.5,vL.z*2.0)))*smoothstep(.36,.62,N.y);
+    // Keep windblown diagonal snow as a soft secondary layer. The old range
+    // made broad white slabs that read like flat geometry on a phone screen.
+    float diagStreak=smoothstep(.72,.92,vn3(vec3(vL.x*2.0+vL.y*2.4,vL.y*3.2-vL.x*1.5,vL.z*2.0)))*smoothstep(.36,.62,N.y);
     float gullyPocket=smoothstep(.34,.16,vCrev)*smoothstep(.38,.60,N.y)*.52;
-    float snowScore=ledgeSignal*.85 + diagStreak*.65 + gullyPocket + smoothstep(.88,.98,vH)*.92;
-    float frostMask=smoothstep(.60,.75,snowScore);
-    float snowMask=smoothstep(.72,.85,snowScore);
+    float snowScore=ledgeSignal*.85 + diagStreak*.46 + gullyPocket + smoothstep(.88,.98,vH)*.92;
+    float frostMask=smoothstep(.50,.80,snowScore);
+    float snowMask=smoothstep(.72,.96,snowScore);
 
-    vec3 snowShadow=vec3(.42,.59,.84);
-    vec3 snowMid=vec3(.74,.85,.97);
-    vec3 snowLit=vec3(.95,.98,1.);
+    vec3 snowShadow=vec3(.36,.53,.79);
+    vec3 snowMid=vec3(.70,.82,.95);
+    vec3 snowLit=vec3(.93,.97,1.);
     vec3 snow=mix(snowShadow,snowMid,smoothstep(-.32,.18,dot(N,Lmoon)));
     snow=mix(snow,snowLit,smoothstep(.18,.68,dot(N,Lmoon)));
     // Subtle wind-carved snow sastrugi texture + ice-crystal micro-glints on Mountain 2026 snow ledges
@@ -754,6 +756,24 @@ export function createMountainAct(kit,glowTex,makeWorldPine){
  const snowTrail=buildSnowTrail(snowMat)
  group.add(mtnMesh,snowCap,snowTrail)
 
+ // Small paired shoe impressions replace the old broad procedural grid in the
+ // foreground. They appear one step at a time so the climb leaves a believable
+ // path in the powder instead of a repeated decal pattern.
+ const printGeo=new T.CircleGeometry(.043,14).rotateX(-PI/2)
+ const mountainPrints=[]
+ steps.forEach((st,i)=>{
+  const stepX=st.at[0],stepY=st.at[1]+.012,stepZ=st.at[2]+.035
+  for(const side of [-1,1]){
+   const mat=new T.MeshBasicMaterial({color:'#6b84ad',transparent:true,opacity:0,depthWrite:false,toneMapped:false})
+   const print=new T.Mesh(printGeo,mat)
+   print.position.set(stepX+side*.055,stepY,stepZ-side*.018)
+   print.rotation.y=st.yaw+side*.035
+   print.scale.set(.88,.58,1)
+   group.add(print)
+   mountainPrints.push({print,mat,stepTime:st.t})
+  }
+ })
+
  const flag2026=buildClothFlag2026()
  flag2026.group.position.set(.32,MTN_H-.03,MTN_Z+.02)
  flag2026.group.rotation.set(0,-.10,-.08)
@@ -849,6 +869,11 @@ export function createMountainAct(kit,glowTex,makeWorldPine){
   trailTubeMat.opacity=ss(t,STEP_T0,STEP_T0+.5)*.82
   dustGeo.setDrawRange(0,Math.floor(prog*76))
   dustMat.opacity=ss(t,STEP_T0,STEP_T0+.5)*(.80+.16*sin(t*4.5))
+
+  mountainPrints.forEach(({mat,stepTime})=>{
+   const birth=ss(t,stepTime-.22,stepTime+.18)
+   mat.opacity=.15*birth
+  })
 
   mtnStars.forEach(({g,core,rim,halo,i,stepTime})=>{
    const on=ss(t,stepTime-.18,stepTime+.24)

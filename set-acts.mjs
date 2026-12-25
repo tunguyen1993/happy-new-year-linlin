@@ -277,24 +277,31 @@ export function createOutdoorActs(kit,glowTex){
    float ysH(vec2 p){
     float s1=.022*pow(.5+.5*sin(p.y*2.8+yvn(p*1.2)*3.2),1.5);
     float p1=.010*yvn(p*7.5)+.004*yvn(p*24.);
-    vec2 fg=p*vec2(3.2,2.2),id=floor(fg),f=fract(fg)-.5;
-    float stepD=step(.68,yh21(id+5.1))*exp(-dot(f,f)*36.)*.018;
-    return s1+p1-stepD;
+    // The animated shoe meshes carry the actual steps. Keep this layer as
+    // wind-packed powder and fine grain so the ground never becomes a tiled
+    // checkerboard of fake footprints.
+    float ripple=.0045*sin(p.y*5.1+p.x*1.7+yvn(p*1.1)*4.);
+    return s1+p1+ripple;
    }
   `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
    float ye=.015,yh0=ysH(vYW.xz),yhx=ysH(vYW.xz+vec2(ye,0.)),yhz=ysH(vYW.xz+vec2(0.,ye));
    vec3 yBump=normalize(vec3((yh0-yhx)/ye*.85,1.,(yh0-yhz)/ye*.85));
    float yGrain=yvn(vYW.xz*30.);
-   diffuseColor.rgb*=(.94+.10*yGrain);
+   float broadDrift=yvn(vYW.xz*.42);
+   float windBand=.5+.5*sin(vYW.z*1.35+vYW.x*.55+yvn(vYW.xz*.72)*2.8);
+   float powderShade=.94+.10*smoothstep(.18,.82,broadDrift+windBand*.08);
+   diffuseColor.rgb*=vec3(powderShade*.98,powderShade,1.+(1.-powderShade)*.18)*(.94+.10*yGrain);
   `).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(yBump,0.)).xyz);')
   .replace('#include <dithering_fragment>',`
    // Delicate ice-crystal sparkles along the snowy Y-fork banks catching warm streetlamp glow!
    vec2 ysC=floor(vYW.xz*28.);
+   vec2 ysF=fract(vYW.xz*28.)-.5;
+   float crystal=exp(-dot(ysF,ysF)*150.);
    float ysHsh=yh21(ysC+13.7);
    if(ysHsh>.91){
     float yTw=.45+.55*sin(uTime*4.2+ysHsh*88.);
     float yNear=1.-smoothstep(4.,15.,length(cameraPosition-vYW));
-    gl_FragColor.rgb+=vec3(1.,.94,.82)*yTw*yNear*.36;
+    gl_FragColor.rgb+=vec3(1.,.94,.82)*yTw*yNear*crystal*.26;
    }
    float fx=1.-smoothstep(4.6,7.6,abs(vYW.x));
    float fzFront=smoothstep(2.6,.4,vYW.z);
@@ -329,9 +336,49 @@ export function createOutdoorActs(kit,glowTex){
  }
  const footprints=new T.Points(
   new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(footprintPts,3)),
-  new T.PointsMaterial({map:glowTex,color:'#ffe8b4',size:.055,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,sizeAttenuation:true})
+  new T.PointsMaterial({map:glowTex,color:'#d9e8ff',size:.042,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,sizeAttenuation:true})
  )
  footprints.userData.noAO=true;yforkGroup.add(footprints)
+
+ // Small moving boot impressions sit just above the snow and follow both actors.
+ // The trail is deliberately short so it reads as fresh steps instead of a decal.
+ const printGeo=new T.CircleGeometry(.046,12).rotateX(-PI/2)
+ const printMat=new T.MeshBasicMaterial({color:'#425b88',transparent:true,opacity:0,depthWrite:false,toneMapped:false})
+ const movingPrints=[0,1].map(()=>{
+  const m=new T.InstancedMesh(printGeo,printMat,12)
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.userData.noAO=true;m.renderOrder=3;yforkGroup.add(m);return m
+ })
+ const printPos=V(),printQ=new T.Quaternion(),printS=V(),printM=new T.Matrix4()
+ function updateMovingPrints(t){
+  const walk=ss(t,96.9,99.0)*(1-ss(t,116.6,118.8))
+  movingPrints.forEach((mesh,actorIndex)=>{
+   const actor=actorIndex?kit.boy:kit.girl
+   if(!actor){mesh.visible=false;return}
+   mesh.visible=walk>.01
+   if(!mesh.visible)return
+    const names=['Sole_L','Sole_R','Foot_L','Foot_R']
+    for(let i=0;i<12;i++){
+    const side=i%2,age=Math.floor(i/2),bone=actor.bones[names[side]]||actor.bones[names[side+2]]
+    if(!bone){printM.makeScale(0,0,0);mesh.setMatrixAt(i,printM);continue}
+    bone.getWorldPosition(printPos)
+    // The walk is toward -Z in this set, so older impressions sit behind the heel.
+    printPos.z+=.10+age*.15+Math.sin(age*1.3+actorIndex)*.022
+    printPos.x+=(side?.015:-.015)+Math.sin(age*1.7+actorIndex)*.024
+    printPos.y=sampleYForkH(printPos.x,printPos.z).y+.018
+    printQ.setFromEuler(new T.Euler(0,(side?.08:-.08)+Math.sin(age*.4)*.035,0,'YXZ'))
+    printS.set((1-age*.065)*.86*walk,(1-age*.065)*.54*walk,1)
+    printM.compose(printPos,printQ,printS);mesh.setMatrixAt(i,printM)
+   }
+   mesh.instanceMatrix.needsUpdate=true
+  })
+  printMat.opacity=.16*walk
+ }
+
+ // Warm pools make each lamp feel like a real source reflecting on the blue snow.
+ const lampPools=yLampDefs.map(([x,z])=>{
+  const p=new T.Mesh(new T.PlaneGeometry(1.35,1.35).rotateX(-PI/2),new T.MeshBasicMaterial({map:glowTex,color:'#ffca76',transparent:true,opacity:.0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
+  p.position.set(x,sampleYForkH(x,z).y+.012,z);p.scale.set(1.0,1.16,1);p.userData.noAO=true;yforkGroup.add(p);return p
+ })
 
  for(const [x,z,rot,sc] of yLampDefs){
   const lm=makeStreetLamp(glowTex,1.68,false)
@@ -341,7 +388,7 @@ export function createOutdoorActs(kit,glowTex){
 
  // 3 calm drifting warm golden sky lanterns tucked cleanly to LEFT & RIGHT sides (rich warm amber NormalBlending!)
  const lanternTex=makeSkyLanternTex()
- const skyLanterns=[[-2.9,3.8,-18,.74,0],[3.0,4.8,-20,.66,2.1],[-2.2,5.6,-22,.56,4.2]].map(([x,y,z,sc,ph])=>{
+ const skyLanterns=[[-2.45,3.35,-12.8,.58,0],[2.40,4.05,-14.5,.52,2.1],[-1.75,4.95,-16.2,.44,4.2]].map(([x,y,z,sc,ph])=>{
   const sp=new T.Sprite(new T.SpriteMaterial({map:lanternTex,transparent:true,opacity:0,depthWrite:false,toneMapped:false}))
   sp.position.set(x,y,z);sp.scale.set(sc,sc*1.25,1);sp.visible=false;scene.add(sp)
   return {sp,x,y,z,ph}
@@ -406,10 +453,12 @@ export function createOutdoorActs(kit,glowTex){
   yTimeUni.value=t
   const forkReveal=ss(t,101.8,105.0)*(1-ss(t,117.8,119.15))
   forkTrails.forEach(({halo,core})=>{
-   halo.material.opacity=.055+.16*forkReveal
-   core.material.opacity=.18+.34*forkReveal
+  halo.material.opacity=.10+.22*forkReveal
+  core.material.opacity=.24+.44*forkReveal
   })
-  footprints.material.opacity=.08+.28*forkReveal
+  footprints.material.opacity=.10+.34*forkReveal
+  lampPools.forEach((p,i)=>{p.material.opacity=(.055+.055*Math.sin(t*1.7+i*.8))*(.35+.65*forkReveal)})
+  updateMovingPrints(t)
 
   // Floating golden sky lanterns (Y-Fork 100..119.7 s AND Grand Finale 139.5..159.5 s)
   const lantOp=Math.max(ss(t,100.5,103.0)*(1-ss(t,119.1,119.9)),ss(t,139.9,141.7))

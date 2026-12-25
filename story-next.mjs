@@ -564,7 +564,7 @@ const POP=40.55
 const poppers=[],cabins=[],streamers=[]
 let anhTail=null,stringGroup=null,villageGroup=null,pineLights=null,bokehTex=null,stage2Done=false
 let breathSprites=[],emMouth=null,hugHearts=[]
-let audio=null,animeLook=null,interact=null,cafe=null,outdoorActs=null
+let audio=null,animeLook=null,interact=null,cafe=null,outdoorActs=null,bodySnow=null
 let confettiMesh=null,confettiSpark=null,fwPoints=null,fwLines=null,fwFlashes=[],fwSkyGlow=null
 let warmPool=null,gloveRim=null,cafeWarmLight=null,cafeBounceLight=null
 let confettiSeeds=[],fwSpecs=[]
@@ -679,9 +679,57 @@ function attachPopper(id,actor,grip,idx,props){
  poppers[idx]=[p,find(p,'Burst_'+id)]
 }
 
+// Lightweight snow accumulation that follows the live skeleton. These are
+// flattened low-poly powder caps rather than a second skinned mesh, so they
+// stay cheap on mobile while still catching the winter light on hair, hats,
+// shoulders, sleeves and mittens.
+function createSnowBodyAccents(kit){
+ const scene=kit.scene
+ const accents=[]
+ const add=(actor,pos,scale,rot=[0,0,0],strength=1,front=false)=>{
+  const parent=actor?.root
+  if(!parent)return
+  const mat=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false,depthTest:!front,toneMapped:false})
+  const mesh=new T.Mesh(new T.IcosahedronGeometry(1,1),mat)
+  mesh.position.set(...pos);mesh.scale.set(...scale);mesh.rotation.set(...rot)
+  mesh.renderOrder=20;mesh.frustumCulled=false;parent.add(mesh)
+  accents.push({mesh,mat,strength,phase:accents.length*.83})
+ }
+ const actors=[kit.girl,kit.boy]
+ for(const actor of actors){
+  // Three broken powder clumps on the crown read as accumulation instead of
+  // one artificial horizontal stripe across the face.
+  add(actor,[-.12,1.405,.15],[.024,.010,.020],[0,.12,-.08],.92,true)
+  add(actor,[.00,1.425,.15],[.030,.012,.022],[0,0,0],1.00,true)
+  add(actor,[.12,1.405,.15],[.023,.010,.019],[0,-.18,.06],.84,true)
+  // Small deposits on the shoulder line and sleeve tops.
+  add(actor,[-.23,.985,.30],[.018,.009,.015],[0,.05,-.08],.66,true)
+  add(actor,[.23,.985,.30],[.018,.009,.015],[0,-.05,.08],.66,true)
+  add(actor,[-.43,.86,.22],[.014,.008,.012],[0,.1,-.12],.52,true)
+  add(actor,[.43,.86,.22],[.014,.008,.012],[0,-.1,.12],.52,true)
+ }
+ const update=(tb)=>{
+  const ski=1-ss(tb,28.0,34.2)
+  const fork=ss(tb,96.4,99.0)*(1-ss(tb,117.0,119.6))
+  const mountain=ss(tb,119.8,123.0)*(1-ss(tb,137.0,139.6))
+  const finale=ss(tb,139.3,142.2)
+  const settle=Math.max(.30,ski*.42+fork*.60+mountain*.52+finale*.34)
+  for(const a of accents){
+   const pulse=.90+.10*sin(tb*2.6+a.phase)
+   a.mat.opacity=Math.min(.38,settle*a.strength*pulse)
+  }
+ }
+ scene.userData.bodySnow=accents
+ return {accents,update}
+}
+
 export function initStage2(kit){
  if(stage2Done||!kit.boy)return Promise.resolve()
  stage2Done=true
+ // The boy GLB can finish loading after init() on a cold mobile load. Rebuild
+ // the tiny accent set once both skeletons exist so neither character misses it.
+ if(bodySnow){for(const a of bodySnow.accents||[])a.mesh.removeFromParent()}
+ bodySnow=createSnowBodyAccents(kit)
  anhTail=find(kit.boy.root,'Tail')
  attachPopper('R',kit.girl,'Grip_R',0,kit.props)
  attachPopper('L',kit.boy,'Grip_L',1,kit.props)
@@ -731,6 +779,7 @@ export function init(kit){
  animeLook=setupAnimeLook(kit,kit.physics?.uniforms)
  kit.updateAnimeLook=(tb,opts)=>animeLook?.update(tb,opts)
  kit.updateFoley=data=>audio?.updateFoley?.(data)
+ bodySnow=createSnowBodyAccents(kit)
 
  // 1. Party poppers mounted to outer fists (Em's Popper_R in Stage 1 if props loaded; Anh's Popper_L in initStage2)
  attachPopper('R',girl,'Grip_R',0,props)
@@ -972,6 +1021,9 @@ export function look(t,set){
  set.night=ss(tb,34.0,35.5)
  set.aurora=ss(tb,98.0,102.0)*(1-ss(tb,119.5,120.3))*1.0+ss(tb,119.9,121.9)*.45
  set.hideCenterTrees=(tb>=48.0&&tb<59.6)||(tb>=96.8&&tb<139.3)
+ // The Y-fork gets its own sparse moving footprints. Remove the ground shader's
+ // repeating procedural shoe pattern here so the foreground reads as soft snow.
+ if(tb>=96.8&&tb<139.3)set.feet=0
 
  const hideBough=ss(tb,34.0,34.75)
  const showFinale=ss(tb,139.9,141.3)
@@ -1043,6 +1095,9 @@ export function frame(t,kit){
   if(gloveRim)gloveRim.intensity=0
   cafe?.update(tb)
   outdoorActs?.update(tb)
+  // Keep the snow sitting on the active Stage 1 characters even while the
+  // continuation's heavier animation branch is intentionally reset.
+  bodySnow?.update(tb)
   interact?.update(tb)
   return
  }
@@ -1259,6 +1314,7 @@ export function frame(t,kit){
  // 7. Update Cozy Cocoa Stall (Scenes 9–13) & Outdoor Act Sets (Scenes 7–8, 13–18) on exact synced base clock tb!
  cafe?.update(tb)
  outdoorActs?.update(tb)
+ bodySnow?.update(tb)
 
  // 8. Grand Pure-time 3D Sky Fireworks (active during Scenes 6, 7–8, and 18 — real-time wall-clock physics!)
  const fwOn=(tb>40.05&&tb<60.0)||(tb>140.1)
