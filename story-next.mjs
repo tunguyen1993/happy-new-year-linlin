@@ -393,7 +393,7 @@ export const cam=(last,shot)=>mapKeys([
 // ---- Tu's exact heartfelt Vietnamese captions (unhurried 7–13 chars/sec across Scenes 5–18 with generous emotional breathing room!)
 export const lines=[
  [34.5,38.5,'Thôi, mình làm hòa nhé.<br>Cho anh nắm tay em đón giao thừa.'],
- [39.8,46.2,'<strong>Chúc mừng năm mới, em!</strong><span class="sub">Happy New Year 2027</span>'],
+ [39.8,46.2,'<strong>Chúc Mừng Năm Mới, Linh Linh!</strong><span class="sub">Happy New Year 2027</span>'],
  [48.0,52.3,'Em cứ ngắm pháo hoa đi…'],
  [53.4,58.2,'<em>Anh ngắm em.</em>'],
  [60.4,65.4,'Trời lạnh quá…<br>mình đi uống cacao nóng đi!'],
