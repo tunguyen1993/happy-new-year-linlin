@@ -116,7 +116,35 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .envelope .env-seal::after{content:'✦';position:absolute;bottom:4px;font-family:Georgia,serif;font-size:clamp(6px,1.8cqw,8px);color:#f8d995aa}
 .envelope .env-seal span{transform:translateY(-2px)}
 .envelope .env-bot{z-index:4;bottom:8.2%;text-shadow:0 1px 0 #fff8e766}
+
+/* Embossed burgundy wax seal */
+.envelope .env-seal{overflow:visible;background:radial-gradient(circle at 16% 46%,#c9323c 0 5%,transparent 6%),radial-gradient(circle at 84% 47%,#8d151f 0 5%,transparent 6%),radial-gradient(circle at 48% 13%,#c9323c 0 5%,transparent 6%),radial-gradient(circle at 50% 88%,#70101a 0 5%,transparent 6%),radial-gradient(circle at 34% 25%,#e35a5f 0%,#c62a35 31%,#9a1823 61%,#5f0b14 100%);border:1px solid #f2a49b66;box-shadow:0 8px 16px #26050a99,0 2px 2px #ffb7af88 inset,0 -4px 7px #3b060aaa inset,0 0 0 2px #72131b88,0 0 0 4px #b22a3480}
+.envelope .env-seal::before{inset:6px;border:1px solid #ffd6ae78;box-shadow:0 1px 2px #3b060966 inset,0 0 0 2px #560b1266}
+.envelope .env-seal::after{content:'✦';top:4px;bottom:auto;font-size:clamp(6px,1.8cqw,8px);color:#ffe5b0c9;text-shadow:0 1px 2px #55070b}
+.envelope .env-seal .seal-face{position:absolute;inset:11px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:radial-gradient(circle at 34% 26%,#df4b52,#a91c28 70%,#74111a);border:1px solid #ffd6a36b;box-shadow:0 1px 2px #ffb2a866 inset,0 -2px 4px #4b080eaa inset;transform:translateZ(5px)}
+.envelope .env-seal .seal-face b{font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;font-size:clamp(8px,2.5cqw,11px);font-weight:600;letter-spacing:.09em;color:#ffe7b8;text-shadow:0 1px 2px #53070b}
+.envelope .env-seal .seal-face span{font-family:Georgia,serif;font-size:clamp(5px,1.45cqw,6.5px);font-weight:600;letter-spacing:.18em;color:#f6c987;line-height:1;text-shadow:0 1px 1px #53070b}
+
 .envelope .env-bot::before{content:'✧  31 · 12 · 2026  ✧';display:block;margin-bottom:3px;font-family:Georgia,serif;font-style:normal;font-size:clamp(5.8px,1.7cqw,7.5px);letter-spacing:.19em;color:#a37c4d;opacity:.75}
+
+
+/* Three-dimensional paper object */
+.envelope-stage{position:relative;width:min(304px,88cqw,calc(33cqh * 1.54));aspect-ratio:1.54/1;flex-shrink:0;perspective:950px;transform-style:preserve-3d;isolation:isolate}
+.envelope-stage::after{content:'';position:absolute;z-index:0;left:7%;right:7%;bottom:-12%;height:25%;border-radius:50%;background:radial-gradient(ellipse,#0307149c 0%,#03071444 46%,transparent 74%);filter:blur(8px);transform:rotateX(68deg) translateZ(-25px);pointer-events:none}
+.envelope-stage .envelope{position:absolute;z-index:3;inset:0;width:100%;height:100%;aspect-ratio:auto;transform:translateZ(14px) rotateX(8deg) rotateY(-5deg) rotateZ(-.45deg);transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1),filter .8s ease}
+.envelope-stage:hover .envelope{transform:translateZ(20px) rotateX(5deg) rotateY(-7deg) rotateZ(-.7deg);filter:drop-shadow(0 9px 7px #050b19cc)}
+.envelope-depth{position:absolute;z-index:1;inset:0;border:1px solid #9d774a66;border-radius:11px;background:linear-gradient(180deg,#e0be88,#bc8d52);transform-style:preserve-3d;pointer-events:none}
+.envelope-depth.depth-back{transform:translate3d(8px,10px,-20px) rotateX(8deg) rotateY(-5deg) rotateZ(-.45deg);box-shadow:0 15px 20px #02071566}
+.envelope-depth.depth-front{z-index:2;transform:translate3d(4px,5px,-8px) rotateX(8deg) rotateY(-5deg) rotateZ(-.45deg);background:linear-gradient(180deg,#efd6a5,#d4aa6d);border-color:#c2955c88}
+
+.envelope-stage::before{content:'✦  2027';position:absolute;z-index:0;inset:8px 11px 3px;border:1px solid #f4d39852;border-radius:14px;background:linear-gradient(135deg,#1c3568,#0b1733 74%);box-shadow:0 18px 30px #02071566;color:#f4d398aa;font-family:Georgia,serif;font-size:9px;letter-spacing:.2em;text-align:right;padding:12px;transform:translate3d(-12px,6px,-34px) rotateZ(-5deg);transform-origin:center;pointer-events:none}
+.envelope-stage .envelope{transform:translateZ(20px) rotateX(11deg) rotateY(-8deg) rotateZ(-.8deg);box-shadow:0 20px 42px #030714c8,2px 2px 0 #e6c18a,4px 4px 0 #ca9c5f,7px 7px 0 #9d6b3e,0 2px 0 #ffffffaa inset,0 -2px 6px #c8aa7944 inset}
+.envelope-stage:hover .envelope{transform:translateZ(26px) rotateX(7deg) rotateY(-10deg) rotateZ(-1.1deg);filter:drop-shadow(0 10px 8px #050b19d0)}
+.envelope-depth.depth-back{transform:translate3d(12px,14px,-24px) rotateX(11deg) rotateY(-8deg) rotateZ(-.8deg);box-shadow:0 18px 24px #02071566}
+.envelope-depth.depth-front{transform:translate3d(6px,8px,-10px) rotateX(11deg) rotateY(-8deg) rotateZ(-.8deg)}
+
+@media (max-height:760px) and (min-height:681px){.envelope-stage{width:min(246px,76cqw,calc(27cqh * 1.54))}}
+@media (max-height:680px){.envelope-stage{width:min(220px,74cqw,calc(27cqh * 1.54))}}
 
 #gate .gdiv{display:flex;align-items:center;justify-content:center;gap:10px;width:min(148px,46%);margin:1px 0;color:#d6b779;font-size:10px;opacity:.85}
 #gate .gdiv::before,#gate .gdiv::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#e3c47f66)}
@@ -254,7 +282,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   <div class="ghead">THIỆP MÙA ĐÔNG · 2027</div>
 
-  <div class="envelope" aria-hidden="true">
+  <div class="envelope-stage" aria-hidden="true">
+   <div class="envelope-depth depth-back"></div>
+   <div class="envelope-depth depth-front"></div>
+   <div class="envelope">
    <div class="env-gloss"></div>
    <svg class="env-svg" viewBox="0 0 320 208" preserveAspectRatio="none">
     <defs>
@@ -289,8 +320,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
      <span>2027</span>
     </div>
    </div>
-   <div class="env-seal"><span>2027</span></div>
+   <div class="env-seal"><div class="seal-face"><b>T ✦ L</b><span>2027</span></div></div>
    <div class="env-bot"><b>✦</b>Tặng Linh Một Trời Pháo Hoa<b>✦</b></div>
+   </div>
   </div>
 
   <div class="gdiv" aria-hidden="true">✦</div>
