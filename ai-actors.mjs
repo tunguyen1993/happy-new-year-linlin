@@ -267,7 +267,14 @@ export function createAiActors(scene,{autoLoad=false}={}){
   const pnorm=V(...hSpec.pnorm).normalize()
   const y=fdir.clone().negate()
   const x=pnorm.clone().multiplyScalar(-s)
-  x.addScaledVector(y,-x.dot(y)).normalize()
+  x.addScaledVector(y,-x.dot(y))
+  // Palm and finger axes can briefly become parallel during a hand-off. A
+  // stable fallback keeps the wrist basis finite and prevents a 180° roll.
+  if(x.lengthSq()<1e-6){
+   x.set(1,0,0).addScaledVector(y,-y.x)
+   if(x.lengthSq()<1e-6)x.set(0,1,0).addScaledVector(y,-y.y)
+  }
+  x.normalize()
   const z=V().crossVectors(x,y).normalize()
   return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
  }
@@ -814,6 +821,7 @@ export function createAiActors(scene,{autoLoad=false}={}){
      const [,pCurl,pSpread]=p[id+'c']
      const isOpenWave=(pCurl<0.12&&pSpread>0.40&&!wMug&&!wFire&&!wFork&&!wFinC)
      const breath=0.025*Math.sin(t*2.1+(s>0?0:1.4))
+    const gripPulse=.018*Math.sin(t*1.7+(s>0?0:.9))*(.80*wFinC+.58*wFork+.42*wHug+.32*wMug+.22*wFire)
 
      FINGER_NAMES.forEach((fname,i)=>{
       for(const k of [1,2]){
@@ -846,6 +854,9 @@ export function createAiActors(scene,{autoLoad=false}={}){
          const curlBoost=Math.max(0,pCurl-0.25)*0.75
          ang=(k===1?(0.24+0.09*i+curlBoost):(0.30+0.11*i+curlBoost*1.1))+breath
         }
+       // A soft grip pulse travels from the proximal joint into the fingertip.
+       // It is small enough to preserve contact and removes the frozen rubber-glove look.
+       ang+=gripPulse*(k===1?.42:1)*(1+i*.08)
        }
        // Apply curl around finger's OWN anatomical hinge axis (Z) + subtle spread on MCP (k=1)
        const sp=(k===1&&i<4)?(i-1.5)*-(isOpenWave?0.10:0.025):0

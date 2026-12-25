@@ -402,6 +402,10 @@ if(!headless&&!stage2Ready){
 function draw(t,liveTime=null){
  t=Math.max(0,Math.min(LENGTH,t))
  const clockTime=liveTime??t
+ // Shared clock for the deterministic facial and finger micro-layer in Actor.
+ // It follows the scrubbed story time so replay, capture and live playback agree.
+ girl.motionTime=t
+ if(boy)boy.motionTime=t
  const rest=ahead(t),P=director.applyToPose('em',emAt(t)),B=boy?director.applyToPose('anh',boyAt(t)):null
  if(B)B.at=[B.at[0]+rest.x,B.at[1],B.at[2]+rest.z]
  const tb=next.toBaseT(t),hands={girl:{},boy:{}}
