@@ -255,6 +255,44 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #veil{position:absolute;inset:0;z-index:3;background:#0b142b;pointer-events:none}
 #bar{position:absolute;z-index:2;left:0;bottom:0;height:3px;width:100%;background:#f4d398;transform-origin:left;transform:scaleX(0)}
 .paused #bar{opacity:.45}
+
+/* Craft stationery palette and type system */
+html,body{background:#0d1715}
+#frame{background:#0d1715}
+#gate{font-family:'Avenir Next','Helvetica Neue',Arial,sans-serif;background:radial-gradient(ellipse at 50% 22%,#2b3b32 0%,#1a2923 48%,#0c1514 100%);color:#f7ead2}
+#gate .gframe{border-color:#d5b47755}
+#gate .gframe::before{border-color:#d5b47722}
+#gate .gstars i{background:#f1d9a7}
+#gate .gstars i:nth-child(2n){background:#b5c6a7}
+#gate .ghead{font-family:'Baskerville','Iowan Old Style','Palatino Linotype',Georgia,serif;color:#e9c98d;letter-spacing:.17em}
+#gate .ghead::before,#gate .ghead::after{background:linear-gradient(90deg,transparent,#d7b577aa)}
+#gate .ghead::after{background:linear-gradient(90deg,#d7b577aa,transparent)}
+#gate h1{font-family:'Baskerville','Iowan Old Style','Palatino Linotype',Georgia,serif;font-weight:600;letter-spacing:-.018em;color:#fff1d7;text-shadow:0 2px 18px #06100caa}
+#gate .gsub{font-family:'Baskerville','Iowan Old Style','Palatino Linotype',Georgia,serif;color:#e6c6a1}
+#gate .gdiv{color:#d6ad6e}
+#gate .gdiv::before,#gate .gdiv::after{background:linear-gradient(90deg,transparent,#c69c5f88)}
+#gate .gdiv::after{background:linear-gradient(90deg,#c69c5f88,transparent)}
+#gate .memory-kicker{color:#dcb574}
+#gate .memory-kicker::before,#gate .memory-kicker::after{background:linear-gradient(90deg,transparent,#c69c5fba)}
+#gate .memory-kicker::after{background:linear-gradient(90deg,#c69c5fba,transparent)}
+#gate .memory-copy{color:#e5c7a7}
+#gate .memory-footer{color:#bdcbb5}
+#gate .memory-footer i{background:#c69c5f88}
+#gate .cdlbl{color:#e3bd7c}
+#gate .cdbox{background:#101d19c9;border-color:#d1aa6b66;box-shadow:0 4px 12px #06100c88,inset 0 1px 0 #ffffff16}
+#gate .cdbox b{color:#fff0d1}
+#gate .cdbox span{color:#d7bd8c}
+#gate .cdgrid i{color:#c69c5f}
+#gate button#gbtn{background:linear-gradient(180deg,#f3dfb8 0%,#d5a866 100%);border-color:#fff0c7;color:#302116;box-shadow:0 10px 28px #06100caa,0 0 28px #d9ae6848}
+#gate.ready button#gbtn{box-shadow:0 10px 28px #06100caa,0 0 32px #d9ae6860}
+#gate.locked button#gbtn{background:linear-gradient(180deg,#2d4338e8,#17251fe8);border-color:#d8b57470;color:#f0d8a5;box-shadow:0 8px 22px #06100caa}
+#gate .gnote{color:#c3d1c1}
+#gate .gnote.whisper{color:#f2d19a}
+#gate .gbar{background:#ffffff22}
+#gate .gbar i{background:linear-gradient(90deg,#91c3a0,#d8ad68)}
+#gate .gstat{color:#aebfac}
+#gate .gtip{color:#9aafa0}
+
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 <div id="frame">
