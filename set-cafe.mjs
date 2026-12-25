@@ -252,36 +252,40 @@ export function createCafe(kit,glowTex){
   const afterSip=ss(t,71.8,72.4)*(1-ss(t,77.6,78.2))
   const setDown=ss(t,78.2,79.4),rest=.744+.022*sin(PI*setDown) // never through the board while being put down
 
-  const showEmCup=t>=61.82&&t<88.8
+  // Both mugs wait on the counter and are picked up from there.
+  const waiting=1-ss(t,61.7,62.35)
+  const showEmCup=t>=60&&t<88.8
   cupEm.visible=showEmCup
   if(showEmCup){
-   const sc=ss(t,61.82,62.18)*(1-ss(t,88.2,88.8))
+   const sc=1-ss(t,88.2,88.8)
    gripEm.getWorldPosition(pEm)
    pEm.add(V(.075,.01,.04))
    const clinkP=V(CAFE_X-.078,.84,CAFE_Z+.26)
    const sipP=V(CAFE_X-.26,.855,CAFE_Z+.33)
-   pEm.lerp(clinkP,clinkW).lerp(sipP,sipW).lerp(counterEm,setDown)
+   pEm.lerp(clinkP,clinkW).lerp(sipP,sipW).lerp(counterEm,Math.max(waiting,setDown))
    pEm.y-=.025*afterSip;if(setDown>0)pEm.y=Math.max(pEm.y,rest)
    cupEm.position.copy(pEm)
    cupEm.quaternion.copy(E(0,.25,-.16*clinkW-.14*sipW).slerp(E(0,.35,0),setDown))
    cupEm.scale.setScalar(Math.max(.001,sc*1.04))
   }
 
-  const showAnhCup=t>=61.82&&t<95.8
+  const showAnhCup=t>=60&&t<95.8
   cupAnh.visible=showAnhCup
   if(showAnhCup){
-   const sc=ss(t,61.82,62.18)*(1-ss(t,95.0,95.8))
+   const sc=1-ss(t,95.0,95.8)
    gripAnh.getWorldPosition(pAnh)
    pAnh.add(V(-.075,.01,.04))
    const clinkP=V(CAFE_X+.078,.84,CAFE_Z+.26)
    const sipP=V(CAFE_X+.26,.895,CAFE_Z+.35)
    if(t<87.6){
-    pAnh.lerp(clinkP,clinkW).lerp(sipP,sipW).lerp(counterAnh,setDown)
+    pAnh.lerp(clinkP,clinkW).lerp(sipP,sipW).lerp(counterAnh,Math.max(waiting,setDown))
     pAnh.y-=.025*afterSip;if(setDown>0)pAnh.y=Math.max(pAnh.y,rest)
     cupAnh.quaternion.copy(E(0,-.25,.16*clinkW+.14*sipW).slerp(E(0,-.35,0),setDown))
    }else{
     const heldOut=boy.bones.Chest.localToWorld(V(0,.02,.28))
-    pAnh.copy(counterAnh).lerp(heldOut,ss(t,87.6,88.8))
+    // He takes it with his right hand, then carries it in both.
+    gripAnh.getWorldPosition(pAnh).add(V(.05,.02,.07).applyAxisAngle(V(0,1,0),boy.root.rotation.y))
+    pAnh.lerp(heldOut,ss(t,88.4,88.9)).lerp(counterAnh,1-ss(t,87.6,87.85))
     cupAnh.quaternion.copy(E(0,-.3,0))
    }
    cupAnh.position.copy(pAnh)

@@ -3,7 +3,7 @@
 // and Scene 18 (Grand Finale 2027 gifts + "YAY 2027!" sign). All pure functions of time t; hidden when t <= 34.
 import * as T from 'three'
 import {find} from './rig.mjs'
-import {PLATES_ON} from './scene-plates.mjs?v=2027v14'
+import {PLATES_ON} from './scene-plates.mjs?v=2027v15'
 import {createMountainAct,MAN_BASE} from './set-mountain.mjs?v=2027v11'
 import {createArtisanWoodSign} from './artisan-props.mjs'
 

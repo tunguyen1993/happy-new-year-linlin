@@ -323,7 +323,8 @@ export function setupAnimeLook(kit,physUniforms=null){
       float lidAO=mix(.84,1.04,smoothstep(.55,-.25,N.y));
       eyeCol=mix(eyeCol,mix(c*1.06,vec3(1.02),smoothstep(.82,.96,mn)*.68)*mix(1.,lidAO,1.-isAnime2D),isWhite);
       // True glossy Pixar resin cornea reflection (crisp wet specular highlight + delicate alpine sky Fresnel!)
-      float corneaSpec=pow(max(0.,dot(N,H)),88.)*.78*(1.-isWhite*.65)*(1.-isAnime2D);
+      // Kept faint: each eye is almost flat, so a strong highlight turns the whole pupil white at one angle. The glints are in the texture.
+      float corneaSpec=pow(max(0.,dot(N,H)),88.)*.06*(1.-isWhite*.65)*(1.-isAnime2D);
       float skyGlint=pow(1.-max(0.,dot(N,V)),3.2)*smoothstep(-.1,.6,N.y)*.16*(1.-isWhite*.5)*(1.-isAnime2D);
       eyeCol+=vec3(1.,.99,.97)*corneaSpec+vec3(.76,.88,1.)*skyGlint;
       outgoingLight=eyeCol*mix(vec3(1.),uMood,.34);
