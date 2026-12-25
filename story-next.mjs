@@ -3,11 +3,13 @@
 import * as T from 'three'
 import {find,hold} from './rig.mjs'
 import {pose} from './story-actor.mjs'
-import {setupAnimeLook} from './anime-look.mjs'
+import {setupAnimeLook} from './anime-look.mjs?v=8'
 import {setupInteract} from './interact.mjs'
-import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs'
-import {createOutdoorActs} from './set-acts.mjs'
+import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=6'
+import {createOutdoorActs} from './set-acts.mjs?v=6'
 import {getMountainSteps,STEP_T0,STEP_DT} from './set-mountain.mjs'
+import {createWorldFoley} from './world-audio.mjs'
+import {createAlpineChalet} from './artisan-props.mjs'
 
 export const EXTRA=169.5 // 34 s -> 203.5 s (unhurried pacing + interactive Cocoa walk & 2026 journey transition!)
 
@@ -136,9 +138,9 @@ export const em=last=>mapKeys([
  [77.60,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.22],spine:[-.02,.08,0],head:[-.06,.32,-.05],...MUG_L,Lh:[.20,.78,.24],...RELAX_R,Rh:[-.14,.74,.20],face:[1,0,0,0,0,.5,.1,.45,0]})],
  [78.90,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.14],spine:[.04,0,0],head:[.10,.14,-.02],...RELAX_L,Lh:[.10,.67,.24],...RELAX_R,Rh:[-.22,.63,.14],face:[.2,.8,0,0,0,.25,-.3,.15,0]})],
 
- // === Scene 12: ReadNote "2026 -> 2027" (79.6–87.8 s — mittens rest cleanly behind/beside note, ZERO card clipping!) ===
- [80.20,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.14],spine:[.08,0,0],head:[.20,.14,-.03],...RELAX_L,Lh:[.09,.67,.25],...RELAX_R,Rh:[-.22,.62,.14],face:NOTE_EM})],
- [83.60,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.14],spine:[.07,0,0],head:[.18,.14,-.03],...RELAX_L,Lh:[.09,.67,.25],...RELAX_R,Rh:[-.22,.62,.14],face:NOTE_EM})],
+ // === Scene 12: ReadNote "2026 -> 2027" (79.6–87.8 s — gentle gaze down so cute eyes remain clearly visible above note!) ===
+ [80.20,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.14],spine:[.05,0,0],head:[.11,.14,-.02],...RELAX_L,Lh:[.09,.67,.25],...RELAX_R,Rh:[-.22,.62,.14],face:NOTE_EM})],
+ [83.60,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.14],spine:[.05,0,0],head:[.10,.14,-.02],...RELAX_L,Lh:[.09,.67,.25],...RELAX_R,Rh:[-.22,.62,.14],face:NOTE_EM})],
  [84.90,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.24],spine:[.02,.05,0],head:[-.02,.28,-.04],...RELAX_L,Lh:[.10,.66,.22],...RELAX_R,Rh:[-.24,.60,.12],face:[0,1,0,0,0,.45,.08,.18,0]})],
  [87.40,pose(last,{at:[CAFE_X-.39,0,CAFE_Z-.02],yaw:[.24],spine:[.02,.05,0],head:[-.02,.26,-.04],...RELAX_L,Lh:[.10,.66,.22],...RELAX_R,Rh:[-.24,.60,.12],face:[0,1,0,0,0,.45,.08,.18,0]})],
 
@@ -180,11 +182,13 @@ export const em=last=>mapKeys([
    const armUp=i>=8?.18*(i-7)/3:0
    ks.push([st.t,pose(last,{
     at:st.at,yaw:[st.yaw],
-    hips:[0,-.016,0],
-    spine:[hard?.11:.06,st.yaw*.15,alt*.03],
+    hips:[alt*.012,-.022,0],
+    spine:[hard?.12:.07,st.yaw*.15-alt*.06,alt*.035],
     head:[hard?-.04:-.10,st.yaw*.22,-alt*.03],
-    ...RELAX_L,Lh:[.28,.56+armUp+alt*.06,.12-alt*.07],
-    ...RELAX_R,Rh:[-.28,.56+armUp-alt*.06,.12+alt*.07],
+    ...RELAX_L,Lh:[.24,.59+armUp+alt*.065,.18-alt*.08],Le:[.42,-.28,-1],Lc:[0,.42,0],
+    ...RELAX_R,Rh:[-.24,.59+armUp-alt*.065,.18+alt*.08],Re:[-.42,-.28,-1],Rc:[0,.42,0],
+    Lk:[.11,.066+(alt>0?.068:0),alt>0?.055:-.035],
+    Rk:[-.11,.066+(alt<0?.068:0),alt<0?.055:-.035],
     face:hard?[0,1,0,0,0,st.yaw*.25,.28,.26,0]:[.75,.25,0,0,0,st.yaw*.22,.32,.40,0]
    })])
   })
@@ -210,9 +214,9 @@ export const em=last=>mapKeys([
  // Lower outer waving hand smoothly (Rc[0]=0 avoids wrist flip!) & turn warmly toward Anh holding hands
  [147.80,pose(last,{at:[-.36,0,.31],yaw:[.26],spine:[0,.04,0],head:[-.03,.12,-.06],...RELAX_L,Le:[.35,-.35,-.85],Lc:[0,.56,0],...WAVE_R,Rc:[0,.28,.12],Rh:[-.30,.64,.14],face:JOY_EM})],
  [149.80,pose(last,{at:[-.33,0,.32],yaw:[.44],spine:[.02,.08,-.02],head:[0,.20,-.08],...RELAX_L,Le:[.45,-.30,-.80],Lc:[0,.56,0],...RELAX_R,Rh:[-.20,.61,.20],Re:[-.65,-.45,-.45],face:[.88,.12,0,0,0,.36,.04,.38,0]})],
- // Warm cheek-to-cheek hug! Em's left arm wraps snugly across Anh's chest while right arm hugs warmly forward, clean cheek/glasses clearance!
- [152.20,pose(last,{at:[-.325,0,.34],yaw:[.66],hips:[0,-.012,0],spine:[.03,.10,-.03],head:[.02,.14,-.08],...RELAX_L,Le:[.65,-.30,-.65],Lc:[0,.32,.10],...RELAX_R,Rh:[-.05,.66,.27],Re:[-.75,-.40,-.45],Rc:[0,.35,0],face:BLISS_JOY})],
- [159.50,pose(last,{at:[-.325,0,.34],yaw:[.66],hips:[0,-.012,0],spine:[.03,.10,-.03],head:[.02,.14,-.08],...RELAX_L,Le:[.65,-.30,-.65],Lc:[0,.32,.10],...RELAX_R,Rh:[-.05,.66,.27],Re:[-.75,-.40,-.45],Rc:[0,.35,0],face:BLISS_JOY})]
+ // Warm cheek-to-cheek hug! +2 cm clean clearance so Em's cheek rests warmly beside Anh with ZERO glasses clipping!
+ [152.20,pose(last,{at:[-.342,0,.345],yaw:[.62],hips:[0,-.012,0],spine:[.03,.10,-.03],head:[.01,.18,-.06],...RELAX_L,Le:[.65,-.30,-.65],Lc:[0,.32,.10],...RELAX_R,Rh:[-.05,.66,.27],Re:[-.75,-.40,-.45],Rc:[0,.35,0],face:BLISS_JOY})],
+ [159.50,pose(last,{at:[-.342,0,.345],yaw:[.62],hips:[0,-.012,0],spine:[.03,.10,-.03],head:[.01,.18,-.06],...RELAX_L,Le:[.65,-.30,-.65],Lc:[0,.32,.10],...RELAX_R,Rh:[-.05,.66,.27],Re:[-.75,-.40,-.45],Rc:[0,.35,0],face:BLISS_JOY})]
 ])
 
 // ---- Anh poses (34 s -> 191.5 s, seamlessly retimed via mapKeys!)
@@ -318,28 +322,28 @@ export const boy=last=>mapKeys([
  // Lower outer waving hand smoothly (Lc[0]=0 avoids wrist flip!) & step gently closer holding Em's hand
  [147.80,pose(last,{at:[.37,0,.29],yaw:[-.26],spine:[0,-.04,0],head:[-.02,-.12,.06],...RELAX_R,Re:[-.35,-.35,-.85],Rc:[0,.58,0],...WAVE_L,Lc:[0,.28,.12],Lh:[.30,.64,.14],face:JOY_ANH})],
  [149.80,pose(last,{at:[.34,0,.27],yaw:[-.44],spine:[.02,-.08,.02],head:[.01,-.20,.08],...RELAX_R,Re:[-.45,-.30,-.80],Rc:[0,.56,0],...RELAX_L,Lh:[.22,.63,.22],Le:[.65,-.40,-.45],face:[.88,.12,0,0,0,-.36,-.04,.38,0]})],
- // Warm protective hug! Anh's right arm wraps warmly behind Em's back while left hand holds Em's hand over his heart, zero glasses/hair clip!
- [152.20,pose(last,{at:[.325,0,.25],yaw:[-.66],hips:[0,-.012,0],spine:[.03,-.10,.03],head:[.02,-.14,.07],...RELAX_R,Re:[-.65,-.25,-.75],Rc:[0,.35,.08],...RELAX_L,Lh:[.04,.66,.26],Le:[.75,-.35,-.45],Lc:[0,.42,0],face:BLISS_JOY})],
- [159.50,pose(last,{at:[.325,0,.25],yaw:[-.66],hips:[0,-.012,0],spine:[.03,-.10,.03],head:[.02,-.14,.07],...RELAX_R,Re:[-.65,-.25,-.75],Rc:[0,.35,.08],...RELAX_L,Lh:[.04,.66,.26],Le:[.75,-.35,-.45],Lc:[0,.42,0],face:BLISS_JOY})]
+ // Warm protective hug! Anh's right arm wraps warmly behind Em's back, clean cheek/glasses clearance!
+ [152.20,pose(last,{at:[.342,0,.245],yaw:[-.62],hips:[0,-.012,0],spine:[.03,-.10,.03],head:[.01,-.16,.06],...RELAX_R,Re:[-.65,-.25,-.75],Rc:[0,.35,.08],...RELAX_L,Lh:[.04,.66,.26],Le:[.75,-.35,-.45],Lc:[0,.42,0],face:BLISS_JOY})],
+ [159.50,pose(last,{at:[.342,0,.245],yaw:[-.62],hips:[0,-.012,0],spine:[.03,-.10,.03],head:[.01,-.16,.06],...RELAX_R,Re:[-.65,-.25,-.75],Rc:[0,.35,.08],...RELAX_L,Lh:[.04,.66,.26],Le:[.75,-.35,-.45],Lc:[0,.42,0],face:BLISS_JOY})]
 ])
 
 // ---- Camera choreography (Scenes 5 through 18, 34 -> 191.5 s)
 export const cam=(last,shot)=>mapKeys([
  // Scene 5: intimate sleeve-and-glove closeup (~14° angled & pulled ~12% back so both green/blue cuffs & overhand clasp breathe symmetrically!)
- [35.35,shot([.34,.64,1.84],[.025,.59,.39],24,0)],
- [36.60,shot([.30,.62,1.78],[.025,.59,.39],24,0)],
- [37.90,shot([.32,.63,1.82],[.025,.59,.39],24,0)],
- // Scene 6: wide front shot + grand fireworks (~6% wider so both outer hands & gold poppers keep safe screen-edge margin!)
- [39.70,shot([0,1.46,9.95],[.01,1.38,.25],24,0)],
- [40.65,shot([0,1.48,9.90],[.01,1.42,.25],24,0)],
- [44.00,shot([0,1.48,9.80],[.01,1.42,.25],24,0)],
- [47.00,shot([0,1.44,9.25],[.01,1.40,.25],24,0)],
- // Scenes 7–8: smooth 180° orbit around forested left side (-X), then closer right-around push-in revealing Anh's warm smiling cheek, mouth & eyes!
+ [35.35,shot([.38,.64,2.16],[.03,.59,.39],24,0)],
+ [36.60,shot([.35,.62,2.12],[.03,.59,.39],24,0)],
+ [37.90,shot([.36,.63,2.14],[.03,.59,.39],24,0)],
+ // Scene 6: wide front shot + grand fireworks (clean breathing margin so neither popper clips left/right edge!)
+ [39.70,shot([0,1.46,10.35],[.01,1.38,.25],24,0)],
+ [40.65,shot([0,1.48,10.35],[.01,1.42,.25],24,0)],
+ [44.00,shot([0,1.48,10.20],[.01,1.42,.25],24,0)],
+ [47.00,shot([0,1.44,9.50],[.01,1.40,.25],24,0)],
+ // Scenes 7–8: smooth 180° orbit around forested left side (-X), balanced back-view framing so Anh's shoulder stays comfortably inside left margin!
  [48.35,shot([-7.6,1.48,.4],[.01,1.38,.30],24,0)],
  [49.70,shot([0,1.42,-8.45],[.01,1.38,.30],24,0)],
  [52.80,shot([-.05,1.40,-8.10],[.01,1.36,.30],24,0)],
- [55.20,shot([-1.72,1.24,-6.50],[-.06,1.18,.30],24,0)],
- [58.30,shot([-1.80,1.24,-6.38],[-.06,1.18,.30],24,0)],
+ [55.20,shot([-1.58,1.25,-6.95],[.05,1.18,.30],24,0)],
+ [58.30,shot([-1.64,1.25,-6.85],[.05,1.18,.30],24,0)],
  // Transition 8 -> 9: arc cleanly around +X to front for Em's cold-shiver prompt -> smoothly track their hand-in-hand walk straight to "Cocoa Ấm · 2027"!
  [58.85,shot([5.4,1.38,.35],[-.02,1.22,.30],24,0)],
  [59.30,shot([.04,1.29,8.10],[0,1.20,.30],24,0)],
@@ -353,9 +357,9 @@ export const cam=(last,shot)=>mapKeys([
  [69.90,shot([CAFE_X,1.32,6.88],[CAFE_X,1.43,CAFE_Z],24,0)],
  [73.20,shot([CAFE_X,1.36,7.00],[CAFE_X,1.47,CAFE_Z],24,0)],
  [78.80,shot([CAFE_X,1.36,7.02],[CAFE_X,1.47,CAFE_Z],24,0)],
- // Scene 12: gentle warm framing on "2026 → 2027" card (wood wall fills bottom edge 100% — zero snow sliver!)
- [80.80,shot([CAFE_X,1.39,6.92],[CAFE_X,1.43,CAFE_Z+.2],24,0)],
- [87.20,shot([CAFE_X,1.38,7.00],[CAFE_X,1.45,CAFE_Z+.1],24,0)],
+ // Scene 12: gentle warm framing on "2026 → 2027" card (balanced left/right margin for both Em & Anh!)
+ [80.80,shot([CAFE_X+.04,1.40,7.10],[CAFE_X+.04,1.43,CAFE_Z+.2],24,0)],
+ [87.20,shot([CAFE_X+.04,1.39,7.15],[CAFE_X+.04,1.45,CAFE_Z+.1],24,0)],
  // Scene 13: pan back to snowy wooden lantern lane & Snowman ("Nói thẳng nhé! ♥")
  [90.20,shot([0,1.38,7.90],[0,1.26,-1.20],24,0)],
  [95.80,shot([0,1.34,7.40],[0,1.22,-1.20],24,0)],
@@ -423,6 +427,7 @@ function createAudio(){
  if(q.has('sheet')||q.has('t'))return null
  let ctx=null,noiseBuf=null,sfxBus=null,bgmGain=null,bgmEl=null,bgmSrc=null
  let unlocked=false,muted=false,lastT=-1,pausedWas=false
+ const foley=createWorldFoley()
  const cues=[
   [8.25,'snowThud',1],[9.20,'sparkle',.9],[23.84,'snowballHit',1],
   [35.40,'sparkle',.85],[40.12,'fwLaunch',.9],[40.55,'popperPop',1],
@@ -456,6 +461,7 @@ function createAudio(){
    if(AC){
     ctx=new AC()
     sfxBus=ctx.createGain();sfxBus.gain.value=.85;sfxBus.connect(ctx.destination)
+    foley.init(ctx,sfxBus)
     bgmGain=ctx.createGain();bgmGain.gain.value=.55;bgmGain.connect(ctx.destination)
     try{bgmSrc=ctx.createMediaElementSource(bgmEl);bgmSrc.connect(bgmGain)}catch{}
     const len=Math.floor(ctx.sampleRate*.6);noiseBuf=ctx.createBuffer(1,len,ctx.sampleRate)
@@ -526,6 +532,10 @@ function createAudio(){
  return {
   play,
   seek,
+  updateFoley(data){
+   const paused=!!document.querySelector('#frame')?.classList.contains('paused')
+   foley.update({...data,paused,isMuted:muted||!unlocked})
+  },
   sync(t){
    const paused=document.querySelector('#frame')?.classList.contains('paused')
    if(unlocked&&!muted){
@@ -581,44 +591,7 @@ function makeSparkTex(){
 }
 
 function makeCabin(glowTex,seed){
- const g=new T.Group()
- const wood=new T.MeshStandardMaterial({color:'#6e4832',roughness:.88})
- const trim=new T.MeshStandardMaterial({color:'#42291c',roughness:.85})
- const snowRoof=new T.MeshStandardMaterial({color:'#dce7f5',roughness:.92})
- const winMat=new T.MeshStandardMaterial({color:'#fff0b5',emissive:'#ffb23e',emissiveIntensity:2.65,roughness:.2})
- const body=new T.Mesh(new T.BoxGeometry(1.18,.80,.92),wood);body.position.y=.40;g.add(body)
- const tri=new T.Shape();tri.moveTo(-.61,0);tri.lineTo(.61,0);tri.lineTo(0,.56);tri.closePath()
- const gable=new T.Mesh(new T.ExtrudeGeometry(tri,{depth:.92,bevelEnabled:false}),wood)
- gable.position.set(0,.79,-.46);g.add(gable)
- for(const s of [-1,1]){
-  const slope=new T.Mesh(new T.BoxGeometry(.86,.12,1.10),snowRoof)
-  slope.position.set(s*.33,1.06,0);slope.rotation.z=-s*.74;g.add(slope)
-  const under=new T.Mesh(new T.BoxGeometry(.84,.045,1.06),trim)
-  under.position.set(s*.32,1.00,0);under.rotation.z=-s*.74;g.add(under)
- }
- const ridge=new T.Mesh(new T.CylinderGeometry(.07,.07,1.10,8),snowRoof)
- ridge.rotation.x=PI/2;ridge.position.set(0,1.36,0);g.add(ridge)
- const chim=new T.Mesh(new T.BoxGeometry(.16,.38,.16),trim);chim.position.set(.28,1.20,-.15);g.add(chim)
- const chimSnow=new T.Mesh(new T.BoxGeometry(.19,.06,.19),snowRoof);chimSnow.position.set(.28,1.40,-.15);g.add(chimSnow)
- const addWin=(wx,wy,w,h)=>{
-  const pane=new T.Mesh(new T.PlaneGeometry(w,h),winMat);pane.position.set(wx,wy,.468);g.add(pane)
-  const fr=new T.Mesh(new T.BoxGeometry(w+.05,h+.05,.025),trim);fr.position.set(wx,wy,.458);g.add(fr)
-  const mv=new T.Mesh(new T.BoxGeometry(.024,h,.02),trim);mv.position.set(wx,wy,.470);g.add(mv)
-  const mh=new T.Mesh(new T.BoxGeometry(w,.024,.02),trim);mh.position.set(wx,wy,.470);g.add(mh)
- }
- addWin(-.29,.45,.30,.26);addWin(.29,.45,.30,.26)
- const attic=new T.Mesh(new T.PlaneGeometry(.22,.20),winMat);attic.position.set(0,.96,.468);g.add(attic)
- const aMv=new T.Mesh(new T.BoxGeometry(.02,.20,.02),trim);aMv.position.set(0,.96,.470);g.add(aMv)
- const door=new T.Mesh(new T.BoxGeometry(.22,.42,.03),trim);door.position.set(0,.21,.46);g.add(door)
- const doorWin=new T.Mesh(new T.PlaneGeometry(.12,.15),winMat);doorWin.position.set(0,.29,.478);g.add(doorWin)
- const ePts=[]
- for(let i=-5;i<=5;i++){const u=i/5;ePts.push(V(u*.64,1.32-Math.abs(u)*.53,.55))}
- const eMat=new T.PointsMaterial({map:glowTex,size:.18,color:'#ffe39e',transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})
- g.add(new T.Points(new T.BufferGeometry().setFromPoints(ePts),eMat))
- const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:'#ffb654',transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
- halo.position.set(0,.48,.68);halo.scale.set(2.1,1.35,1);g.add(halo)
- g.userData.seed=seed
- return g
+ return createAlpineChalet(glowTex,seed)
 }
 
 function buildFireworkSpecs(){
@@ -723,6 +696,7 @@ export function initStage2(kit){
 
  if(kit.headless){
   cafe=createCafe(kit,bokehTex)
+  kit.cafe=cafe
   outdoorActs=createOutdoorActs(kit,bokehTex)
   return Promise.resolve()
  }
@@ -733,6 +707,7 @@ export function initStage2(kit){
   warmGroup(kit.outfit?.hair)
   await yieldFrame(70)
   cafe=createCafe(kit,bokehTex)
+  kit.cafe=cafe
   await yieldFrame(70)
   warmGroup(cafe.group)
   await yieldFrame(90)
@@ -751,7 +726,9 @@ export function init(kit){
  bokehTex=makeBokehDiskTex()
  const sparkTex=makeSparkTex()
  audio=createAudio()
- animeLook=setupAnimeLook(kit)
+ animeLook=setupAnimeLook(kit,kit.physics?.uniforms)
+ kit.updateAnimeLook=(tb,opts)=>animeLook?.update(tb,opts)
+ kit.updateFoley=data=>audio?.updateFoley?.(data)
 
  // 1. Party poppers mounted to outer fists (Em's Popper_R in Stage 1 if props loaded; Anh's Popper_L in initStage2)
  attachPopper('R',girl,'Grip_R',0,props)
@@ -942,40 +919,9 @@ export function init(kit){
 // ---- Hand-holding reach goals across Scenes 5–18 (maps wall-clock t -> base timeline tb!)
 export function reach(t,hands,P,B){
  const tb=toBaseT(t)
- const c5=ss(tb,34.0,35.35)
- const sq=ss(tb,35.9,36.5)*(1-ss(tb,37.4,38.0))
- const c6=ss(tb,38.0,39.6)
+ // Earlier contacts are evaluated on the live skeleton in hands-gpt.mjs.
  const breath=.004*sin(t*2.1)
-
- // Scenes 5–8: Em.Hand_L + Anh.Hand_R clasped; release smoothly at 58.55 -> 59.02 for Em's cold shiver!
- const wLR58=1-ss(tb,58.55,59.02)
- // Transition 8 -> 9: right on click (tb >= 60.22), Em clasps Anh's offered hand & BOTH walk hand-in-hand straight to "Cocoa Ấm · 2027"!
- const wCocoa=ss(tb,60.22,60.50)*(1-ss(tb,61.58,61.88))
-
- if(wLR58>.001){
-  const lPos=V(.03,.585,.33)
-   .lerp(V(-.076,.608,.414),c5)
-   .lerp(V(-.032,.540,.338),c6)
-   .add(V(.011*sq,breath-.002*sq,-.005*sq))
-  const rPos=V(.085,.585,.34)
-   .lerp(V(.068,.654,.392),c5)
-   .lerp(V(.048,.550,.296),c6)
-   .add(V(-.011*sq,breath-.006*sq,.007*sq))
-  hands.girl.L={to:lPos,w:wLR58}
-  hands.boy.R={to:rPos,w:wLR58}
- }else if(wCocoa>.001&&P&&B){
-  // Exact live shoulder midpoint weighted 46/54 (matching Em 1.0 vs Anh 1.054 arm length) -> natural relaxed elbows, ZERO stretch!
-  const ey=P.yaw[0],by=B.yaw[0],ay=(ey+by)*.5
-  const emSh=V(P.at[0]+.177*cos(ey),P.at[1]+.82,P.at[2]-.177*sin(ey))
-  const anhSh=V(B.at[0]-.187*cos(by),B.at[1]+.86,B.at[2]+.187*sin(by))
-  const mid=emSh.clone().lerp(anhSh,.46)
-  const fwd=V(sin(ay),0,cos(ay)),side=V(cos(ay),0,-sin(ay))
-  const strideOn=ss(tb,60.58,60.82)*(1-ss(tb,61.55,61.80))
-  const swing=.035*sin(t*5.4)*strideOn,bob=.008*Math.abs(sin(t*5.4))*strideOn
-  const holdPos=V(mid.x,.562+breath+bob,mid.z).addScaledVector(fwd,.032+swing)
-  hands.girl.L={to:holdPos.clone().addScaledVector(side,-.018),w:wCocoa}
-  hands.boy.R={to:holdPos.clone().addScaledVector(side,.018).add(V(0,.008,0)),w:wCocoa}
- }else if(tb>140.0&&P&&B){
+ if(tb>140.0&&P&&B){
   // Scene 18 Grand Finale: warmly hold hands (140.5..149.8) -> transition seamlessly into a cozy two-arm embrace & hand-hold (150.0..159.5)!
   const wFin=ss(tb,140.4,141.3)
   const hugW=ss(tb,149.8,152.2)
@@ -1156,15 +1102,8 @@ export function frame(t,kit){
   girl.bones.Forearm_R.rotation.z+=.30*sin(t*8.8)*wave17
   girl.bones.Forearm_L.rotation.z-=.24*sin(t*8.8+1.2)*wave17
  }
- // Joyful summit hair bounce & tiny snowy landing puffs on Em's 2 summit hops!
+ // Tiny snowy landing puffs on Em's 2 summit hops (hair bounce is now 100% physical 240Hz Verlet — zero rigid wig scale/rotate!)
  if(tb>132.0&&tb<137.8){
-  const hop1=ss(tb,132.45,133.15)*(1-ss(tb,133.15,133.95))
-  const hop2=ss(tb,134.95,135.65)*(1-ss(tb,135.65,136.45))
-  const hAir=Math.max(hop1,hop2)
-  if(hAir>.01&&kit.outfit?.hair){
-   kit.outfit.hair.rotation.x-=.15*hAir
-   kit.outfit.hair.scale.y=1+.06*hAir
-  }
   if(kit.burst){
    kit.burst(20,1601,t-toNewT(133.92),.65,V(-.06,1.66,-2.36),V(0,.7,.2),.85,1.15,.020)
    kit.burst(18,1651,t-toNewT(136.42),.65,V(-.06,1.66,-2.36),V(0,.7,.2),.80,1.10,.019)
@@ -1199,26 +1138,6 @@ export function frame(t,kit){
   }
  }
 
- // 2. Fine finger sculpting during Scene 5–8 clasp (sequential curl Index -> Little + warm thumb lock + tender 0.5 s squeeze!)
- const claspW=ss(tb,34.5,35.5)*(1-ss(tb,58.5,59.4))
- const squeeze=ss(tb,35.9,36.5)*(1-ss(tb,37.4,38.0))
- if(claspW>.001){
-  const gB=girl.bones,bB=boy.bones
-  const gradEm=[.02,.08,.16,.26],gradAnh=[.06,.14,.22,.32]
-  ;['Index','Middle','Ring','Little'].forEach((n,i)=>{
-   const fW=ss(tb,34.60+i*.13,35.40+i*.13)*(1-ss(tb,58.5,59.4))
-   const sqI=ss(tb,35.90+i*.05,36.45+i*.05)*(1-ss(tb,37.4,38.0))
-   gB[n+'1_L'].rotateZ(-(gradEm[i]+.08*sqI)*fW)
-   gB[n+'2_L'].rotateZ(-(gradEm[i]*.75+.14+.12*sqI)*fW)
-   bB[n+'1_R'].rotateZ((gradAnh[i]+.10+.12*sqI)*fW)
-   bB[n+'2_R'].rotateZ((gradAnh[i]*.90+.26+.16*sqI)*fW)
-  })
-  gB.Thumb1_L.rotateZ(-.32*claspW);gB.Thumb1_L.rotateX(-.18*claspW);gB.Thumb2_L.rotateZ(-.22*claspW)
-  bB.Thumb1_R.rotateZ((.24+.10*squeeze)*claspW)
-  bB.Thumb1_R.rotateX((-.32-.06*squeeze)*claspW)
-  bB.Thumb2_R.rotateZ((.28+.10*squeeze)*claspW)
-  gB.Hand_L.updateWorldMatrix(false,true);bB.Hand_R.updateWorldMatrix(false,true)
- }
  // Warm talking head nods & lip movement strictly synchronized to the 6 speaking caption beats (wall-clock t)!
  const talkBeats=[[116.3,121.9],[123.1,127.9],[128.4,132.2],[133.1,136.9],[137.7,142.9],[143.7,148.1]]
  let talk1415=0
@@ -1250,8 +1169,8 @@ export function frame(t,kit){
  const closeW=ss(tb,34.4,35.3)*(1-ss(tb,37.9,39.2))
  const back78Light=ss(tb,47.2,48.6)*(1-ss(tb,58.6,59.8))
  const inSquare=(tb<59.5)||(tb>=139.3)
- warmPool.intensity=inSquare?nightOn*(1.25+.75*closeW)*(1-.62*back78Light):(tb>=88&&tb<97?1.1:.65)
- warmPool.position.set(tb>=60&&tb<88?CAFE_X:0,.35+.95*back78Light,tb>=98&&tb<119.5?-3.0:(tb>=88&&tb<97?-1.1:-.25))
+ warmPool.intensity=inSquare?nightOn*(1.25+.75*closeW)*(1-.62*back78Light):(tb>=88&&tb<97?.72:.55)
+ warmPool.position.set(tb>=60&&tb<88?CAFE_X:0,tb>=88&&tb<97?.92:(.35+.95*back78Light),tb>=98&&tb<119.5?-3.2:(tb>=88&&tb<97?-.35:-.25))
  gloveRim.intensity=1.15*closeW
 
  // 4. Scene 5 organic bokeh string lights
@@ -1264,8 +1183,12 @@ export function frame(t,kit){
   bGeo.attributes.aSize.needsUpdate=true
  }
 
- // 5. Cozy lit wooden cabins (Scenes 6 & 18 ONLY — hidden during Scene 5 closeup so snowy pines & bokeh string lights stay pure!) & framing pine fairy lights
+ // 5. Cozy lit wooden alpine chalets (Scenes 6 & 18 ONLY) + animated rising chimney smoke wisps & framing pine fairy lights
  villageGroup.visible=(tb>=38.2&&tb<48.0)||(tb>=139.3)
+ if(villageGroup.visible){
+  const wX=kit.physics?.uniforms?.uWindVec?.value?.x??.25
+  for(const cab of cabins)cab.userData?.update?.(animT,wX)
+ }
  pineLights.visible=(tb>=35.0&&tb<48.0)||(tb>=58.8&&tb<96.5)||(tb>=139.3)
  if(pineLights.visible)pineLights.material.opacity=ss(tb,35.0,35.8)*(.88+.12*sin(t*3.1))
 
@@ -1338,7 +1261,8 @@ export function frame(t,kit){
  // 8. Grand Pure-time 3D Sky Fireworks (active during Scenes 6, 7–8, and 18 — real-time wall-clock physics!)
  const fwOn=(tb>40.05&&tb<60.0)||(tb>140.1)
  fwPoints.visible=fwOn;fwLines.visible=fwOn
- let glowPulse=0
+ let glowPulse=0,fwR=0,fwG=0,fwB=0
+ const fwPalTint={gold:[1,.86,.46],peach:[1,.58,.74],cyan:[.46,.92,1],festive:[1,.80,.56],rose:[1,.62,.78]}
  if(fwOn){
   const pArr=fwPoints.geometry.attributes.position.array
   const cArr=fwPoints.geometry.attributes.color.array
@@ -1369,7 +1293,10 @@ export function frame(t,kit){
     const flashSoft=1-.22*ss(tb,40.35,40.60)*(1-ss(tb,42.10,42.45))
     fl.visible=true;fl.scale.setScalar((2.4+fu*4.2)*fw.scale)
     fl.material.opacity=env*.24*flashSoft
-    glowPulse+=env*.85*flashSoft
+    const wGlow=env*.85*flashSoft
+    glowPulse+=wGlow
+    const pt=fwPalTint[fw.pal]||fwPalTint.gold
+    fwR+=pt[0]*wGlow;fwG+=pt[1]*wGlow;fwB+=pt[2]*wGlow
    }else fl.visible=false
 
    if(dt>0&&dt<3.5){
@@ -1409,6 +1336,10 @@ export function frame(t,kit){
   fwFlashes.forEach(sp=>{sp.visible=false})
  }
  if(fwSkyGlow)fwSkyGlow.intensity=Math.min(1.6,glowPulse)
+ if(kit.fwBounce){
+  kit.fwBounce.flash=Math.min(1.15,glowPulse)
+  if(glowPulse>.01)kit.fwBounce.color.setRGB(fwR/glowPulse,fwG/glowPulse,fwB/glowPulse)
+ }
 
  // 9. Interactive touch/mouse overlay (elastic cheek pinch, headpat, poke, Anh glasses, tapped sky fireworks)
  interact?.update(tb)

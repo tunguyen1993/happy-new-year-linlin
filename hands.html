@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hai bàn tay · Christmas Delivery · GPT</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--milk:#fff3da;--honey:#ffda9d;--line:#334964}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;color:var(--milk);font:15px/1.45 system-ui,sans-serif;background:radial-gradient(ellipse at 30% 24%,#253f62,transparent 60%),#081224}
+main{max-width:980px;width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(22px,6vw,84px);padding:24px}
+figure{position:relative;width:min(46vw,54dvh);height:min(85vw,91dvh);margin:0;overflow:hidden;border-radius:28px;box-shadow:0 20px 72px #02071480;outline:1px solid #ffe6b533;background:#0b142b}
+iframe{border:0;width:100%;height:100%;display:block;pointer-events:none}
+#wait{position:absolute;inset:0;display:grid;place-items:center;background:#12233b;text-align:center;padding:20px}
+#wait[hidden]{display:none}
+section{width:min(41vw,352px)}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{letter-spacing:.13em;font-weight:600;font-size:11px;color:var(--honey)}
+h1{font:italic clamp(36px,4vw,52px)/1.15 Georgia,serif;margin:14px 0 24px}
+select,button{background-color:#192d47;border:1px solid var(--line);border-radius:12px;color:var(--milk);font:inherit;padding:10px;cursor:pointer;min-height:42px}
+select{width:100%;text-overflow:ellipsis}
+button{min-width:44px}
+button:hover,select:hover{border-color:var(--honey)}
+label,.stamp,footer{color:#bac9db;font-size:13px}
+label{display:block;margin:14px 0 5px}
+.row>*{flex:1;min-width:0}
+#speed{flex:1.2}
+#play{background:var(--honey);color:#191f2b;font-weight:700;border-color:transparent;flex:1.7}
+#rig{font-size:12px;width:96px;padding:5px;min-height:34px}
+.stamp{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;margin:24px 0 4px}
+output{color:var(--milk);font-weight:600}
+input{margin:0 0 15px;width:100%;accent-color:var(--honey);cursor:pointer}
+footer{border-top:1px solid var(--line);padding-top:18px;margin-top:24px}
+a{color:var(--honey);text-underline-offset:4px}
+@media(max-width:700px) and (orientation:portrait){
+ main{flex-direction:column;gap:13px;padding:12px}
+ figure{width:min(94vw,36dvh);height:58dvh;border-radius:18px}
+ section{width:min(100%,410px)}
+ h1,.desktop{display:none}
+ label,footer,.stamp{margin-top:9px}
+ select,button{padding:6px;min-height:38px;font-size:14px}
+ footer{padding-top:10px}
+ input{margin:0 0 6px}
+}
+</style>
+<main>
+ <figure>
+  <iframe title="Xem chuyển động 3D" tabindex="-1"></iframe>
+  <div id="wait" role="status">Đang tải nhân vật…</div>
+ </figure>
+ <section>
+  <header>CHRISTMAS · GPT 05 <select aria-label="Nhân vật" id="rig"><option value="std">Chibi</option><option value="ai">Rig AI</option></select></header>
+  <h1>Hai bàn tay</h1>
+  <label for="beat">Động tác</label>
+  <select id="beat"></select>
+  <div class="row">
+   <div><label for="view">Góc nhìn</label><select id="view"><option value="follow">Theo vai · ẩn quầy</option><option value="film">Máy quay phim</option><option value="arms">Cả tay · Trước</option><option value="armsLeft">Cả tay · Chéo trái</option><option value="armsRight">Cả tay · Chéo phải</option><option value="armsBack">Cả tay · Sau</option><option value="0">Cận trước</option><option value="-45">Chéo trái</option><option value="48">Chéo phải</option><option value="140">Chéo sau</option><option value="175">Từ sau</option><option value="below">Từ dưới</option><option value="top">Từ trên</option></select></div>
+   <div><label for="speed">Tốc độ</label><select id="speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select></div>
+  </div>
+  <div class="stamp"><output id="clock"></output><span id="end"></span></div>
+  <input type="range" step="any" id="time" aria-label="Tua theo giây">
+  <div class="row"><button id="prev" aria-label="Lùi một phần sáu mươi giây">− 1f</button><button id="play">Tạm dừng</button><button id="next" aria-label="Tiến một phần sáu mươi giây">+ 1f</button></div>
+  <footer><span>Lặp đoạn · 1f = 1/60 giây</span><a href="story.html?preview=1" id="gift">Xem phim ↗</a></footer>
+ </section>
+</main>
+<script type="module" src="./hands-review.mjs?v=5"></script>
+</html>

@@ -365,7 +365,18 @@ export function createCafe(kit,glowTex){
  const darkTrimMat=new T.MeshStandardMaterial({map:timberTex.map,bumpMap:timberTex.bumpMap,bumpScale:.018,color:'#c6a68c',roughness:.86})
  const brassMat=new T.MeshStandardMaterial({color:'#dfb45c',roughness:.32,metalness:.58})
  const ironMat=new T.MeshStandardMaterial({color:'#262a34',roughness:.52,metalness:.45})
- const snowMat=new T.MeshStandardMaterial({color:'#e8f2fc',roughness:.88})
+ const snowBump=(()=>{
+  const c=document.createElement('canvas');c.width=c.height=128
+  const x=c.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,128,128)
+  for(let i=0;i<520;i++){
+   const sx=((Math.sin(i*12.9)*43758.5)%1+1)%1*128,sy=((Math.sin(i*78.2)*19341.3)%1+1)%1*128
+   const r=1.5+((Math.sin(i*37.1)*9123.7)%1+1)%1*4.5,v=106+Math.floor((((Math.sin(i*53.3)*5321.1)%1+1)%1)*48)
+   const g=x.createRadialGradient(sx,sy,0,sx,sy,r);g.addColorStop(0,`rgba(${v},${v},${v},.45)`);g.addColorStop(1,`rgba(${v},${v},${v},0)`)
+   x.fillStyle=g;x.beginPath();x.arc(sx,sy,r,0,Math.PI*2);x.fill()
+  }
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,3);return t
+ })()
+ const snowMat=new T.MeshStandardMaterial({color:'#eaf3ff',roughness:.93,bumpMap:snowBump,bumpScale:.006})
  const iceMat=new T.MeshStandardMaterial({color:'#d8f0ff',emissive:'#5888ba',emissiveIntensity:.16,roughness:.12,metalness:.08,transparent:true,opacity:.86})
 
  // 1. Richly grained wooden counter bar with beveled front molding, underside corbels & deep planked front apron (snug under snowy eaves!)
@@ -673,9 +684,10 @@ export function createCafe(kit,glowTex){
  const pEm=V(),pAnh=V(),E=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
 
  function update(t){
-  const vis=t>=58.6&&t<91.5
+  // Show stall only AFTER the 58.3..59.3 +X return orbit settles in front (fixes brown back-wall flash behind Em/Anh at 59.4-60.0s!)
+  const vis=t>=59.35&&t<91.5
   group.visible=vis
-  const lightFade=vis?ss(t,58.8,60.2)*(1-ss(t,88.8,91.0)):0
+  const lightFade=vis?ss(t,59.4,60.4)*(1-ss(t,88.8,91.0)):0
   warmLight.intensity=1.12*lightFade
   bounceLight.intensity=.58*lightFade
   if(vis){

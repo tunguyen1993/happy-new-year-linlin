@@ -400,11 +400,21 @@ function buildAlpineMountain(starCoords){
     float frostMask=smoothstep(.60,.75,snowScore);
     float snowMask=smoothstep(.72,.85,snowScore);
 
-    vec3 snowShadow=vec3(.44,.60,.83);
-    vec3 snowMid=vec3(.74,.84,.96);
-    vec3 snowLit=vec3(.92,.96,1.);
-    vec3 snow=mix(snowShadow,snowMid,smoothstep(-.32,.18,dot(N0,Lmoon)));
-    snow=mix(snow,snowLit,smoothstep(.18,.68,dot(N0,Lmoon)));
+    vec3 snowShadow=vec3(.42,.59,.84);
+    vec3 snowMid=vec3(.74,.85,.97);
+    vec3 snowLit=vec3(.95,.98,1.);
+    vec3 snow=mix(snowShadow,snowMid,smoothstep(-.32,.18,dot(N,Lmoon)));
+    snow=mix(snow,snowLit,smoothstep(.18,.68,dot(N,Lmoon)));
+    // Subtle wind-carved snow sastrugi texture + ice-crystal micro-glints on Mountain 2026 snow ledges
+    float mSast=vn3(vec3(vL.x*9.5,vL.y*14.,vL.z*9.5));
+    snow*=.94+.10*mSast;
+    float mIce=smoothstep(.45,.90,1.-vCrev)*(1.-smoothstep(.0,.5,dot(N,Lmoon)))*smoothstep(.15,.85,vH);
+    snow=mix(snow,vec3(.30,.64,.90),mIce*.24);
+    float mSpark=h31(floor(vL*34.));
+    if(mSpark>.945&&snowMask>.6){
+     float tw=.55+.45*sin(uTime*4.2+mSpark*75.);
+     snow+=vec3(.95,.98,1.)*tw*pow(max(0.,dot(N,Vdir)),2.)*.35;
+    }
 
     vec3 frosted=mix(rock,vec3(.48,.61,.81),.46);
     vec3 col=mix(rock,frosted,frostMask);
@@ -474,30 +484,35 @@ function makeSnowShaderMat(starCoords){
    }
    void main(){
     vec3 N0=normalize(vN);
-    float e=.038;
+    float e=.028;
+    // Multi-scale snow micro-normal: wind-sculpted sastrugi ripples + powdery grain crust
+    vec3 p1=vL*5.8,p2=vL*16.5;
     vec3 g=vec3(
-     vn3((vL+vec3(e,0.,0.))*5.6)-vn3((vL-vec3(e,0.,0.))*5.6),
-     vn3((vL+vec3(0.,e,0.))*5.6)-vn3((vL-vec3(0.,e,0.))*5.6),
-     vn3((vL+vec3(0.,0.,e))*5.6)-vn3((vL-vec3(0.,0.,e))*5.6)
+     (vn3(p1+vec3(e,0.,0.))-vn3(p1-vec3(e,0.,0.)))*.70+(vn3(p2+vec3(e,0.,0.))-vn3(p2-vec3(e,0.,0.)))*.30,
+     (vn3(p1+vec3(0.,e,0.))-vn3(p1-vec3(0.,e,0.)))*.70+(vn3(p2+vec3(0.,e,0.))-vn3(p2-vec3(0.,e,0.)))*.30,
+     (vn3(p1+vec3(0.,0.,e))-vn3(p1-vec3(0.,0.,e)))*.70+(vn3(p2+vec3(0.,0.,e))-vn3(p2-vec3(0.,0.,e)))*.30
     )/(2.*e);
-    vec3 N=normalize(N0-(g-N0*dot(g,N0))*.065);
+    vec3 N=normalize(N0-(g-N0*dot(g,N0))*.095);
 
     vec3 Vdir=normalize(cameraPosition-vW);
     vec3 Lmoon=normalize(vec3(-.52,.76,.40));
     float ndl=dot(N,Lmoon);
-    // Richer painterly snow shading (deep cornflower undersides -> luminous cool moonlit crest)
-    vec3 shadowCol=vec3(.42,.58,.83);
-    vec3 midCol=vec3(.74,.84,.96);
-    vec3 litCol=vec3(.93,.97,1.);
+    float powder=vn3(vL*26.);
+    // Richer painterly snow shading with icy cyan subsurface shadow + powdery grain micro-contrast
+    vec3 shadowCol=vec3(.38,.56,.84);
+    vec3 midCol=vec3(.74,.85,.97);
+    vec3 litCol=vec3(.95,.98,1.);
     vec3 col=mix(shadowCol,midCol,smoothstep(-.34,.20,ndl));
-    col=mix(col,litCol,smoothstep(.20,.70,ndl));
+    col=mix(col,litCol,smoothstep(.20,.70,ndl))*(.94+.10*powder);
     // Sculpted cool alpine shadow along outer snow-drift rims hugging dark rock (feathers away cleanly at ground foot)
     float edgeTint=mix(1.,smoothstep(0.,.52,vEdge),smoothstep(.02,.12,vH));
-    col*=mix(vec3(.60,.73,.91),vec3(1.),edgeTint);
+    col*=mix(vec3(.56,.71,.92),vec3(1.),edgeTint);
     float fres=pow(1.-max(0.,dot(N,Vdir)),2.4);
-    col+=vec3(.08,.14,.25)*fres;
-    float sp=step(.982,h31(floor(vW*34.)))*(.45+.55*sin(uTime*3.5+h31(floor(vW*34.))*40.));
-    col+=vec3(.16,.20,.28)*sp;
+    col+=vec3(.10,.17,.30)*fres;
+    // Dual-layer twinkling diamond-dust ice crystals along the snowy 2026 trail!
+    float sp1=step(.955,h31(floor(vW*36.)))*(.45+.55*sin(uTime*4.2+h31(floor(vW*36.))*60.));
+    float sp2=step(.972,h31(floor(vW*20.)))*(.45+.55*sin(uTime*3.1+h31(floor(vW*20.))*44.));
+    col+=vec3(.34,.42,.54)*(sp1*.75+sp2*.55);
     for(int i=0;i<12;i++){
      if(uStarOn[i]>.01){
       float d=length(vW-uStarPos[i]);

@@ -1,10 +1,16 @@
+import * as contact from './hands-gpt.mjs'
 // "Cú ngã 100 điểm": pages 1 to 4 as one continuous take. Everything is a function of time, so any moment can be scrubbed.
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
-import {world} from './story-world.mjs'
-import * as next from './story-next.mjs'
+import {world} from './story-world.mjs?v=8'
+import {createWorldPhysics} from './world-physics.mjs?v=8'
+import {createWorldDirector} from './world-director.mjs'
+import {createWorldPost} from './world-post.mjs?v=8'
+import {createArtisanSnowman} from './artisan-props.mjs'
+import {createAiActors} from './ai-actors.mjs?v=8'
+import * as next from './story-next.mjs?v=8'
 // Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
 const PART1=34,LENGTH=PART1+next.EXTRA,V=(...a)=>new T.Vector3(...a),sin=Math.sin,cos=Math.cos,PI=Math.PI
 const step=(t,a,b)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)}
@@ -108,10 +114,13 @@ const env=world(scene,camera,gl)
 // ---- props leave their bones and are placed every frame
 const free=(o,parent=scene)=>{o.updateWorldMatrix(true,false);const s=o.getWorldScale(V());parent.add(o);o.scale.copy(s);o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false}});return o}
 const skis=['L','R'].map(k=>{const o=find(ski,'Ski_'+k),bone=o.parent,m=o.matrix.clone();return {o:free(o),bone,m}})
-const poles=['L','R'].map(k=>({o:free(find(ski,'Pole_'+k)),grip:find(ski,'Grip_'+k),k}))
-const helmet=free(outfit.helmet),ball=free(find(props,'Snowball')),man=free(find(props,'Snowman')),sign=free(find(props,'Score100'))
+const poles=['L','R'].map(k=>({o:free(find(ski,'Pole_'+k)),k}))
+const helmet=free(outfit.helmet),ball=free(find(props,'Snowball')),sign=free(find(props,'Score100'))
+{const oldMan=find(props,'Snowman');if(oldMan)oldMan.visible=false}
+const man=createArtisanSnowman();man.visible=false;scene.add(man)
 {const post=new T.Mesh(new T.CylinderGeometry(.0085,.0085,.62,10),new T.MeshStandardMaterial({color:'#795035',roughness:.7}));post.position.set(0,-.4,-.014);post.castShadow=true;sign.add(post)}
-const snowMat=new T.MeshStandardMaterial({color:'#f7fbff',roughness:.85}),lump=new T.IcosahedronGeometry(1,2)
+const snowMat=new T.MeshStandardMaterial({color:'#f2f8ff',roughness:.92,metalness:0,envMapIntensity:.3}),lump=new T.IcosahedronGeometry(1,2)
+{const lp=lump.attributes.position;for(let i=0;i<lp.count;i++){const x=lp.getX(i),y=lp.getY(i),z=lp.getZ(i),d=1+.14*sin(x*5.1+y*4.3)+.10*cos(z*6.2-x*3.7);lp.setXYZ(i,x*d,y*d,z*d)};lump.computeVertexNormals()}
 const cluster=(bone,list)=>{const g=new T.Group();for(const [x,y,z,s] of list){const m=new T.Mesh(lump,snowMat);m.position.set(x,y,z);m.scale.set(s*1.15,s*.8,s);m.userData.s=s;m.castShadow=true;g.add(m)}bone.add(g);return g}
 const dust=cluster(girl.bones.Arm_L,[[.05,.05,.03,.03],[.065,.01,.045,.022],[.02,.075,.035,.026],[.075,-.05,.02,.02],[-.02,.075,.06,.02]])
 let splat=null,swirl=[]
@@ -167,12 +176,13 @@ const emKeys=[
  [15.3,add(pose(SIT,{Lh:[.33,.46,.24],Lf:[.6,.3,.7],Lp:[-.3,.9,0],Lc:[1,.55,0],Rh:[-.3,.15,-.03],Rf:[-.5,-.5,0],Rp:[0,-1,0],Rc:[1,.1,.2],Lk:[.14,.075,.27],Rk:[-.13,.075,.26],Lt:[.2,-.15,0],Rt:[-.2,-.15,0],face:[.6,.4,0,0,0,.7,.4,.3,0]}),{hips:[0,.005,.05],tilt:[.35,0,0],head:[-.1,.6,0]})],
  [15.85,pose(STAND,{at:[-.24,0,.28],yaw:[.35],hips:[0,-.17,-.02],tilt:[.42,0,0],spine:[.2,0,0],head:[-.35,.4,0],Lh:[.32,.62,.2],Lc:[1,.6,0],Lf:[.6,.3,.7],Lp:[-.3,.9,0],Rh:[-.36,.55,.05],Lk:[.13,.07,.14],Rk:[-.13,.07,.13],face:[.6,.4,0,0,.2,.6,.3,.2,0]})],
  [16.4,pose(STAND,{at:[-.33,0,.3],yaw:[.4],hips:[0,-.004,.02],tilt:[-.02,0,0],head:[-.12,.45,-.05],Lh:[.32,.68,.16],Lc:[1,.5,0],Lf:[.6,.3,.7],Lp:[-.3,.9,0],Rf:[-.4,.9,.2],face:[1,0,0,0,0,.6,.3,.4,0]})],
- // Helmet off, hair shaken loose.
- [17.05,pose(STAND,{at:[-.36,0,.3],yaw:[.32],head:[.12,.02,0],spine:[.05,0,0],Lh:[.325,1.03,.05],Rh:[-.325,1.03,.05],Le:[1,-.2,-.1],Re:[-1,-.2,-.1],Lf:[0,1,0],Rf:[0,1,0],Lp:[-1,0,0],Rp:[1,0,0],Lc:[1,.12,.3],Rc:[1,.12,.3],face:[0,1,0,0,.7,0,0,.1,0]})],
- [17.5,pose(STAND,{at:[-.36,0,.3],yaw:[.32],hips:[0,.004,0],head:[.05,.02,0],spine:[-.06,0,0],Lh:[.3,1.15,.06],Rh:[-.3,1.15,.06],Le:[1,-.2,-.1],Re:[-1,-.2,-.1],Lf:[0,1,0],Rf:[0,1,0],Lp:[-1,0,0],Rp:[1,0,0],Lc:[1,.12,.3],Rc:[1,.12,.3],face:[0,1,0,0,1,0,0,.2,0]})],
- [17.95,pose(STAND,{at:[-.36,0,.3],yaw:[.34],head:[.02,.34,.1],spine:[0,.1,0],Lh:[.36,.78,.16],Lf:[.5,.8,.3],Rh:[-.44,.8,.02],Rc:[1,.05,.5],Rf:[-.8,.2,.1],Rp:[.2,1,.2],face:[.4,.6,0,0,1,0,0,.3,0]})],
- [18.3,pose(STAND,{at:[-.36,0,.3],yaw:[.4],head:[-.04,-.3,-.1],spine:[0,-.1,0],Lh:[.32,.56,.1],Rh:[-.33,.5,.03],face:[.7,.3,0,0,.8,0,0,.3,0]})],
- [18.65,pose(STAND,{at:[-.36,0,.3],yaw:[.46],head:[-.08,.24,.04],Lh:[.29,.5,-.05],Rh:[-.32,.45,-.06],Rf:[.1,-1,-.1],Rp:[-.25,0,-1],face:[1,0,0,0,0,.4,.2,.3,0]})],
+ // Helmet off: both hands lift cleanly off crown -> right hand lowers & sets helmet neatly onto the snow -> silky hair unfurls & shakes loose!
+ [17.05,pose(STAND,{at:[-.36,0,.3],yaw:[.32],head:[.10,.02,0],spine:[.04,0,0],Lh:[.315,1.04,.05],Rh:[-.315,1.04,.05],Le:[1,-.2,-.1],Re:[-1,-.2,-.1],Lf:[0,1,0],Rf:[0,1,0],Lp:[-1,0,0],Rp:[1,0,0],Lc:[1,.16,.25],Rc:[1,.16,.25],face:[0,1,0,0,.75,0,0,.1,0]})],
+ [17.50,pose(STAND,{at:[-.36,0,.3],yaw:[.32],hips:[0,.004,0],head:[.04,.02,0],spine:[-.05,0,0],Lh:[.29,1.22,.06],Rh:[-.29,1.22,.06],Le:[1,-.2,-.1],Re:[-1,-.2,-.1],Lf:[0,1,0],Rf:[0,1,0],Lp:[-1,0,0],Rp:[1,0,0],Lc:[1,.16,.25],Rc:[1,.16,.25],face:[0,1,0,0,1,0,0,.2,0]})],
+ // Right hand swings helmet smoothly down-left onto snow (automatic forearm wrist Rc[0]=0 avoids any wrist flip!); left arm relaxes naturally while head shakes loose!
+ [17.85,pose(STAND,{at:[-.36,0,.3],yaw:[.30],head:[.02,.28,.08],spine:[0,.08,0],Lh:[.29,.62,.14],Lf:[.35,.15,.92],Rh:[-.45,.82,.02],Re:[-1,-.2,-.2],Rf:[-.65,.15,.75],Rc:[0,.32,.10],face:[.45,.55,0,0,1,0,0,.28,0]})],
+ [18.18,pose(STAND,{at:[-.36,0,.3],yaw:[.36],head:[-.02,-.32,-.09],spine:[0,-.09,0],Lh:[.29,.56,.10],Rh:[-.41,.54,-.04],Re:[-1,-.2,-.3],Rc:[0,.22,.10],face:[.72,.28,0,0,.85,0,0,.3,0]})],
+ [18.55,pose(STAND,{at:[-.36,0,.3],yaw:[.44],head:[-.06,.22,.05],spine:[0,.05,0],Lh:[.29,.51,.05],Rh:[-.33,.48,-.06],Rc:[0,.25,0],face:[.95,.05,0,0,0,.4,.2,.3,0]})],
  [19.2,HIDE],[22.3,HIDE],
  // A sly look, a hop back, wind-up and throw.
  [22.75,add(pose(HIDE,{face:[0,1,0,0,0,.9,-.1,.6,0]}),{head:[.12,-.1,-.1],spine:[.08,0,0]})],
@@ -185,8 +195,60 @@ const emKeys=[
  [31.2,pose(STAND,{at:[-.37,0,.32],yaw:[.6],head:[-.1,.18,-.08],Rh:[-.27,.5,.06],Lh:[.3,.52,.1],face:[.3,.8,0,0,0,.5,.2,.2,0]})],[34,pose(STAND,{at:[-.37,0,.32],yaw:[.6],head:[-.1,.18,-.1],Rh:[-.27,.5,.06],Lh:[.3,.52,.1],face:[0,1,0,0,0,.5,.2,.2,0]})]]
 emKeys.push(...next.em(emKeys.at(-1)[1]))
 for(const [,p] of emKeys){p.Lq??=[.2,-1,0];p.Rq??=[-.2,-1,0]}
+// The helper needs room for two forearms. Plant one boot at a time,
+// converting the snow-space ankle back to each actor's local IK target.
+function plant(p,id,x,z,yaw,side,weight,k=1){
+ const dx=(x-p.at[0])/k+side*Math.cos(yaw),dz=(z-p.at[2])/k-side*Math.sin(yaw)
+ const a=p.yaw[0],c=Math.cos(a),s=Math.sin(a)
+ const [lx,h,lz]=p[id+'k']
+ p[id+'k']=[lx+weight*(c*dx-s*dz-lx),h,lz+weight*(s*dx+c*dz-lz)]
+}
+function rising(t,p){
+ const gather=step(t,14.76,15.35)*(1-step(t,15.46,15.94))
+ const rise=step(t,15.32,15.86)*(1-step(t,15.91,16.32))
+ const settle=step(t,15.9,16.23)*(1-step(t,16.24,16.59))
+ // Draw the boots underneath her. Lead with the chest, then extend
+ // through the hips. The gaze catches up after the torso is upright.
+ p=add(p,{hips:[-.013*gather,-.013*gather+.024*rise-.01*settle,.029*gather],
+   tilt:[.094*gather-.07*rise,-.081*gather,.034*gather-.023*rise],
+   spine:[-.046*rise,.047*rise,-.04*gather],
+   head:[-.067*gather+.083*rise-.055*settle,-.03*rise,.057*settle]})
+ for(const [id,s] of [['L',1],['R',-1]]){
+  const start=s>0?14.82:15.06
+  const weight=step(t,start,start+.72)*(1-step(t,16.14,16.57))
+  plant(p,id,-.31,.321,.38,.122*s,weight)
+ }
+ return p
+}
+function supporting(t,p){
+ // The alternate actors have a much larger seated shoulder-height gap.
+ const stance=aiActors.active&&aiActors.loaded ? -.054 : .079
+ // Reach from a squat and drive back through the legs *before* she rises.
+ const brace=step(t,14.49,15.09)*(1-step(t,15.16,15.58))
+ const drive=step(t,15.11,15.52)*(1-step(t,15.55,16.18))
+ const take=step(t,15.53,15.97)*(1-step(t,16,16.43))
+ // Shift the helper back onto the outside boot. Hold the counterweight
+ // until the partner has both feet under her, then step in.
+ const catchUp=step(t,15.47,15.99)*(1-step(t,16.02,16.45))
+ const lean=aiActors.active&&aiActors.loaded ? .072 : .104
+ const leave=step(t,16.24,17.39)
+ p=add(p,{at:[stance*step(t,13.54,14.56)*(1-leave)+lean*catchUp,0,0],
+  hips:[.012*drive,-.032*brace+.017*drive-.015*take,-.021*brace-.017*drive+.02*take],
+  tilt:[-.065*brace+.019*drive-.024*take,.046*brace,-.038*drive],
+  spine:[.02*brace-.049*drive,.078*drive,.033*take],
+  head:[.111*brace+.055*drive-.074*take,-.06*drive,.03*drive],
+  Lh:[.049*drive,-.054*drive,-.084*drive]})
+ for(const [id,s] of [['L',1],['R',-1]]){
+  const start=s<0?16.21:16.77
+  const stepIn=step(t,start,start+.59)
+  const w=step(t,14.74,15.1)*(1-step(t,17.36,17.61))
+  plant(p,id,.53+stance-(.07+stance)*stepIn,.4-.1*stepIn,-1.25+.45*stepIn,s*.115,w,1.054)
+  p[id+'k'][1]+=.046*4*stepIn*(1-stepIn)
+ }
+ return p
+}
 function emAt(t){
- let P=stride(through(t,emKeys),emPace,t,t>PART1);const s=ride(t),go=1-step(t,6.8,8)
+ let P=stride(through(t,stagedEm),emPace,t,t>PART1);const s=ride(t),go=1-step(t,6.8,8)
  if(go>0){const c=turn(s),bob=sin(s*3.1)
   P=add(P,{yaw:[Math.atan(slope(s))*.8*go],hips:[c*.075*go,(-.03+.02*bob)*go,0],tilt:[0,0,-c*.3*go],spine:[0,0,c*.12*go],head:[0,-Math.atan(slope(s))*.62*go,c*.1*go],
    Lh:[c*.05*go,(-c*.1+.02*bob)*go,(.05*cos(s*1.55))*go],Rh:[c*.05*go,(c*.1+.02*bob)*go,(-.05*cos(s*1.55))*go],Lk:[c*.02*go,0,-.03*cos(s*1.55)*go],Rk:[c*.02*go,0,.03*cos(s*1.55)*go],Lt:[0,0,-c*.2*go],Rt:[0,0,-c*.2*go]})}
@@ -194,6 +256,7 @@ function emAt(t){
  const j=sin(t*21)*laugh,b=sin(t*2.2)
  P=add(P,{spine:[.012*j+.012*b,0,0],head:[-.016*j,.03*sin(t*.9),.02*sin(t*1.3)],Lh:[.03*sin(t*9)*wave,.012*j+.03*wave*sin(t*9+1),0],Rh:[.03*sin(t*9+2)*wave,.01*j+.03*wave*sin(t*9+3),0]})
  if(hop){const u=Math.abs(sin(t*5.2))*.055*hop;P=add(P,{at:[0,u,0],hips:[0,-.02*(1-u*18)*hop,0]})}
+ if(t>14.76&&t<16.59)P=rising(t,P)
  const lid=[2.1,4.9,11.2,12.9,19.9,21.4,25.9,27.3,32.4].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0)
  P.face[4]=Math.max(P.face[4],lid);return P
 }
@@ -228,16 +291,50 @@ const tread=keys=>{const list=[];let d=0,p=null;for(let i=0;i<=LENGTH*30;i++){co
  return t=>{const i=Math.max(0,Math.min(list.length-1.01,t*30)),j=Math.floor(i);return list[j]+(list[j+1]-list[j])*(i-j)}}
 function stride(P,pace,t,on){
  const v=(pace(t+.06)-pace(t-.06))/.12,w=on?Math.min(1,v/.35):0;if(w<=.01)return P
- const a=pace(t)*PI/.24,foot=q=>{q=((q%(2*PI))+2*PI)%(2*PI);return q<PI?[.12*(1-2*q/PI),0]:[-.12+.24*step(q,PI,2*PI),.075*sin(q-PI)]},[l,lu]=foot(a),[r,ru]=foot(a+PI)
- return add(P,{Lk:[0,lu*w,l*w],Rk:[0,ru*w,r*w],Lt:[0,lu*3*w,0],Rt:[0,ru*3*w,0],hips:[0,(-.016+.014*Math.abs(sin(a)))*w,0],Lh:[0,.02*w,-l*.7*w],Rh:[0,.02*w,-r*.7*w],spine:[0,.35*l*w,.02*sin(a)*w]})
+ const a=pace(t)*PI/.24
+ // Biomechanical heel-strike -> flat stance -> toe-off foot roll + exact clearance lift (zero sole sinking!)
+ const foot=q=>{
+  q=((q%(2*PI))+2*PI)%(2*PI)
+  if(q<PI){
+   const z=.12*(1-2*q/PI)
+   const hs=1-step(q,0,.34*PI)       // heel touches snow first (dorsiflex -)
+   const to=step(q,.66*PI,PI)        // toe pushes off behind (plantarflex +)
+   const pitch=(-.16*hs+.20*to)
+   return [z,.018*Math.sin(Math.abs(pitch)),pitch]
+  }
+  const u=step(q,PI,2*PI)
+  const z=-.12+.24*u,lift=.078*sin(q-PI)
+  const pitch=.20*(1-u)-.16*u        // rolls smoothly from toe-off -> ready for heel-strike!
+  return [z,lift+.012*Math.sin(Math.abs(pitch)),pitch]
+ }
+ const [l,lu,lp]=foot(a),[r,ru,rp]=foot(a+PI)
+ // Real pelvic weight shift over planted stance foot + subtle hip-drop roll & hip/chest counter-yaw!
+ const sway=sin(a)*w
+ const armL=Math.max(0,-l/.12),armR=Math.max(0,-r/.12)
+ return add(P,{
+  Lk:[0,lu*w,l*w],Rk:[0,ru*w,r*w],
+  Lt:[0,lp*w,0],Rt:[0,rp*w,0],
+  hips:[-.011*sway,(-.016+.015*Math.abs(sin(a)))*w,0],
+  tilt:[0,.055*(l/.12)*w,.026*sway],
+  Lh:[0,(.02+.022*armL)*w,-l*.72*w],Rh:[0,(.02+.022*armR)*w,-r*.72*w],
+  spine:[0,.32*l*w,-.018*sway]
+ })
 }
 const boyPace=tread(boyKeys),emPace=tread(emKeys)
+// Moving the seated pose changes the integrated distance used to time all
+// later footsteps. Stage the landing and rise on a separate pose track and
+// leave the original keys as the reference for stride, foley and powder.
+const stagedEm=emKeys.map(([t,p])=>{
+ const x=t===8 ? -.107 : t===8.32 ? -.248 : t>=8.6&&t<=15.3 ? -.294 : t===15.85 ? -.266 : null
+ return [t,x===null ? p : pose(p,{at:[x,p.at[1],p.at[2]]})]
+})
 function boyAt(t){
  let P=stride(through(t,boyKeys),boyPace,t,t<16||t>PART1)
  const clap=during(t,10.75,13.35,.25),c=(.5-.5*cos(t*15))*clap,b=sin(t*2.05+1),diz=during(t,24.1,28.4,.5),laugh=during(t,10.6,13.4)+during(t,29.6,31.4),j=sin(t*18+1)*laugh
  P=add(P,{Lh:[.075*c,-.01*c,0],Rh:[-.075*c,-.01*c,0],spine:[.012*b+.014*j,0,.03*sin(t*3.1)*diz],tilt:[.03*sin(t*2.6)*diz,0,.05*sin(t*3.1)*diz],head:[-.012*j+.05*cos(t*3.1)*diz,.03*sin(t*.8),.09*sin(t*3.1+.8)*diz],
   hips:[.018*sin(t*3.1)*diz,0,0],Rk:[0,.02*sin(t*3.1)*diz,.02*cos(t*3.1)*diz]})
  if(diz>0)P=add(P,{Rh:[.02*sin(t*6)*diz,.05*sin(t*5)*diz,0],Lh:[0,.05*sin(t*5+2)*diz,0]})
+ if(t>13.54&&t<17.61)P=supporting(t,P)
  const lid=[9.7,12,14.9,20.6,21.7,32.1].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0);P.face[4]=Math.max(P.face[4],lid);return P
 }
 
@@ -247,7 +344,7 @@ const camKeys=[[0,shot([.7,1.25,8.2],[.02,.98,0],24,.055)],[3,shot([-.5,1.16,6.9
  [8.3,shot([.1,.92,7],[-.02,.68,.1],24,.0)],[9.8,shot([.1,1.42,8.6],[.05,.98,0],24)],[13.4,shot([.0,1.4,8.1],[.06,.95,0],24)],
  [15.4,shot([.1,1.2,7],[.04,.86,.2],24)],[17.3,shot([-.1,1.3,7.4],[0,.98,.25],24)],[19.2,shot([.02,1.28,8.1],[-.02,.98,.25],24)],[22.4,shot([-.1,1.25,7.9],[-.02,.98,.25],24)],
  [23.25,shot([-.12,1.24,8.5],[-.05,1.03,.2],24)],[24.4,shot([.04,1.3,9.7],[.045,1.09,.2],24)],[28.4,shot([.1,1.3,9.4],[.045,1.08,.2],24)],[31.4,shot([0,1.26,7.2],[.02,1.0,.25],24)],[34,shot([0,1.26,6.9],[.02,1.0,.25],24)]]
-const bough=(...b)=>({b:b.flat()}),day=k=>[[-1.75-k,.6,-.12,.5],[1.75+k,.46,.1,.5],[-1.75-k,.62,-.12,.52],[1.7+k,.84,-.05,.5]],eve=k=>[[-1.75-k*.4,-.84-k,.3,.54],[1.75+k*.4,-.78-k,-.3,.54]]
+const bough=(...b)=>({b:b.flat()}),day=k=>[[-1.75-k,.6,-.12,.5],[1.92+k,.56,.1,.5],[-1.75-k,.62,-.12,.52],[1.86+k,.94,-.05,.5]],eve=k=>[[-1.75-k*.4,-.84-k,.3,.54],[1.75+k*.4,-.78-k,-.3,.54]]
 const ridge0=[[-1.75,-.74,.3,.52],[4,.46,.1,.5],[-1.8,.6,-.12,.5],[4,.84,-.05,.5]]
 const boughKeys=[[0,bough(...ridge0,...eve(1))],[6.8,bough(...ridge0,...eve(1))],[8.4,bough([-1.9,-1.9,.3,.52],[3,.46,.1,.5],[-1.75,.6,-.12,.52],[3,.84,-.05,.5],...eve(1))],[9.6,bough([-1.9,-1.9,.3,.52],...day(0).slice(1),...eve(1))],
  [22.2,bough([-1.9,-1.9,.3,.52],...day(0).slice(1),...eve(1))],[23.2,bough([-1.9,-1.9,.3,.52],...day(2).slice(1),...eve(1))],[24.6,bough([-1.9,-1.9,.3,.52],...day(2).slice(1),...eve(0))],[34,bough([-1.9,-1.9,.3,.52],...day(2).slice(1),...eve(0))]]
@@ -265,7 +362,10 @@ const place=(o,p,q,s=one)=>{o.position.copy(p);o.quaternion.copy(q);o.scale.copy
 const euler=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
 const blendTo=(o,fromM,toP,toQ,w,arc,spin=0)=>{const p=V(),q=new T.Quaternion(),s=V();fromM.decompose(p,q,s);p.lerp(toP,w);p.y+=arc*4*w*(1-w);q.slerp(toQ,w);if(spin)q.multiply(euler(spin*w*(1-w)*4,0,0));place(o,p,q,s)}
 
-const kit={scene,camera,gl,isMob,headless,props,free,girl,boy,env,em:null,ski,anh,outfit,old:{skis,poles,helmet,ball,man,sign,dust,splat,stars},step,during,rnd,place,euler,burst:null}
+const physics=createWorldPhysics(),director=createWorldDirector(),post=createWorldPost(scene,camera,gl,env,{isMob})
+const aiActors=createAiActors(scene,{autoLoad:query.get('ai')==='1'})
+if(query.get('ai')==='1')await aiActors.ready
+const kit={scene,camera,gl,isMob,headless,props,free,girl,boy,env,em:null,ski,anh,outfit,old:{skis,poles,helmet,ball,man,sign,dust,splat,swirl,stars},step,during,rnd,place,euler,burst:null,physics,director,fwBounce:{color:new T.Color('#ffd99a'),flash:0}}
 next.init(kit)
 
 // ---- Stage 2 background progressive loading (Anh.glb + Em-LongHair.glb) in live browser mode
@@ -286,7 +386,7 @@ if(!headless&&!stage2Ready){
  })
  const boyP=loadRetry('Anh').then(anhScene=>{
   attachBoyScene(anhScene)
-  kit.boy=boy;kit.anh=anh;kit.old.splat=splat
+  kit.boy=boy;kit.anh=anh;kit.old.splat=splat;kit.old.swirl=swirl
   if(window.story)window.story.actors.boy=boy
   boyReady=!!boy
  })
@@ -298,44 +398,64 @@ if(!headless&&!stage2Ready){
  }).catch(err=>{console.warn('Stage 2 load failed:',err)})
 }
 
-let held=null
+
 function draw(t,liveTime=null){
  t=Math.max(0,Math.min(LENGTH,t))
  const clockTime=liveTime??t
- const rest=ahead(t),P=emAt(t),B=boy?boyAt(t):null
+ const rest=ahead(t),P=director.applyToPose('em',emAt(t)),B=boy?director.applyToPose('anh',boyAt(t)):null
  if(B)B.at=[B.at[0]+rest.x,B.at[1],B.at[2]+rest.z]
- // Hands meet for the pull; his glove finds her sleeve for the brushing.
- const grip=V(.2,.54,.46).lerp(V(.1,.68,.44),step(t,15.3,16.2)),join=during(t,14.75,16.55,.45),dab=during(t,19.1,22.2,.45)
- const peace=step(t,31.6,32.8),mid=V(.03,.585,.33),hands={girl:{L:peace?{to:mid,w:peace}:{to:grip,w:join}},boy:{}}
- if(peace&&boy)hands.boy.R={to:mid.clone().add(V(.055,.0,.01)),w:peace}
- if(t>PART1&&boy)next.reach(t,hands,P,B)
+ const tb=next.toBaseT(t),hands={girl:{},boy:{}}
+ if(boy&&tb>=62)next.reach(t,hands,P,B)
+ aiActors.prepare({girl,boy,ski,anh,kit})
+ const aiOn=aiActors.active&&aiActors.loaded
+ // Evaluate the release independently of frame order. Restore the normal
+ // pose below before computing attachments and procedural secondary motion.
+ let release=null,impact=null,throwRotation=null
+ const cheek=()=>boy.bones.Head.localToWorld(V(aiOn?-.075:-.23,aiOn?.095:.13,aiOn?.095:.22))
+ if(t>=THROW&&t<HIT&&boy){
+  const pose=director.applyToPose('em',emAt(THROW))
+  girl.apply(pose)
+  if(aiOn)aiActors.solve({girl,boy:null,P:pose,B:null,hands:{},tb:THROW,t:THROW})
+  contact.catchSnow(THROW,girl,aiOn,THROW)
+  release=contact.ballAnchor(THROW,girl,aiOn)
+  throwRotation=girl.bones.Hand_R.getWorldQuaternion(new T.Quaternion())
+  // Aim at the future cheek, so a recoil cannot drag the flying ball.
+  const reaction=director.applyToPose('anh',boyAt(HIT)),atImpact=ahead(HIT)
+  reaction.at=[reaction.at[0]+atImpact.x,reaction.at[1],reaction.at[2]+atImpact.z]
+  boy.apply(reaction)
+  if(aiOn)aiActors.solve({girl:null,boy,P:null,B:reaction,hands:{},tb:HIT,t:HIT})
+  impact=cheek()
+ }
  girl.apply(P,hands.girl)
- const arm=girl.bones.Arm_L.getWorldPosition(V()).add(V(.07,.03+.028*sin(t*9),.1+.03*cos(t*9)))
+ const arm=girl.bones.Arm_L.getWorldPosition(V()).add(V(.07,.03+.028*sin(t*9),.125+.03*cos(t*9)))
  if(boy){
-  if(!peace)hands.boy.R=join>0?{to:grip.clone().add(V(.03,.012,.0)),w:join}:{to:arm,w:dab}
+  if(t>19.1&&t<22.2)hands.boy.R={to:arm,w:during(t,19.1,22.2,.45)}
   boy.apply(B,hands.boy)
  }
- const head=girl.bones.Head.matrixWorld
+
+ let finishAiHands=null
+ if(aiOn){
+  finishAiHands=aiActors.solve({girl,boy,P,B,hands,tb,t})
+ }
+
  // Skis pop off and land crossed behind her.
- skis.forEach(({o,bone,m},i)=>{const from=M.multiplyMatrices(bone.matrixWorld,m).clone(),w=step(t,7.72+i*.08,8.5+i*.1)
-  blendTo(o,from,V(-.66+i*.13,.088+i*.034,-.42).add(rest),euler(i?.05:.02,i?.72:1.42,i?.06:0),w,.42,i?.9:-.7)})
- poles.forEach(({o,grip:g,k},i)=>{const p=g.getWorldPosition(V()),d=girl.dir(P[k+'q']),len=T.MathUtils.clamp(d.y<-.25?p.y/-d.y:.66,.6,.74),w=step(t,14+i*.12,14.6+i*.12)
-  const from=new T.Matrix4().compose(p,new T.Quaternion().setFromUnitVectors(V(0,-1,0),d),V(1,len/.62,1))
-  blendTo(o,from,i?V(-.5,.03,.3):V(-.56,.035,.08),new T.Quaternion().setFromUnitVectors(V(0,-1,0),V(-.86,-.02,i?-.5:-.2).normalize()),w,.12)})
- // Helmet lifts, hair drops free with a small bounce.
- const up=step(t,17.12,17.55),off=step(t,17.55,18.25),hm=M.copy(head).multiply(new T.Matrix4().compose(V(0,.24*up,.02*up),euler(-.12*up,0,0),one)).clone()
- blendTo(helmet,hm,V(-1.02,-.1,-.85),euler(-.12,.9,.1),off,.3);if(t>18.25&&t<18.7)helmet.position.y+=.05*Math.abs(sin((t-18.25)*7))*(1-(t-18.25)/.45)
- const loose=t>17.3&&!!outfit.hair
- if(outfit.hair)outfit.hair.visible=loose
+ skis.forEach(({o,bone,m},i)=>{
+  const from=M.multiplyMatrices(bone.matrixWorld,m).clone(),w=step(t,7.72+i*.08,8.5+i*.1)
+  if(aiOn)from.multiply(new T.Matrix4().makeTranslation(0,-.049,0))
+  blendTo(o,from,V(-.66+i*.13,.088+i*.034,-.42).add(rest),euler(i?.05:.02,i?.72:1.42,i?.06:0),w,.42,i?.9:-.7)
+ })
+ // Scalp-locked hair unfurl (ZERO rigid scale squash, ZERO rigid wig rotation! Crown & bangs stay 100% welded to Head!)
+ const loose=t>17.24&&!!outfit.hair
+ if(outfit.hair){
+  outfit.hair.visible=loose
+  outfit.hair.scale.set(1,1,1)
+  outfit.hair.rotation.set(0,0,0)
+ }
  outfit.short.visible=!loose
- if(loose){const u=Math.min(1,(t-17.3)/.9),spring=1-Math.exp(-6*u)*cos(u*11);outfit.hair.scale.set(1,.55+.45*spring,1)
-  outfit.hair.rotation.set(.03*sin(t*2.1),0,.1*sin((t-17.6)*9)*during(t,17.6,19,.3)+.018*sin(t*1.7)+.05*sin(t*10)*during(t,24.6,28.6))}
+ const hairUnfurl=loose?step(t,17.24,17.82):0
  // Snowball: packed behind her back, thrown, then all over his cheek.
- const hand=girl.bones.Grip_R.getWorldPosition(V()).add(V(-.085,.0,.0).multiplyScalar(1-step(t,22.5,22.95)))
- const face0=boy?boy.bones.Head.localToWorld(V(-.23,.13,.22)):V(.4,1.0,.2)
+ const face0=boy?cheek():V(.4,1.0,.2)
  ball.visible=!!boy&&t>18.75&&t<HIT
- if(ball.visible){if(t<THROW)held=hand.clone();else{girl.apply(emAt(THROW));held=girl.bones.Grip_R.getWorldPosition(V());girl.apply(P)}
-  const w=Math.max(0,(t-THROW)/(HIT-THROW)),p=held.lerp(face0,w);p.y+=.3*w*(1-w);place(ball,p,euler(t*9*(t>THROW),0,0),V(1,1,1).multiplyScalar(.92*step(t,18.75,19.15)))}
  if(splat){
   const stick=t<HIT?0:Math.min(1,(t-HIT)/.08),slide=step(t,28.45,28.75);splat.visible=stick*(1-slide)>.01
   splat.children.forEach((m,i)=>m.scale.setScalar(m.userData.s*(1+.3*Math.exp(-(t-HIT)*7))*stick*(1-slide)*(1-.25*step(t,25+i*.3,28))));splat.position.y=-.03*step(t,25,28.4)
@@ -362,29 +482,79 @@ function draw(t,liveTime=null){
   burst(80,600,t-HIT,1.0,face0,V(-.75,.55,.6),1.5,1.05,.026,out);burst(30,800,t-28.5,.9,face0,V(-.1,.2,.4),.6,.7,.026,out)
  }
  burst(34,950,t-8.78,.8,V(-.6,.05,-.95),V(0,1,.2),1.1,1,.026,out)
- burst(18,900,t-18.25,.6,V(-1.02,.04,-.85),V(0,.8,.2),.7,1,.018,out)
+ burst(18,900,t-18.35,.6,V(-.78,.04,-.14).add(rest),V(0,.8,.2),.7,1,.018,out)
+ // Subtle snow-powder kick puffs right off planted heels during walking (Cocoa walk & Y-Fork walk, zero extra draw calls!)
+ {const tbWalk=next.toBaseT(t)
+  if((tbWalk>60.55&&tbWalk<61.85)||(tbWalk>97.5&&tbWalk<116.5)){
+   for(const [idxA,act,pc] of [[0,girl,emPace],[1,boy,boyPace]]){
+    if(!act)continue
+    const stepIdx=Math.floor(pc(t)/.24),phase=(pc(t)/.24)-stepIdx
+    const ageS=phase*.48
+    if(ageS>=0&&ageS<.32){
+     const footB=act.bones[stepIdx%2?'Sole_L':'Sole_R']
+     if(footB){
+      const fp=footB.getWorldPosition(V());fp.y=Math.max(.02,fp.y)
+      burst(7,1200+idxA*300+stepIdx*17,ageS,.34,fp,V(0,.65,.15),.45,.85,.011,out)
+     }
+    }
+   }
+  }
+ }
  kit.burst=(n,seed,age,life,at,dir,speed,spread,size)=>burst(n,seed,age,life,at,dir,speed,spread,size,out)
  kit.liveTime=clockTime
+ kit.fwBounce.flash=0
+ contact.poppers(t,girl,boy,aiOn,true)
  next.frame(t,kit)
+ finishAiHands?.()
+ // 3-Chain 240 Hz Verlet hair + scarf + 2nd-order body spring + 480 Hz terrain ski suspension + coherent 3D wind + foley audio
+ const phys=physics.update({t,tb,animT:clockTime,girl,boy,scroll:s,heading:{x:H.x,y:H.z},turnVal:turn(s),override:director.state,sampleEmPose:emAt,sampleBoyPose:boy?boyAt:null,hairUnfurl})
+ contact.poles(t,girl,P,aiOn,poles,blendTo)
+ contact.lift(t,girl,aiOn,helmet,rest)
+ contact.catchSnow(t,girl,aiOn,THROW)
+ if(ball.visible){
+  // Ease off the fingertips over the first few frames, then fly free.
+  const u=Math.max(0,(t-THROW)/(HIT-THROW))
+  const w=u*(1-.38*(1-u)**10)
+  const p=release?release.lerp(impact,w):contact.ballAnchor(t,girl,aiOn)
+  p.y+=.5*9.81*(HIT-THROW)**2*w*(1-w)
+  const gripRotation=throwRotation||girl.bones.Hand_R.getWorldQuaternion(new T.Quaternion())
+  place(ball,p,gripRotation.multiply(euler(Math.max(0,t-THROW)*6,0,0)),V(1,1,1).multiplyScalar((aiOn?.62:.92)*step(t,18.75,19.15)))
+ }
+ contact.poppers(t,girl,boy,aiOn,false)
+ contact.pair(t,tb,girl,boy,aiOn)
+ kit.updateFoley?.({t,tb,telemetry:phys.telemetry,emDist:emPace(t),boyDist:boyPace(t)})
  for(let i=0;i<bits.count;i++){const b=out[i];bits.setMatrixAt(i,b?M.compose(b[0],q0,V(b[1],b[1],b[1])):M.makeScale(0,0,0))}
  bits.instanceMatrix.needsUpdate=true
- // Camera and set
- const c=through(t,camKeys),wide=Math.max(1,.5/camera.aspect);camera.position.set(...c.p).sub(V(...c.l)).multiplyScalar(wide).add(V(...c.l))
- const shake=t>8.2&&t<8.8?.02*(1-(t-8.2)/.6)*sin(t*70):0;camera.position.y+=shake+.008*sin(t*.8);camera.up.set(sin(c.r[0]),cos(c.r[0]),0);camera.lookAt(...c.l);camera.fov=c.f[0];camera.updateProjectionMatrix()
- const b=through(t,boughKeys).b,look={time:clockTime,dusk:step(t,21.2,24.4),scroll:s,end:END,heading:{x:H.x,y:H.z},track:1-step(t,18,20)*.6,feet:step(t,9.5,14),frame:[0,4,8,12,16,20].map(i=>b.slice(i,i+4))}
+ // Camera and set (480 Hz spring-damped camera suspension + non-destructive Director camera overrides)
+ const c=through(t,camKeys),wide=Math.max(1,.5/camera.aspect),lookAtV=V(...c.l)
+ // Ease out to keep his outside shoulder and her balancing hand
+ // within the portrait frame during the wider support stance.
+ const twoShot=step(t,13.38,14.84)*(1-step(t,16.43,17.96))
+ lookAtV.x-=(aiOn ? .077 : .014)*twoShot
+ camera.position.set(...c.p)
+ camera.position.z+=(aiOn ? 1.97 : 2.65)*twoShot
+ // Follow the turn into the stall just long enough to see the release.
+ camera.position.x+=1.22*step(t,66.14,67.83)*(1-step(t,68.05,69.71))
+ camera.position.sub(lookAtV).multiplyScalar(wide).add(lookAtV)
+ camera.position.y+=.008*sin(t*.8);camera.up.set(sin(c.r[0]),cos(c.r[0]),0);camera.lookAt(lookAtV);camera.fov=c.f[0];camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ director.applyToCamera(camera,lookAtV,phys);camera.updateMatrixWorld()
+ const b=through(t,boughKeys).b,look={time:clockTime,dusk:step(t,21.2,24.4),scroll:s,end:END,heading:{x:H.x,y:H.z},track:1-step(t,18,20)*.6,feet:step(t,9.5,14),frame:[0,4,8,12,16,20].map(i=>b.slice(i,i+4)),wind:phys.wind}
  if(t>PART1)next.look(t,look)
+ director.applyToLook(look,kit.fwBounce.color,kit.fwBounce.flash)
  env.update(look)
- gl.render(scene,camera)
+ kit.updateAnimeLook?.(tb,{dusk:look.dusk,night:look.night,styleMode:look.styleMode,moodTint:director.state.moodTint,fwColor:look.fwColor,fwFlash:look.fwFlash})
+ aiActors.finalize({girl,boy,ski,anh,physics,kit,t})
+ post.render({girl,boy,dusk:look.dusk,night:look.night,styleMode:look.styleMode})
 }
 
 // ---- captions appear with the action
 const LINES=[[.5,6.5,'Anh vẽ tặng em một mùa đông<br>có tuyết. Ấy, chậm thôi em ơi!'],[9.4,13.5,'Tiếp đất thì… 1 điểm.<br>Còn nụ cười này, <b>100/100!</b>'],[19,22.6,'Đứng yên anh phủi tuyết cho.<br>Ơ, tay kia em giấu gì đấy?'],[24.5,29.6,'Anh phủi có tí tuyết thôi mà…<br>Em ném anh cả cục luôn à?'],...next.lines]
 let shown=-1
 function caption(t){const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)return;shown=i;line.classList.toggle('on',i>=0);if(i>=0)line.innerHTML=LINES[i][2]}
-function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)}
 addEventListener('resize',size);size()
 document.body.classList.add('ready')
-window.story={part1:PART1,draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene}
+window.story={part1:PART1,get cafeGroup(){return kit.cafe?.group},draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene,physics,director,aiActors}
 if(query.has('t')){story.draw(+query.get('t'));document.title='done'}
 else if(!query.has('sheet')){
  let clock=0,liveTime=0,last=performance.now(),playing=false,started=false,ended=false,holding=false,buffering=false,wakeLock=null
@@ -595,13 +765,25 @@ else if(!query.has('sheet')){
    ended=false;clock=Math.max(0,clock-2);for(const g of ACTION_GATES)if(clock<g.t-.5)doneGates.delete(g.id);shown=-1;syncFinaleUI();window.__seekGiftAudio?.(clock)
   }
  })
+ // Bind Director Studio live controls (hidden in default gift; opens via ?studio=1 or Shift+D)
+ director.bind({
+  getClock:()=>clock,
+  setClock:tNew=>{jumpTo(tNew)},
+  togglePause,
+  isPaused:()=>!playing,
+  getLength:()=>LENGTH,
+  getTelemetry:()=>physics.telemetry,
+  getRenderInfo:()=>gl.info.render,
+  redraw:()=>{if(!started){draw(0,liveTime);return}draw(clock,(ended||holding||buffering||activeGate||!playing)?liveTime:clock);caption(clock)}
+ })
  // Render first frame smoothly behind the gate so GPU shaders warm up before tap!
  story.draw(0)
  gl.setAnimationLoop(now=>{
-  const dt=Math.min(.05,(now-last)/1000);last=now
-  if(!started){veil.style.opacity='0';return}
+  const dtRaw=Math.min(.05,(now-last)/1000);last=now
+  if(!started){veil.style.opacity='0';director.tickHUD(0);return}
+  const dt=dtRaw*(director.state.timeScale||1)
   if(playing){
-   liveTime+=dt
+   liveTime+=dtRaw
    if(!ended&&!holding&&!activeGate){
     // Softly hold clock before Anh (8.0s) or LongHair (17.0s) if Stage 2 is still downloading on ultra-slow 3G
     const needBoy=clock>=7.95&&(!boyReady||!stage2Ready)
@@ -624,8 +806,9 @@ else if(!query.has('sheet')){
    }
   }
   veil.style.opacity=1-step(clock,0,.7)
-  draw(clock,(ended||holding||buffering||activeGate)?liveTime:clock)
+  draw(clock,(ended||holding||buffering||activeGate||!playing)?liveTime:clock)
   caption(clock)
   bar.style.transform=`scaleX(${clock/LENGTH})`
+  director.tickHUD(clock)
  })
 }
