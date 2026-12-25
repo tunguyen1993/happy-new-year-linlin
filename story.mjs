@@ -4,14 +4,14 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
-import {world} from './story-world.mjs?v=2027v11'
+import {world} from './story-world.mjs?v=2027v12'
 import {createWorldPhysics} from './world-physics.mjs?v=2027v11'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v6'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v6'
-import * as next from './story-next.mjs?v=2027v11'
-import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v11'
+import * as next from './story-next.mjs?v=2027v12'
+import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v12'
 import {createValley} from './set-valley.mjs?v=2027v11'
 // Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
 const PART1=34,LENGTH=PART1+next.EXTRA,V=(...a)=>new T.Vector3(...a),sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -383,10 +383,14 @@ let sets
 const markSets=()=>{sets=next.sets();plates.setBelow([env.sky,...env.mountains.map(m=>m[0]),...env.trees.map(t=>t[0]),...['village','honest','yfork'].flatMap(k=>sets[k])])}
 markSets();plates.warm(gl);valley.warm(gl)
 if(headless)await Promise.all([plates.ready(),next.ready(),valley.ready])
-function updatePlates(tb,travel,reach){
+function updatePlates(tb,travel,reach,fork=0){
  const {covered,spec}=plates.update(tb,travel,reach)
  if(valley.update(tb))for(const [m] of [...env.mountains,...env.trees])m.visible=false
- else for(const [m] of env.mountains)m.visible=!covered
+ else{
+  // set-valley.mjs resets crest to 0 whenever the valley is off; apply the Y-fork snow horizon right after.
+  if(fork>.001)env.snow.crest.value.set(30.5,0)
+  for(const [m] of env.mountains)m.visible=!covered
+ }
  if(PLATES_ON)for(const b of env.boughs)b.visible=false
  if(covered){for(const [m] of env.trees)m.visible=false;for(const k of spec.hides||[])for(const o of [sets[k]].flat())if(o)o.visible=false}
 }
@@ -569,7 +573,7 @@ function draw(t,liveTime=null){
  if(t>PART1)next.look(t,look)
  director.applyToLook(look,kit.fwBounce.color,kit.fwBounce.flash)
  env.update(look)
- updatePlates(tb,END-s,Math.max(...[girl,boy].map(A=>A?A.root.position.distanceTo(camera.position):0)))
+ updatePlates(tb,END-s,Math.max(...[girl,boy].map(A=>A?A.root.position.distanceTo(camera.position):0)),look.fork||0)
  kit.updateAnimeLook?.(tb,{dusk:look.dusk,night:look.night,styleMode:look.styleMode,moodTint:director.state.moodTint,fwColor:look.fwColor,fwFlash:look.fwFlash})
  aiActors.finalize({girl,boy,ski,anh,physics,kit,t})
  // Boots on the ground sink 1.4 cm into the powder; nobody on skis, sitting or up on the hill is touched.
@@ -578,7 +582,7 @@ function draw(t,liveTime=null){
   const gap=Math.min(...['Sole_L','Sole_R'].map(n=>{const p=A.bones[n].getWorldPosition(V());return p.y-env.snow.base(p.x,p.z,t)}))
   if(gap<.045){A.root.position.y-=gap+.014;A.root.updateMatrixWorld(true)}
  }
- env.snow.update({t,scroll:s,track:look.track,actors:[girl,boy]})
+ env.snow.update({t,scroll:s,track:look.track,fork:look.fork||0,actors:[girl,boy]})
  post.render({girl,boy,dusk:look.dusk,night:look.night,styleMode:look.styleMode})
 }
 
@@ -589,7 +593,7 @@ function caption(t){const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)ret
 function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)}
 addEventListener('resize',size);size()
 document.body.classList.add('ready')
-window.story={part1:PART1,get cafeGroup(){return kit.cafe?.group},draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene,physics,director,aiActors,snow}
+window.story={part1:PART1,get cafeGroup(){return kit.cafe?.group},draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene,physics,director,aiActors,snow,fork:env.snow.fork}
 if(query.has('t')){story.draw(+query.get('t'));document.title='done'}
 else if(!query.has('sheet')){
  let clock=0,liveTime=0,last=performance.now(),playing=false,started=false,ended=false,holding=false,buffering=false,wakeLock=null

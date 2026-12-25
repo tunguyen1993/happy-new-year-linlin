@@ -6,7 +6,7 @@ import {pose} from './story-actor.mjs'
 import {setupAnimeLook} from './anime-look.mjs?v=2027v6'
 import {setupInteract} from './interact.mjs'
 import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v11'
-import {createOutdoorActs} from './set-acts.mjs?v=2027v11'
+import {createOutdoorActs} from './set-acts.mjs?v=2027v12'
 import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v11'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
@@ -361,13 +361,14 @@ export const cam=(last,shot)=>mapKeys([
  [69.90,shot([CAFE_X,1.36,6.86],[CAFE_X,1.47,CAFE_Z],24,0)],
  [78.80,shot([CAFE_X,1.36,7.02],[CAFE_X,1.47,CAFE_Z],24,0)],
  [87.40,shot([CAFE_X,1.36,6.92],[CAFE_X,1.47,CAFE_Z],24,0)],
- // Scenes 13-15: close behind the two of them at first, then pull back to show the road dividing when Anh names it
- // ("mình sẽ đi về hai phía", t = 123 s), and come close again for the last lines. The camera stays level so the painting sits still.
+ // Scenes 13-15: close behind the two of them before t=118 and after t=136; rise smoothly to [0,3.4,9]->[0,2.05,-2.4]
+ // during t=122-133 so the split and both diverging roads read clearly above both heads.
  [90.20,shot([0,1.60,8.70],[0,1.60,-1.0],24,0)],
  [95.80,shot([0,1.60,8.10],[0,1.60,-1.6],24,0)],
- [100.40,shot([0,1.62,7.70],[0,1.62,-2.0],24,0)],
- [104.20,shot([0,2.32,10.30],[0,2.32,-2.2],24,0)],
- [109.60,shot([0,2.30,9.70],[0,2.30,-2.9],24,0)],
+ [99.27,shot([0,1.62,7.70],[0,1.62,-2.0],24,0)],
+ [102.44,shot([0,3.40,9.00],[0,2.05,-2.4],24,0)],
+ [108.97,shot([0,3.40,9.00],[0,2.05,-2.4],24,0)],
+ [111.00,shot([0,1.72,6.85],[0,1.72,-3.4],24,0)],
  [115.80,shot([0,1.66,6.50],[0,1.66,-3.8],24,0)],
  [117.90,shot([0,1.62,6.20],[0,1.62,-3.84],24,0)],
  [118.60,shot([0,1.56,5.95],[0,2.10,-4.6],24,0)],
@@ -1017,8 +1018,8 @@ export function look(t,set){
  set.night=ss(tb,34.0,35.5)
  set.aurora=ss(tb,98.0,102.0)*(1-ss(tb,119.5,120.3))*1.0+ss(tb,119.9,121.9)*.45
  set.hideCenterTrees=(tb>=48.0&&tb<59.6)||(tb>=90.35&&tb<139.3)
- // The Y-fork gets its own sparse moving footprints. Remove the ground shader's
- // repeating procedural shoe pattern here so the foreground reads as soft snow.
+ // The Y-fork gets its own sparse moving footprints and shader-carved diverging road.
+ set.fork=ss(tb,88.0,90.1)*(1-ss(tb,119.1,119.9))
  if(tb>=90.35&&tb<139.3)set.feet=0
 
  const hideBough=ss(tb,34.0,34.75)

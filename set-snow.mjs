@@ -10,8 +10,18 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(x,a,b)=>{const u=clamp((x
 const FRONT=[[-.70,1.80,.36,.40,.125],[.56,2.70,.40,.46,.165],[-.32,3.65,.36,.40,.12],[-1.05,2.9,.32,.38,.12]]
 const HOME=[...FRONT,[.05,-1.62,.58,.55,.085],[1.22,-2.05,.55,.52,.12],[-1.62,-.98,.36,.42,.10],[.48,-3.05,.55,.62,.13],[-.78,-3.25,.46,.55,.115],
  [2.3,-.75,.55,.6,.13],[-1.95,2.15,.46,.5,.105],[-2.75,3.1,.5,.55,.12],[-2.65,-1.75,.55,.55,.12],[1.75,3.9,.6,.6,.12],[.15,-4.6,.6,.7,.13],[-3.4,-1.5,.5,.5,.1]]
-const FORK=[...FRONT,[-1.02,-1.85,.33,.62,.12],[.98,-2.45,.34,.70,.13],[-1.0,-3.65,.34,.75,.13],[1.12,-.75,.36,.50,.11],[1.05,-4.25,.38,.75,.14],[-1.1,-5.4,.42,.8,.14],
- [1.95,-1.7,.55,.7,.15],[-2.0,-2.6,.55,.7,.15],[1.6,-5.9,.6,.9,.15],[0,-6.1,.6,.7,.10]]
+const FORK=[[-1.18,1.80,.36,.40,.125],[1.18,2.70,.40,.46,.165],[-1.12,3.65,.36,.40,.12],[-1.25,2.9,.32,.38,.12],
+ [-1.02,-1.85,.33,.62,.12],[.98,-2.45,.34,.70,.13],[-1.0,-3.65,.34,.75,.13],[1.12,-.75,.36,.50,.11],[1.05,-4.25,.38,.75,.14],[-1.1,-5.4,.42,.8,.14],
+ [1.95,-1.7,.55,.7,.15],[-2.0,-2.6,.55,.7,.15],[1.6,-5.9,.6,.9,.15],[-1.55,-6.2,.55,.8,.13]]
+
+// Single source of truth for the Y-fork snow road: [x, z, width] in world metres.
+// Both the snow shader and `story.fork` read directly from this object.
+const FORK_SPLIT=[0,-15]
+const FORK_STEM=[[0,10,1.48],[0,2,1.44],[0,-7,1.38],[0,-15,1.34]]
+const FORK_LEFT=[[0,-15,1.34],[-.50,-15.82,1.32],[-1.00,-16.93,1.31],[-1.52,-18.38,1.29],[-2.07,-20.18,1.27],[-2.66,-22.36,1.25],[-3.31,-24.96,1.24],[-4.04,-27.99,1.22],[-4.85,-31.50,1.20],[-6.00,-35.50,1.18]]
+const FORK_RIGHT=FORK_LEFT.map(([x,z,w])=>[-x,z,w])
+export const FORK_ROAD={split:FORK_SPLIT,stem:FORK_STEM,left:FORK_LEFT,right:FORK_RIGHT,lamps:[]}
+const glslPts=arr=>arr.map(([x,z,w])=>`vec3(${x.toFixed(3)},${z.toFixed(3)},${w.toFixed(3)})`).join(',')
 const HILL=[[-.10,2.36,.62,.15,.055],[.98,2.50,.40,.22,.11],[-1.05,2.45,.34,.20,.08],[.06,3.10,.40,.28,.15],[-.35,2.85,.16,.12,.035]]
 // The hilltop of the fireworks: big soft shoulders along the crest, behind the camera of every other shot.
 const TOP=[...HOME,[-4.6,13.2,4.2,2.5,.62],[2.9,14.6,4.6,2.3,.50],[8.6,9.0,3.0,3.6,.60],[-11.6,3.4,2.6,4.2,.62],[11.8,-1.5,2.6,4.0,.55]]
@@ -25,7 +35,7 @@ export function createSnow({scene,atmo}){
   uM:{value:Array.from({length:MAX},()=>new T.Vector4())},uA:{value:new Array(MAX).fill(0)},
   uP:{value:Array.from({length:PRINTS},()=>new T.Vector4(0,-99,0,1))},uPn:{value:0},
   uB:{value:Array.from({length:4},()=>new T.Vector4(0,-99,0,1))},uBw:{value:new T.Vector4()},
-  uGFade:{value:new T.Vector4(1e3,2e3,1,0)},uScroll:{value:new T.Vector2()},uTrack:{value:0},uCrest:{value:new T.Vector2()},
+  uGFade:{value:new T.Vector4(1e3,2e3,1,0)},uScroll:{value:new T.Vector2()},uTrack:{value:0},uFork:{value:0},uCrest:{value:new T.Vector2()},
   uLit:{value:new T.Color('#c3d3f0')},uMid:{value:new T.Color('#8fa6d4')},uShade:{value:new T.Color('#4b64a0')},
   uFwCol:atmo.fwColor,uFwFlash:atmo.fwFlash,uTime:atmo.time,uMist:atmo.mist
  }
@@ -78,21 +88,53 @@ export function createSnow({scene,atmo}){
   s.vertexShader='varying vec3 vW;'+MOUND+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    for(int i=0;i<${MAX};i++)if(uA[i]>0.)transformed.y+=uA[i]*bell(transformed.xz-uM[i].xy,uM[i].zw);
    vW=transformed;`)
-  s.fragmentShader='varying vec3 vW;'+MOUND+`
-   uniform vec2 uCrest;uniform vec4 uP[${PRINTS}],uB[4],uBw,uGFade;uniform int uPn;uniform vec2 uScroll;uniform float uTrack,uFwFlash,uTime;uniform vec3 uLit,uMid,uShade,uFwCol,uMist;
+  s.fragmentShader='varying vec3 vW;\n'+MOUND+`
+   uniform vec2 uCrest;uniform vec4 uP[${PRINTS}],uB[4],uBw,uGFade;uniform int uPn;uniform vec2 uScroll;uniform float uTrack,uFork,uFwFlash,uTime;uniform vec3 uLit,uMid,uShade,uFwCol,uMist;
    const vec2 HEAD=vec2(${H[0].toFixed(5)},${H[1].toFixed(5)}),SUN=vec2(${LIGHT[0]},${LIGHT[1]});
+   const vec3 F_STEM[${FORK_STEM.length}]=vec3[${FORK_STEM.length}](${glslPts(FORK_STEM)});
+   const vec3 F_LEFT[${FORK_LEFT.length}]=vec3[${FORK_LEFT.length}](${glslPts(FORK_LEFT)});
+   const vec3 F_RIGHT[${FORK_RIGHT.length}]=vec3[${FORK_RIGHT.length}](${glslPts(FORK_RIGHT)});
    float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
    float lane(float s){return .34*sin(s*1.55);}
+   float segSD(vec2 p,vec3 a,vec3 b){vec2 ab=b.xy-a.xy;float t=clamp(dot(p-a.xy,ab)/max(1e-5,dot(ab,ab)),0.,1.);return length(p-(a.xy+ab*t))-mix(a.z,b.z,t)*.5;}
+   float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+   // Signed distance to the carved Y-fork road (<0 inside roadbed, 0 at snowbank rim, >0 outside). Independent of camera soft-fade.
+   float forkSD(vec2 p){
+    float ds=1e4,dl=1e4,dr=1e4;
+    for(int i=0;i<${FORK_STEM.length-1};i++)ds=min(ds,segSD(p,F_STEM[i],F_STEM[i+1]));
+    for(int i=0;i<${FORK_LEFT.length-1};i++)dl=min(dl,segSD(p,F_LEFT[i],F_LEFT[i+1]));
+    for(int i=0;i<${FORK_RIGHT.length-1};i++)dr=min(dr,segSD(p,F_RIGHT[i],F_RIGHT[i+1]));
+    float d=smin(ds,smin(dl,dr,.26),.18);
+    // Multi-octave wind-drifted snow breakup along the bank edges so the paths read as real packed winter snow, not rigid rails.
+    return d+(vn(p*.42+4.2)-.5)*.14+(vn(p*1.35+11.7)-.5)*.055+(vn(p*3.4+23.1)-.5)*.022;
+   }
+   // Carved cross-section: recessed 4.2 cm trodden roadbed + soft pillowy 6-8.5 cm snowbanks (gentle wide outer drift, crisp scalloped inner edge) + far snow swells.
+   float forkH(vec2 p,float dist,out float sd){
+    sd=forkSD(p);
+    float inR=1.-smoothstep(-.22,.10,sd);
+    float trough=-.042*inR;
+    // Steep-ish inner lip (0.20 m) for crisp light-vs-shadow read; wide soft outer snow drift (0.98 m) so there is zero double-rail gutter look!
+    float bw=sd<.26?.20:.98;
+    float nearSoft=.60+.40*smoothstep(6.,17.,dist);
+    float bank=(.060+.026*vn(p*.38+7.3))*nearSoft*exp(-pow((sd-.26)/bw,2.));
+    // Subtle trodden snow ripples & faint worn boot-scale depressions along the lane ahead of the actors.
+    float ahead=smoothstep(-4.5,-8.5,p.y);
+    float wear=(.0052*(vn(p*vec2(3.6,2.8)+1.7)-.5)+.0028*(vn(p*vec2(8.2,6.4)+9.2)-.5))*inR;
+    wear-=.0055*smoothstep(.58,.86,vn(p*vec2(3.4,2.5)+14.2))*inR*ahead;
+    float swell=.034*(vn(p*vec2(.22,.28)+3.7)-.5)*(1.-inR)*smoothstep(9.,21.,dist);
+    return (trough+bank+wear+swell)*uFork;
+   }
    float boot(vec2 p,vec4 b){vec2 d=p-b.xy;if(dot(d,d)>.07)return 0.;float f=dot(d,b.zw),s=d.x*b.w-d.y*b.z,r=length(vec2(s/(.056+.10*clamp(f,-.12,.12)),f/.105));float n=vn(p*34.+b.xy*5.);r+=.34*(n-.5);
     return -.024*(1.-smoothstep(.55,1.15,r))*(.8+.4*n)+.0045*exp(-pow((r-1.35)/.24,2.))*smoothstep(.35,.75,vn(p*17.+b.yx*9.));}
    // Everything finer than the mounds: lumps, wind crust, hollows, ski tracks, footprints.
-   float fine(vec2 p,float soft){
+   float fine(vec2 p,float soft,float pack){
     vec2 q=p+uScroll,w=vec2(q.x*.92+q.y*.39,-q.x*.39+q.y*.92);
-    float h=(.022*vn(w*vec2(1.5,2.2)+3.1)+.009*vn(w*vec2(3.6,4.6)+9.7)+.0022*vn(w*vec2(8.5,10.)))*soft;
+    float ps=soft*(1.-.72*pack);
+    float h=(.022*vn(w*vec2(1.5,2.2)+3.1)+.009*vn(w*vec2(3.6,4.6)+9.7)+.0022*vn(w*vec2(8.5,10.)))*ps;
     // wind-scooped hollows and crumbs, what makes powder read as powder
-    float n=vn(w*vec2(4.2,5.2)+21.3)*.6+vn(w*vec2(9.7,11.)+5.1)*.4,patch0=smoothstep(.46,.72,vn(w*vec2(.9,1.3)+40.));h-=.0052*smoothstep(.50,.80,n)*patch0*soft;
-    h+=(.0014*vn(q*24.)+.0007*vn(q*55.))*soft;
+    float n=vn(w*vec2(4.2,5.2)+21.3)*.6+vn(w*vec2(9.7,11.)+5.1)*.4,patch0=smoothstep(.46,.72,vn(w*vec2(.9,1.3)+40.));h-=.0052*smoothstep(.50,.80,n)*patch0*ps;
+    h+=(.0014*vn(q*24.)+.0007*vn(q*55.))*ps;
     if(uTrack>.01){float s=dot(p,HEAD),d=dot(p,vec2(HEAD.y,-HEAD.x)),sw=dot(q,HEAD),c=lane(sw)-lane(dot(uScroll,HEAD)),on=uTrack*(1.-smoothstep(-.18,.34,s))*exp(-max(0.,-s-.8)*.085);
      for(int i=0;i<2;i++){float e=d-c-(float(i)-.5)*.225;h+=on*(-.026*exp(-e*e/.0022)+.012*exp(-pow(abs(e)-.085,2.)/.0012));}}
     for(int i=0;i<${PRINTS};i++){if(i>=uPn)break;h+=boot(p,uP[i]);}
@@ -100,17 +142,48 @@ export function createSnow({scene,atmo}){
     return h;}
   `+s.fragmentShader.replace(/gl_FragColor = vec4\([^;]*;/,`
    vec2 p=vW.xz;float dist=length(cameraPosition-vW),h=0.,top=-1.;vec2 g=vec2(0.);
+   float roadSD=10.,inRoad=0.,bankRim=0.,fh0=0.,bankShade=0.;
+   if(uFork>.001){
+    fh0=forkH(p,dist,roadSD);
+    inRoad=(1.-smoothstep(-.20,.08,roadSD))*uFork;
+    bankRim=exp(-pow((roadSD-.24)/.28,2.))*uFork;
+   }
    for(int i=0;i<${MAX};i++){float a=uA[i];if(a<=0.)continue;vec2 c=uM[i].xy,r=uM[i].zw,d=p-c;
     float rx=r.x*(d.x>0.?1.3:.8),k=a*bell(d,r);h+=k;g+=-2.5*k*d/vec2(rx*rx,r.y*r.y);
     float s=max(0.,dot(c-p,SUN));top=max(top,a*bell(d+SUN*s,r)-s*${LOW});}
-   float soft=1.-smoothstep(9.,26.,dist),e=.012+dist*.0016,f0=fine(p,soft);
-   g+=vec2(fine(p+vec2(e,0.),soft)-f0,fine(p+vec2(0.,e),soft)-f0)/e;
+   float soft=1.-smoothstep(9.,26.,dist),e=.012+dist*.0016,f0=fine(p,soft,inRoad);
+   g+=vec2(fine(p+vec2(e,0.),soft,inRoad)-f0,fine(p+vec2(0.,e),soft,inRoad)-f0)/e;
+   if(uFork>.001){
+    // Road relief & soft bank cast-shadow evaluated independently of 'soft' so the split at 24 m and both branches stay readable!
+    float er=.026+dist*.0018,sdTmp;
+    vec2 rg=vec2(forkH(p+vec2(er,0.),dist,sdTmp)-fh0,forkH(p+vec2(0.,er),dist,sdTmp)-fh0)/er;
+    float farBoost=.92+.28*smoothstep(10.,26.,dist);
+    g+=rg*farBoost;
+    float s1=forkH(p+SUN*.22,dist,sdTmp)-.22*${LOW},s2=forkH(p+SUN*.46,dist,sdTmp)-.46*${LOW};
+    bankShade=smoothstep(.008,.048,max(s1,s2)-fh0)*uFork;
+   }
    vec3 L=normalize(vec3(SUN.x,${(LOW*1.9).toFixed(3)},SUN.y)),N=normalize(vec3(-g.x,1.,-g.y));
    float lit=smoothstep(L.y-.30,L.y+.26,dot(N,L));
    float shaded=smoothstep(.004,.034,top-h);
    lit*=1.-.80*shaded;
-   vec3 col=lit<.5?mix(uShade,uMid,lit*2.):mix(uMid,uLit,lit*2.-1.);
-   float man=1.-getShadowMask();col=mix(col,uShade*.80,man*.78);
+   lit*=1.-.48*bankShade;
+   float coolFar=smoothstep(10.,26.,dist)*uFork;
+   vec3 fLit=mix(uLit,uLit*vec3(.86,.93,1.07),coolFar);
+   vec3 fMid=mix(uMid,uMid*vec3(.84,.93,1.09),coolFar);
+   vec3 fShade=mix(uShade,uShade*vec3(.86,.94,1.08),coolFar);
+   vec3 col=lit<.5?mix(fShade,fMid,lit*2.):mix(fMid,fLit,lit*2.-1.);
+   if(uFork>.001){
+    // Recessed packed roadbed reads smoother & cooler winter blue; snowbank crest catches crisp moonlight highlight!
+    float farK=smoothstep(9.,25.,dist);
+    vec3 bedCol=mix(fShade,fMid,.42)*vec3(.92,.97,1.08);
+    float bedWear=.95+.10*vn(p*vec2(2.6,1.8)+5.3);
+    col=mix(col,bedCol*bedWear,inRoad*(.20+.38*farK));
+    // Soft ambient occlusion tucked right into the recessed inner snowbank lip (never a harsh ink rail).
+    float crease=exp(-pow((roadSD+.02)/.20,2.))*uFork;
+    col=mix(col,fShade*.90,crease*(1.-lit)*(.09+.11*farK));
+    col=mix(col,fLit*1.04,bankRim*lit*(.16+.22*farK));
+   }
+   float man=1.-getShadowMask();col=mix(col,fShade*.80,man*.78);
    // Snow packed around the boots is a little darker right at the sole.
    float ao=0.;for(int i=0;i<4;i++){vec2 d=p-uB[i].xy;ao=max(ao,uBw[i]*exp(-dot(d,d)*70.));}
    col*=1.-.30*ao;
@@ -118,20 +191,23 @@ export function createSnow({scene,atmo}){
    // Sparse ice glints on the lit side only.
    vec2 gc=floor(q*30.);float gl=h21(gc+19.3);if(gl>.955&&dist<12.){vec2 gf=fract(q*30.)-.5;col+=(.25+.35*sin(uTime*3.6+gl*95.))*exp(-dot(gf,gf)*70.)*lit*(1.-man)*(1.-dist/12.);}
    col+=uFwCol*uFwFlash*.16*(.4+.6*lit);
-   col=mix(col,uMist,smoothstep(18.,46.,dist)*.9);
-   // On the hilltop the field ends in a rolling crest with the valley behind it.
-   float top0=1.;if(uCrest.x>0.){vec2 k=p-vec2(0.,uCrest.y);float an=atan(k.x,k.y),r=length(k),R=uCrest.x+2.6*sin(an*3.+.8)+1.5*sin(an*7.+2.)+.6*sin(an*17.);top0=1.-smoothstep(R-.5,R+.5,r);col=mix(col,uLit,.35*smoothstep(R-5.,R-.6,r));}
+   // In the Y-fork scene, use cool luminous horizon snow mist instead of dark-navy night mist so the distant roads stay readable up to the treeline.
+   vec3 mistCol=mix(uMist,mix(fShade,fMid,.52),uFork);
+   float mistAmt=mix(smoothstep(18.,46.,dist)*.9,smoothstep(24.,54.,dist)*.42,uFork);
+   col=mix(col,mistCol,mistAmt);
+   // On the hilltop (or Y-fork horizon), the field ends in a gentle rolling snow crest melting softly into the distant spruce treeline.
+   float top0=1.;if(uCrest.x>0.){vec2 k=p-vec2(0.,uCrest.y);float an=atan(k.x,k.y),r=length(k),R=uCrest.x+2.6*sin(an*3.+.8)+1.5*sin(an*7.+2.)+.6*sin(an*17.)+uFork*(2.2*sin(p.x*.52+.9)+1.15*sin(p.x*1.15-.8));top0=1.-smoothstep(R-mix(.5,2.2,uFork),R+mix(.5,1.0,uFork),r);col=mix(col,mix(uLit,mix(fShade,fMid,.30),uFork),.42*smoothstep(R-5.0,R-.4,r));}
    gl_FragColor=vec4(col,top0*uGFade.z*(1.-uGFade.w*smoothstep(uGFade.x,uGFade.y,dist)));`)
  }
- mat.customProgramCacheKey=()=>'powder-2'
+ mat.customProgramCacheKey=()=>'powder-3'
  const mesh=new T.Mesh(geo,mat);mesh.name='SnowSurface3D';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.noAO=true;scene.add(mesh)
 
  const v=new T.Vector3(),q=new T.Quaternion()
- return {mesh,crest:uni.uCrest,fade:uni.uGFade,colors:[uni.uLit.value,uni.uMid.value,uni.uShade.value],base,height,prints,setTracks,
+ return {mesh,crest:uni.uCrest,fade:uni.uGFade,colors:[uni.uLit.value,uni.uMid.value,uni.uShade.value],fork:FORK_ROAD,base,height,prints,setTracks,
   setRide(left){scrollLeft=left},
-  update({t,scroll,track,actors}){
+  update({t,scroll,track,fork=0,actors}){
    const list=placed(t);for(let i=0;i<MAX;i++){const m=list[i];uni.uA.value[i]=m?m[4]:0;if(m)uni.uM.value[i].set(m[0],m[1],m[2],m[3])}
-   uni.uScroll.value.set(H[0]*scroll,H[1]*scroll);uni.uTrack.value=track
+   uni.uScroll.value.set(H[0]*scroll,H[1]*scroll);uni.uTrack.value=track;uni.uFork.value=fork
    const ps=prints(t);uni.uPn.value=ps.length;ps.forEach((p,i)=>uni.uP.value[i].set(p.x,p.z,p.fx,p.fz))
    const w=[0,0,0,0];let i=0
    for(const A of actors)for(const k of ['Sole_L','Sole_R']){

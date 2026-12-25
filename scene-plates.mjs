@@ -22,7 +22,7 @@ export const PLATES={
  hands:{file:'village.webp',from:34.1,to:39.2,fi:1.2,fo:.1,p:[.36,.63,2.14],l:[.03,.59,.39],zoom:1.25,dy:-.05,follow:1,track:.7,hides:['village','pineLights']},
  village:{file:'village.webp',from:37.9,to:48.1,fi:1.1,fo:.9,p:[0,1.46,9.9],l:[.01,1.40,.25],ground:[.8,5],snow:['#eceef4','#c4cadb','#7086b6'],hides:['village','pineLights'],shadow:.36,zoom:1.05,follow:.97,track:.97},
  square:{file:'village.webp',from:58.75,to:88.1,fi:.45,fo:.2,p:[0,1.3,8.2],l:[0,1.2,.30],ground:[.8,3.5],snow:['#eceef4','#c4cadb','#7086b6'],zoom:1.14,follow:.97,track:.97,hides:['village','pineLights']},
- fork:{file:'yfork.webp',from:87.5,to:119.9,fi:.55,fo:.5,p:[0,2.32,10.4],l:[0,2.32,-2],ground:[.8,5],snow:['#efe3d9','#c5bdc6','#6f84b0'],hides:['yfork','honest','pineLights'],shadow:.3,zoom:1.03,follow:.94},
+ fork:{file:'fork-far.webp',ratio:1152/960,topFade:.85,from:87.5,to:119.9,fi:.55,fo:.5,p:[0,2.32,10.4],l:[0,2.32,-2],dy:.17,zoom:1.08,ground:{from:44,to:54},snow:['#efe3d9','#c5bdc6','#6f84b0'],hides:['yfork','honest','pineLights'],shadow:.3,follow:.94},
  mountain:{file:'mountain-far.webp',from:119.5,to:139.6,fi:.5,fo:.4,p:[-.02,2.06,10.35],l:[-.02,1.45,-1.35],ground:{from:10.6,to:12.6},snow:['#edf0f0','#c5cfdc','#6f8fba']},
  finale:{file:'village.webp',from:139.2,to:1e9,fi:.4,p:[0,1.44,10.1],l:[0,1.38,.26],ground:[.8,5],snow:['#eceef4','#c4cadb','#7086b6'],hides:['village','pineLights'],shadow:.36,zoom:1.03},
 }
@@ -50,11 +50,12 @@ export function createScenePlates({scene,camera,env}){
   const mat=new T.MeshBasicMaterial({toneMapped:false,fog:false,side:T.DoubleSide,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}),fade={value:0}
   mat.onBeforeCompile=s=>{
    s.uniforms.uFade=fade;
+   const tf=spec.topFade??.76
    s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;')
    s.fragmentShader='uniform float uFade;varying vec3 vP;\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
-    gl_FragColor.a=diffuseColor.a*uFade${spec.front?'':'*smoothstep(1.,.76,vMapUv.y)'};`)
+    gl_FragColor.a=diffuseColor.a*uFade${spec.front?'':`*smoothstep(1.,${tf.toFixed(2)},vMapUv.y)`};`)
   }
-  mat.customProgramCacheKey=()=>'plate'+(spec.front?1:0)
+  mat.customProgramCacheKey=()=>'plate'+(spec.front?1:0)+(spec.topFade||'')
   const m=new T.Mesh(spec.depth?terrain(name):plane,mat);m.name='Plate_'+name;m.renderOrder=spec.front?50:-50+i*.1;m.frustumCulled=false;m.visible=false;m.userData.noAO=true
   if(!spec.front)m.onAfterRender=gl=>gl.clearDepth()
   scene.add(m)
@@ -78,11 +79,11 @@ export function createScenePlates({scene,camera,env}){
     it.m.visible=w>.003;it.fade.value=w;if(it.sh)it.sh.visible=false
     if(!it.m.visible)continue
     if(!s.depth){
-     const {eye,dir}=basis(s,wide),h=2*FAR*TAN*Math.max(PHONE/wide*MARGIN,camera.aspect/RATIO)*(s.zoom||1)
+     const {eye,dir}=basis(s,wide),ratio=s.ratio||RATIO,wP=2*FAR*TAN*Math.max(PHONE/wide*MARGIN*RATIO,camera.aspect)*(s.zoom||1),h=wP/ratio
      if(s.follow)eye.x+=(camera.position.x-eye.x)*s.follow
      if(s.track)dir.lerp(camera.getWorldDirection(look),s.track).normalize()
      it.m.position.copy(eye).addScaledVector(dir,FAR);it.m.lookAt(eye)
-     it.m.scale.set(h*RATIO,h,1);it.m.translateY(h*(s.dy||0));if(s.pan)it.m.translateX(travel*s.pan)
+     it.m.scale.set(wP,h,1);it.m.translateY(h*(s.dy||0));if(s.pan)it.m.translateX(travel*s.pan)
     }
     if(s.front)continue
     ground*=1-w;cut*=1-w;tint.forEach((c,i)=>c.lerp(tmp.set(s.snow?s.snow[i]:NIGHT[i]),w))
