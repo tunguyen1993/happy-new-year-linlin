@@ -1,7 +1,7 @@
 // Snowy mountain set: sky, ridges, pines with string lights, drifting snow. `update` takes dusk 0..1 and the ground scroll.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {createSnow} from './set-snow.mjs?v=2027v12'
+import {createSnow} from './set-snow.mjs?v=2027v14'
 const rnd=(()=>{let s=7;return ()=>(s=(s*16807)%2147483647)/2147483647})()
 const C=c=>new T.Color(c),lerp=T.MathUtils.lerp
 const NOISE=`

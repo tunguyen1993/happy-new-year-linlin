@@ -6,7 +6,7 @@ import {pose} from './story-actor.mjs'
 import {setupAnimeLook} from './anime-look.mjs?v=2027v6'
 import {setupInteract} from './interact.mjs'
 import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v11'
-import {createOutdoorActs} from './set-acts.mjs?v=2027v12'
+import {createOutdoorActs} from './set-acts.mjs?v=2027v14'
 import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v11'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
@@ -37,7 +37,7 @@ export function toBaseT(newT){
 }
 
 // Set pieces a painted plate may stand in for (see scene-plates.mjs).
-export const sets=()=>({cafe:cafe?.group,village:villageGroup,pineLights,honest:outdoorActs?.honestGroup,yfork:outdoorActs?.yforkGroup})
+export const sets=()=>({cafe:cafe?.group,village:villageGroup,pineLights,honest:outdoorActs?.honestGroup})
 export const ready=()=>Promise.all([outdoorActs?.hillReady,cafe?.cocoaReady].filter(Boolean))
 const mapKeys=ks=>ks.map(([kt,v])=>[+toNewT(kt).toFixed(3),v])
 
@@ -760,8 +760,6 @@ export function initStage2(kit){
   await yieldFrame(90)
   outdoorActs=createOutdoorActs(kit,bokehTex)
   await yieldFrame(70)
-  warmGroup(outdoorActs.yforkGroup)
-  await yieldFrame(60)
   warmGroup(outdoorActs.mtnGroup)
   await yieldFrame(60)
   warmGroup(outdoorActs.finaleGroup)
@@ -1019,7 +1017,8 @@ export function look(t,set){
  set.aurora=ss(tb,98.0,102.0)*(1-ss(tb,119.5,120.3))*1.0+ss(tb,119.9,121.9)*.45
  set.hideCenterTrees=(tb>=48.0&&tb<59.6)||(tb>=90.35&&tb<139.3)
  // The Y-fork gets its own sparse moving footprints and shader-carved diverging road.
- set.fork=ss(tb,88.0,90.1)*(1-ss(tb,119.1,119.9))
+ // Switched on while the cocoa stall still fills the frame, so nothing appears in front of the viewer.
+ set.fork=ss(tb,87.45,87.8)*(1-ss(tb,119.1,119.9))
  if(tb>=90.35&&tb<139.3)set.feet=0
 
  const hideBough=ss(tb,34.0,34.75)

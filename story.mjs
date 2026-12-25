@@ -4,15 +4,16 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
-import {world} from './story-world.mjs?v=2027v12'
+import {world} from './story-world.mjs?v=2027v14'
 import {createWorldPhysics} from './world-physics.mjs?v=2027v11'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v6'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v6'
-import * as next from './story-next.mjs?v=2027v12'
-import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v12'
+import * as next from './story-next.mjs?v=2027v14'
+import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v14'
 import {createValley} from './set-valley.mjs?v=2027v11'
+import {createForkSet} from './set-fork.mjs?v=2027v14'
 // Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
 const PART1=34,LENGTH=PART1+next.EXTRA,V=(...a)=>new T.Vector3(...a),sin=Math.sin,cos=Math.cos,PI=Math.PI
 const step=(t,a,b)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)}
@@ -378,19 +379,20 @@ if(query.get('ai')==='1')await aiActors.ready
 const kit={scene,camera,gl,isMob,headless,props,free,girl,boy,env,em:null,ski,anh,outfit,old:{skis,poles,helmet,ball,man,sign,dust,splat,swirl,stars},step,during,rnd,place,euler,burst:null,physics,director,fwBounce:{color:new T.Color('#ffd99a'),flash:0}}
 next.init(kit)
 // Painted plates replace the procedural mountains, pines and snowfield in the composed shots (?nobackdrop=1 compares without them).
-const plates=createScenePlates({scene,camera,env}),valley=createValley({scene,camera,env})
+const plates=createScenePlates({scene,camera,env}),valley=createValley({scene,camera,env}),forkSet=createForkSet({scene,camera,env})
 let sets
-const markSets=()=>{sets=next.sets();plates.setBelow([env.sky,...env.mountains.map(m=>m[0]),...env.trees.map(t=>t[0]),...['village','honest','yfork'].flatMap(k=>sets[k])])}
-markSets();plates.warm(gl);valley.warm(gl)
-if(headless)await Promise.all([plates.ready(),next.ready(),valley.ready])
-function updatePlates(tb,travel,reach,fork=0){
+const markSets=()=>{sets=next.sets();plates.setBelow([env.sky,...env.mountains.map(m=>m[0]),...env.trees.map(t=>t[0]),...['village','honest'].flatMap(k=>sets[k])])}
+markSets();plates.warm(gl);valley.warm(gl);forkSet.warm(gl)
+if(headless)await Promise.all([plates.ready(),next.ready(),valley.ready,forkSet.ready])
+function updatePlates(tb,t,travel,reach,fork=0){
  const {covered,spec}=plates.update(tb,travel,reach)
  if(valley.update(tb))for(const [m] of [...env.mountains,...env.trees])m.visible=false
  else{
   // set-valley.mjs resets crest to 0 whenever the valley is off; apply the Y-fork snow horizon right after.
-  if(fork>.001)env.snow.crest.value.set(30.5,0)
+  if(fork>.001)env.snow.crest.value.set(33.2,0)
   for(const [m] of env.mountains)m.visible=!covered
  }
+ forkSet.update(t,fork)
  if(PLATES_ON)for(const b of env.boughs)b.visible=false
  if(covered){for(const [m] of env.trees)m.visible=false;for(const k of spec.hides||[])for(const o of [sets[k]].flat())if(o)o.visible=false}
 }
@@ -573,7 +575,7 @@ function draw(t,liveTime=null){
  if(t>PART1)next.look(t,look)
  director.applyToLook(look,kit.fwBounce.color,kit.fwBounce.flash)
  env.update(look)
- updatePlates(tb,END-s,Math.max(...[girl,boy].map(A=>A?A.root.position.distanceTo(camera.position):0)),look.fork||0)
+ updatePlates(tb,t,END-s,Math.max(...[girl,boy].map(A=>A?A.root.position.distanceTo(camera.position):0)),look.fork||0)
  kit.updateAnimeLook?.(tb,{dusk:look.dusk,night:look.night,styleMode:look.styleMode,moodTint:director.state.moodTint,fwColor:look.fwColor,fwFlash:look.fwFlash})
  aiActors.finalize({girl,boy,ski,anh,physics,kit,t})
  // Boots on the ground sink 1.4 cm into the powder; nobody on skis, sitting or up on the hill is touched.

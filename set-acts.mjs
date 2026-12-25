@@ -3,55 +3,15 @@
 // and Scene 18 (Grand Finale 2027 gifts + "YAY 2027!" sign). All pure functions of time t; hidden when t <= 34.
 import * as T from 'three'
 import {find} from './rig.mjs'
-import {PLATES_ON} from './scene-plates.mjs?v=2027v12'
+import {PLATES_ON} from './scene-plates.mjs?v=2027v14'
 import {createMountainAct,MAN_BASE} from './set-mountain.mjs?v=2027v11'
 import {createArtisanWoodSign} from './artisan-props.mjs'
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 const ss=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x)}
-const hash=i=>{const s=sin(i*127.1+3.7)*43758.5453;return s-Math.floor(s)}
 
-function makeWoodSignTex(line1,line2=''){
- const c=document.createElement('canvas');c.width=320;c.height=180
- const x=c.getContext('2d')
- x.fillStyle='#d69d64';x.fillRect(0,0,320,180)
- x.strokeStyle='#6e4324';x.lineWidth=10;x.strokeRect(6,6,308,168)
- x.strokeStyle='rgba(110,67,36,.18)';x.lineWidth=3
- for(let i=1;i<6;i++){x.beginPath();x.moveTo(10,i*30);x.lineTo(310,i*30+sin(i)*4);x.stroke()}
- x.fillStyle='#472315';x.textAlign='center';x.textBaseline='middle'
- x.font='800 46px "Be Vietnam Pro",-apple-system,sans-serif'
- if(line2){
-  x.fillText(line1,160,62)
-  x.fillText(line2,160,122)
- }else x.fillText(line1,160,92)
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex
-}
-
-// Reuse story-world's lush multi-branch snowy pine geometry + warm glowing fairy lights!
-function makeWorldPine(env,glowTex,seed,lit=true){
- const g=new T.Group()
- const idx=Math.floor(hash(seed*1.7)*env.pineKinds.length)%env.pineKinds.length
- const mesh=new T.Mesh(env.pineKinds[idx],env.treeMat)
- mesh.rotation.y=hash(seed*3.3)*PI*2
- g.add(mesh)
- if(lit){
-  const pts=[],cols=[]
-  for(let i=0;i<30;i++){
-   const f=i/30,a=f*22+seed,r=(1-f*.82)*.68+.06
-   pts.push(sin(a)*r,.34+f*1.98,cos(a)*r)
-   const col=C('#fff1bd').lerp(C('#ffba54'),hash(i*11+seed)*.5)
-   cols.push(col.r,col.g,col.b)
-  }
-  const pg=new T.BufferGeometry()
-  pg.setAttribute('position',new T.Float32BufferAttribute(pts,3))
-  pg.setAttribute('color',new T.Float32BufferAttribute(cols,3))
-  g.add(new T.Points(pg,new T.PointsMaterial({map:glowTex,size:.28,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false})))
- }
- return g
-}
-
-// Classic European upright winter park lantern (graceful tapered post + 4-sided warm amber glass lantern + pointed Victorian cap — matching 14_yfork_aurora.jpg!)
+// Classic European upright winter park lantern (still used by honestGroup in Scene 13).
 function makeStreetLamp(glowTex,h=1.85,wooden=false){
  const g=new T.Group()
  const metal=new T.MeshStandardMaterial({color:wooden?'#5b3a25':'#232b3a',roughness:.62,metalness:wooden?.08:.35})
@@ -135,187 +95,7 @@ export function createOutdoorActs(kit,glowTex){
  const honestSign=createArtisanWoodSign('Nói thẳng','nhé! ♥',.39,.225)
  honestSign.position.set(0,.28,-1.04);honestGroup.add(honestSign)
 
- // ---- C. Scenes 14–15 Y-Fork Snowy Split Path (smooth snow-packed Y lane, grounded cast shadows, balanced warm lamps!)
- const yforkGroup=new T.Group();yforkGroup.visible=false;scene.add(yforkGroup)
- // Lush world pine sitting on the snowbank island near the first visible split.
- // Keep the island tree as a frame element while leaving the actual split readable
- // on a tall phone viewport. The fork needs to be felt as a choice in the distance,
- // instead of disappearing behind one oversized foreground silhouette.
- const divPine=makeWorldPine(env,glowTex,99,true);divPine.position.set(.52,-.04,-6.92);divPine.scale.setScalar(.78);yforkGroup.add(divPine)
- // Flanking pines framing the outer walls of the trunk & two diverging paths
- for(const [x,z,s] of [
-  [-2.25,-4.6,1.06],[2.25,-4.6,1.06],
-  [-2.60,-7.8,1.16],[2.60,-7.8,1.16],
-  [-3.45,-11.4,1.24],[3.45,-11.4,1.24],
-  [-1.08,-13.6,.92],[1.08,-13.6,.92]
- ]){
-  const p=makeWorldPine(env,glowTex,x*7+z,false);p.position.set(x,-.05,z);p.scale.setScalar(s);yforkGroup.add(p)
- }
- // 6 symmetrically framed vintage streetlamps lining the trunk & twin diverging paths (both sides cleanly visible!)
- const yLampDefs=[
-  [-1.02,-4.20,0,.88],[1.06,-4.20,PI,.88],
-  [-1.52,-6.70,0,.82],[1.52,-6.70,PI,.82],
-  [-2.20,-9.55,0,.75],[2.20,-9.55,PI,.75]
- ]
- // Smooth snow-packed Y-fork lane: grounded shadows (receiveShadow=true), low soft drifts (no jagged wall!), warm lamp pools!
- const yPlaneGeo=new T.PlaneGeometry(16,22,110,128).rotateX(-PI/2)
- const yp=yPlaneGeo.attributes.position,yc=[]
- const sampleYForkH=(x,z)=>{
-  const split=clamp((-z-3.8)/7.2)
-  const forkX=Math.pow(split,1.18)*2.32
-  const dL=Math.abs(x+forkX),dR=Math.abs(x-forkX),dMin=Math.min(dL,dR)
-  const drift=.05*sin(z*1.1+x*1.5)+.025*cos(z*2.3-x*2.1)
-  const roadW=.56-.10*split+drift
-  const onRoad=Math.max(1-ss(dL,roadW*.46,roadW*1.38),1-ss(dR,roadW*.46,roadW*1.38))
-  const rut=Math.exp(-Math.pow((dMin-.18)/.075,2))*onRoad*.16
-  // Gentle low snowbank rise (always >= +0.006 m above base snowfield so ground NEVER pokes through!)
-  const foreFade=ss(-z,-1.2,1.6)*(1-ss(-z,14.5,18.2))
-  const bankH=(1-onRoad)*ss(-z,2.4,6.4)*.085*clamp(1-Math.abs(x)/6.5)*foreFade+.014*(.5+.5*sin(z*1.4+x*1.8))*(1-onRoad)*foreFade
-  const y=.014+bankH-rut*.008
-  return {y,onRoad,rut,split,bankH,foreFade}
- }
- for(let i=0;i<yp.count;i++){
-  const x=yp.getX(i),z=yp.getZ(i)-7.8 // covers z = +3.2 .. -18.8
-  const {y,onRoad,rut,split,bankH}=sampleYForkH(x,z)
-  yp.setXYZ(i,x,y,z)
-  // Soft moonlit packed-snow lane (NOT garish neon cream!) kissed by warm amber glow pools around each lamp base!
-  let lampGlow=0
-  for(const [lx,lz] of yLampDefs){
-   const d2=(x-lx)*(x-lx)+(z-lz)*(z-lz)
-   lampGlow+=Math.exp(-d2*1.05)*.58
-  }
-  // Soft cozy pool right around Em & Anh walking near z = -1..-5
-  const centerPool=Math.exp(-((x*x)/1.6+((z+2.2)*(z+2.2))/6.5))*.30
-  const warmMix=clamp(lampGlow+centerPool,0,.82)
-  const snowBankCol=C('#5d77a8').lerp(C('#7e99c9'),.38*clamp(bankH*9))
-  const packedPathCol=C('#9bb2d8').lerp(C('#c8d7ee'),.42*(1-split*.45)).lerp(C('#7b93bf'),rut)
-  const warmAmber=C('#f8d59a')
-  const col=snowBankCol.lerp(packedPathCol,onRoad).lerp(warmAmber,warmMix*(.32+.44*onRoad))
-  col.toArray(yc,i*3)
- }
- yPlaneGeo.computeVertexNormals();yPlaneGeo.setAttribute('color',new T.Float32BufferAttribute(yc,3))
- const yTimeUni={value:0}
- const yMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0,envMapIntensity:.28,transparent:true})
- // Powdery snow micro-bump, wind sastrugi, trodden boot texture, icy diamond glints catching streetlamps & seamless edge fade!
- yMat.onBeforeCompile=s=>{
-  s.uniforms.uTime=yTimeUni
-  s.vertexShader='varying vec3 vYW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvYW=(modelMatrix*vec4(transformed,1.)).xyz;')
-  s.fragmentShader=`varying vec3 vYW;uniform float uTime;
-   float yh21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-   float yvn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(yh21(i),yh21(i+vec2(1,0)),f.x),mix(yh21(i+vec2(0,1)),yh21(i+vec2(1,1)),f.x),f.y);}
-   float ysH(vec2 p){
-    float s1=.022*pow(.5+.5*sin(p.y*2.8+yvn(p*1.2)*3.2),1.5);
-    float p1=.010*yvn(p*7.5)+.004*yvn(p*24.);
-    // The animated shoe meshes carry the actual steps. Keep this layer as
-    // wind-packed powder and fine grain so the ground never becomes a tiled
-    // checkerboard of fake footprints.
-    float ripple=.0045*sin(p.y*5.1+p.x*1.7+yvn(p*1.1)*4.);
-    return s1+p1+ripple;
-   }
-  `+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-   float ye=.015,yh0=ysH(vYW.xz),yhx=ysH(vYW.xz+vec2(ye,0.)),yhz=ysH(vYW.xz+vec2(0.,ye));
-   vec3 yBump=normalize(vec3((yh0-yhx)/ye*.85,1.,(yh0-yhz)/ye*.85));
-   float yGrain=yvn(vYW.xz*30.);
-   float broadDrift=yvn(vYW.xz*.42);
-   float windBand=.5+.5*sin(vYW.z*1.35+vYW.x*.55+yvn(vYW.xz*.72)*2.8);
-   float powderShade=.94+.10*smoothstep(.18,.82,broadDrift+windBand*.08);
-   diffuseColor.rgb*=vec3(powderShade*.98,powderShade,1.+(1.-powderShade)*.18)*(.94+.10*yGrain);
-  `).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(yBump,0.)).xyz);')
-  .replace('#include <dithering_fragment>',`
-   // Delicate ice-crystal sparkles along the snowy Y-fork banks catching warm streetlamp glow!
-   vec2 ysC=floor(vYW.xz*28.);
-   vec2 ysF=fract(vYW.xz*28.)-.5;
-   float crystal=exp(-dot(ysF,ysF)*150.);
-   float ysHsh=yh21(ysC+13.7);
-   if(ysHsh>.91){
-    float yTw=.45+.55*sin(uTime*4.2+ysHsh*88.);
-    float yNear=1.-smoothstep(4.,15.,length(cameraPosition-vYW));
-    gl_FragColor.rgb+=vec3(1.,.94,.82)*yTw*yNear*crystal*.26;
-   }
-   float fx=1.-smoothstep(4.6,7.6,abs(vYW.x));
-   float fzFront=smoothstep(2.6,.4,vYW.z);
-   float fzBack=1.-smoothstep(-14.2,-18.2,vYW.z);
-   gl_FragColor.a*=fx*fzFront*fzBack;
-   #include <dithering_fragment>`)
- }
- yMat.customProgramCacheKey=()=>'yfork-ground-v3'
- const yGround=new T.Mesh(yPlaneGeo,yMat)
- yGround.receiveShadow=true
- yforkGroup.add(yGround)
-
- // Two restrained amber guide trails make the Y split legible from the portrait
- // camera. They sit just above the packed snow and fade in only after the couple
- // has walked far enough for the choice to become the subject of the shot.
- const forkTrails=[]
- const footprintPts=[]
- for(const side of [-1,1]){
-  const pts=[]
-  for(let i=0;i<=42;i++){
-   const u=i/42,z=-4.55-u*9.65
-   const split=clamp((-z-3.8)/7.2)
-   const x=side*Math.pow(split,1.18)*2.32+side*.022
-   pts.push(V(x,sampleYForkH(x,z).y+.026,z))
-   if(i>4&&i<41&&i%3===0)footprintPts.push(x+side*.08,sampleYForkH(x,z).y+.032,z)
-  }
-  const curve=new T.CatmullRomCurve3(pts)
-  const halo=new T.Mesh(new T.TubeGeometry(curve,64,.040,6,false),new T.MeshBasicMaterial({color:'#ffd98e',transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
-  const core=new T.Mesh(new T.TubeGeometry(curve,64,.010,6,false),new T.MeshStandardMaterial({color:'#e8c27c',emissive:'#c98635',emissiveIntensity:1.15,roughness:.58,transparent:true,opacity:0}))
-  halo.userData.noAO=core.userData.noAO=true
-  yforkGroup.add(halo,core);forkTrails.push({halo,core})
- }
- const footprints=new T.Points(
-  new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(footprintPts,3)),
-  new T.PointsMaterial({map:glowTex,color:'#d9e8ff',size:.042,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,sizeAttenuation:true})
- )
- footprints.userData.noAO=true;yforkGroup.add(footprints)
-
- // Small moving boot impressions sit just above the snow and follow both actors.
- // The trail is deliberately short so it reads as fresh steps instead of a decal.
- const printGeo=new T.CircleGeometry(.046,12).rotateX(-PI/2)
- const printMat=new T.MeshBasicMaterial({color:'#425b88',transparent:true,opacity:0,depthWrite:false,toneMapped:false})
- const movingPrints=[0,1].map(()=>{
-  const m=new T.InstancedMesh(printGeo,printMat,12)
-  m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.userData.noAO=true;m.renderOrder=3;yforkGroup.add(m);return m
- })
- const printPos=V(),printQ=new T.Quaternion(),printS=V(),printM=new T.Matrix4()
- function updateMovingPrints(t){
-  const walk=ss(t,90.35,93.0)*(1-ss(t,116.6,118.8))
-  movingPrints.forEach((mesh,actorIndex)=>{
-   const actor=actorIndex?kit.boy:kit.girl
-   if(!actor){mesh.visible=false;return}
-   mesh.visible=walk>.01
-   if(!mesh.visible)return
-    const names=['Sole_L','Sole_R','Foot_L','Foot_R']
-    for(let i=0;i<12;i++){
-    const side=i%2,age=Math.floor(i/2),bone=actor.bones[names[side]]||actor.bones[names[side+2]]
-    if(!bone){printM.makeScale(0,0,0);mesh.setMatrixAt(i,printM);continue}
-    bone.getWorldPosition(printPos)
-    // The walk is toward -Z in this set, so older impressions sit behind the heel.
-    printPos.z+=.10+age*.15+Math.sin(age*1.3+actorIndex)*.022
-    printPos.x+=(side?.015:-.015)+Math.sin(age*1.7+actorIndex)*.024
-    printPos.y=sampleYForkH(printPos.x,printPos.z).y+.018
-    printQ.setFromEuler(new T.Euler(0,(side?.08:-.08)+Math.sin(age*.4)*.035,0,'YXZ'))
-    printS.set((1-age*.065)*.86*walk,(1-age*.065)*.54*walk,1)
-    printM.compose(printPos,printQ,printS);mesh.setMatrixAt(i,printM)
-   }
-   mesh.instanceMatrix.needsUpdate=true
-  })
-  printMat.opacity=.16*walk
- }
-
- // Warm pools make each lamp feel like a real source reflecting on the blue snow.
- const lampPools=yLampDefs.map(([x,z])=>{
-  const p=new T.Mesh(new T.PlaneGeometry(1.35,1.35).rotateX(-PI/2),new T.MeshBasicMaterial({map:glowTex,color:'#ffca76',transparent:true,opacity:.0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}))
-  p.position.set(x,sampleYForkH(x,z).y+.012,z);p.scale.set(1.0,1.16,1);p.userData.noAO=true;yforkGroup.add(p);return p
- })
-
- for(const [x,z,rot,sc] of yLampDefs){
-  const lm=makeStreetLamp(glowTex,1.68,false)
-  const hy=sampleYForkH(x,z).y
-  lm.position.set(x,Math.max(0,hy-.01),z);lm.rotation.y=rot;lm.scale.setScalar(sc);yforkGroup.add(lm)
- }
-
- // 3 calm drifting warm golden sky lanterns tucked cleanly to LEFT & RIGHT sides (rich warm amber NormalBlending!)
+ // ---- C. Floating golden sky lanterns (shared by Y-Fork 100..119.7 s AND Grand Finale 139.5..159.5 s; old 3D yforkGroup removed in favor of set-fork.mjs + set-snow.mjs)
  const lanternTex=makeSkyLanternTex()
  const skyLanterns=[[-2.45,3.35,-12.8,.58,0],[2.40,4.05,-14.5,.52,2.1],[-1.75,4.95,-16.2,.44,4.2]].map(([x,y,z,sc,ph])=>{
   const sp=new T.Sprite(new T.SpriteMaterial({map:lanternTex,transparent:true,opacity:0,depthWrite:false,toneMapped:false}))
@@ -358,7 +138,7 @@ export function createOutdoorActs(kit,glowTex){
 
  function update(t){
   if(t<=34){
-   honestGroup.visible=yforkGroup.visible=finaleGroup.visible=false
+   honestGroup.visible=finaleGroup.visible=false
    mountainAct.update(t,false)
    skyLanterns.forEach(l=>{l.sp.visible=false})
    return
@@ -376,19 +156,7 @@ export function createOutdoorActs(kit,glowTex){
    old.man.scale.setScalar(.96)
   }
 
-  // C. Scenes 14–15 Y-Fork Snowy Path (90.35 -> 119.9 s — ZERO overlap with Snowman!)
-  yforkGroup.visible=t>=90.35&&t<119.9
-  yTimeUni.value=t
-  const forkReveal=ss(t,90.35,93.0)*(1-ss(t,117.8,119.15))
-  forkTrails.forEach(({halo,core})=>{
-  halo.material.opacity=.10+.22*forkReveal
-  core.material.opacity=.24+.44*forkReveal
-  })
-  footprints.material.opacity=.10+.34*forkReveal
-  lampPools.forEach((p,i)=>{p.material.opacity=(.055+.055*Math.sin(t*1.7+i*.8))*(.35+.65*forkReveal)})
-  updateMovingPrints(t)
-
-  // Floating golden sky lanterns (Y-Fork 100..119.7 s AND Grand Finale 139.5..159.5 s)
+  // C. Floating golden sky lanterns (Y-Fork 100..119.7 s AND Grand Finale 139.5..159.5 s)
   const lantOp=Math.max(ss(t,100.5,103.0)*(1-ss(t,119.1,119.9)),ss(t,139.9,141.7))
   skyLanterns.forEach(l=>{
    l.sp.visible=lantOp>.01
@@ -415,5 +183,5 @@ export function createOutdoorActs(kit,glowTex){
   }
  }
 
- return {update,honestGroup,yforkGroup,finaleGroup,hillReady:mountainAct.ready}
+ return {update,honestGroup,finaleGroup,hillReady:mountainAct.ready}
 }

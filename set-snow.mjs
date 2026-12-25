@@ -11,17 +11,20 @@ const FRONT=[[-.70,1.80,.36,.40,.125],[.56,2.70,.40,.46,.165],[-.32,3.65,.36,.40
 const HOME=[...FRONT,[.05,-1.62,.58,.55,.085],[1.22,-2.05,.55,.52,.12],[-1.62,-.98,.36,.42,.10],[.48,-3.05,.55,.62,.13],[-.78,-3.25,.46,.55,.115],
  [2.3,-.75,.55,.6,.13],[-1.95,2.15,.46,.5,.105],[-2.75,3.1,.5,.55,.12],[-2.65,-1.75,.55,.55,.12],[1.75,3.9,.6,.6,.12],[.15,-4.6,.6,.7,.13],[-3.4,-1.5,.5,.5,.1]]
 const FORK=[[-1.18,1.80,.36,.40,.125],[1.18,2.70,.40,.46,.165],[-1.12,3.65,.36,.40,.12],[-1.25,2.9,.32,.38,.12],
- [-1.02,-1.85,.33,.62,.12],[.98,-2.45,.34,.70,.13],[-1.0,-3.65,.34,.75,.13],[1.12,-.75,.36,.50,.11],[1.05,-4.25,.38,.75,.14],[-1.1,-5.4,.42,.8,.14],
- [1.95,-1.7,.55,.7,.15],[-2.0,-2.6,.55,.7,.15],[1.6,-5.9,.6,.9,.15],[-1.55,-6.2,.55,.8,.13]]
+ [-1.68,-2.60,.36,.52,.12],[1.68,-2.60,.36,.55,.13],[-1.52,-4.65,.38,.65,.13],[1.52,-4.65,.38,.65,.14],[1.38,-.45,.34,.42,.11],[-1.38,-.45,.34,.42,.11],
+ [2.05,-1.70,.55,.70,.15],[-2.05,-2.60,.55,.70,.15],[1.98,-6.50,.55,.80,.15],[-2.05,-6.60,.55,.80,.14]]
 
-// Single source of truth for the Y-fork snow road: [x, z, width] in world metres.
-// Both the snow shader and `story.fork` read directly from this object.
+// Single source of truth for the Y-fork snow road: [x, z, width] in world metres, and streetlamp bases [x, z].
+// The snow shader, set-fork.mjs, and `story.fork` all read directly from this object.
 const FORK_SPLIT=[0,-15]
 const FORK_STEM=[[0,10,1.48],[0,2,1.44],[0,-7,1.38],[0,-15,1.34]]
 const FORK_LEFT=[[0,-15,1.34],[-.50,-15.82,1.32],[-1.00,-16.93,1.31],[-1.52,-18.38,1.29],[-2.07,-20.18,1.27],[-2.66,-22.36,1.25],[-3.31,-24.96,1.24],[-4.04,-27.99,1.22],[-4.85,-31.50,1.20],[-6.00,-35.50,1.18]]
 const FORK_RIGHT=FORK_LEFT.map(([x,z,w])=>[-x,z,w])
-export const FORK_ROAD={split:FORK_SPLIT,stem:FORK_STEM,left:FORK_LEFT,right:FORK_RIGHT,lamps:[]}
+// The near pair stands clear of the scarf, which blows out to x = .92 from t = 117 s.
+const FORK_LAMPS=[[-1.10,-3.55],[1.10,-3.55],[-1.10,-8.50],[1.10,-8.50]]
+export const FORK_ROAD={split:FORK_SPLIT,stem:FORK_STEM,left:FORK_LEFT,right:FORK_RIGHT,lamps:FORK_LAMPS}
 const glslPts=arr=>arr.map(([x,z,w])=>`vec3(${x.toFixed(3)},${z.toFixed(3)},${w.toFixed(3)})`).join(',')
+const glslLamps=arr=>arr.map(([x,z])=>`vec2(${x.toFixed(3)},${z.toFixed(3)})`).join(',')
 const HILL=[[-.10,2.36,.62,.15,.055],[.98,2.50,.40,.22,.11],[-1.05,2.45,.34,.20,.08],[.06,3.10,.40,.28,.15],[-.35,2.85,.16,.12,.035]]
 // The hilltop of the fireworks: big soft shoulders along the crest, behind the camera of every other shot.
 const TOP=[...HOME,[-4.6,13.2,4.2,2.5,.62],[2.9,14.6,4.6,2.3,.50],[8.6,9.0,3.0,3.6,.60],[-11.6,3.4,2.6,4.2,.62],[11.8,-1.5,2.6,4.0,.55]]
@@ -94,6 +97,7 @@ export function createSnow({scene,atmo}){
    const vec3 F_STEM[${FORK_STEM.length}]=vec3[${FORK_STEM.length}](${glslPts(FORK_STEM)});
    const vec3 F_LEFT[${FORK_LEFT.length}]=vec3[${FORK_LEFT.length}](${glslPts(FORK_LEFT)});
    const vec3 F_RIGHT[${FORK_RIGHT.length}]=vec3[${FORK_RIGHT.length}](${glslPts(FORK_RIGHT)});
+   const vec2 F_LAMPS[${FORK_LAMPS.length}]=vec2[${FORK_LAMPS.length}](${glslLamps(FORK_LAMPS)});
    float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
    float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
    float lane(float s){return .34*sin(s*1.55);}
@@ -167,23 +171,44 @@ export function createSnow({scene,atmo}){
    float shaded=smoothstep(.004,.034,top-h);
    lit*=1.-.80*shaded;
    lit*=1.-.48*bankShade;
-   float coolFar=smoothstep(10.,26.,dist)*uFork;
-   vec3 fLit=mix(uLit,uLit*vec3(.86,.93,1.07),coolFar);
-   vec3 fMid=mix(uMid,uMid*vec3(.84,.93,1.09),coolFar);
-   vec3 fShade=mix(uShade,uShade*vec3(.86,.94,1.08),coolFar);
+   // Deepen snow behind Em & Anh into true winter night-blue (linear space!) matching refs/fork.webp,
+   // keeping cozy warm snow near their feet while making the Y-fork and warm golden lamp pools pop vividly!
+   float nightZ=smoothstep(1.8,-11.0,p.y)*uFork;
+   float deepZ=smoothstep(-9.0,-26.0,p.y)*uFork;
+   vec3 nLit=mix(vec3(.23,.34,.56),vec3(.14,.23,.42),deepZ);
+   vec3 nMid=mix(vec3(.095,.165,.33),vec3(.055,.105,.24),deepZ);
+   vec3 nShade=mix(vec3(.028,.055,.145),vec3(.018,.036,.100),deepZ);
+   vec3 fLit=mix(uLit,nLit,nightZ);
+   vec3 fMid=mix(uMid,nMid,nightZ);
+   vec3 fShade=mix(uShade,nShade,nightZ);
    vec3 col=lit<.5?mix(fShade,fMid,lit*2.):mix(fMid,fLit,lit*2.-1.);
+   float man=1.-getShadowMask();
    if(uFork>.001){
-    // Recessed packed roadbed reads smoother & cooler winter blue; snowbank crest catches crisp moonlight highlight!
-    float farK=smoothstep(9.,25.,dist);
-    vec3 bedCol=mix(fShade,fMid,.42)*vec3(.92,.97,1.08);
+    // Recessed packed roadbed reads smoother & deeper midnight indigo; sunlit snowbank rim catches crisp moonlight so the Y-fork stays vivid!
+    float farK=smoothstep(9.,24.,dist);
+    vec3 bedCol=mix(fShade,fMid,.28)*vec3(.82,.92,1.12);
     float bedWear=.95+.10*vn(p*vec2(2.6,1.8)+5.3);
-    col=mix(col,bedCol*bedWear,inRoad*(.20+.38*farK));
-    // Soft ambient occlusion tucked right into the recessed inner snowbank lip (never a harsh ink rail).
+    col=mix(col,bedCol*bedWear,inRoad*(.24+.42*farK));
     float crease=exp(-pow((roadSD+.02)/.20,2.))*uFork;
-    col=mix(col,fShade*.90,crease*(1.-lit)*(.09+.11*farK));
-    col=mix(col,fLit*1.04,bankRim*lit*(.16+.22*farK));
+    col=mix(col,fShade*.68,crease*(1.-lit)*(.18+.22*farK));
+    col=mix(col,fLit*1.52,bankRim*lit*(.30+.36*farK));
+    // Distinct warm golden streetlamp light pools projected onto real snow normals (cozy warm candlelight on night-blue snow at BOTH near & far lamps, soft knee prevents blowout!).
+    float lSum=0.;
+    for(int i=0;i<${FORK_LAMPS.length};i++){
+     vec2 dl=F_LAMPS[i]-p;float r2=dot(dl,dl);
+     if(r2>12.)continue;
+     vec3 toL=normalize(vec3(dl.x,1.72,dl.y));
+     float ndl=max(.18,dot(N,toL));
+     float flk=.975+.025*sin(uTime*3.1+float(i)*2.3);
+     float att=exp(-r2*.56)/(1.+.30*r2);
+     lSum+=att*ndl*flk;
+    }
+    float warm=clamp(lSum*1.12,0.,1.18)*(1.-man*.78)*uFork;
+    vec3 poolTarget=mix(col*vec3(1.12,.96,.68),vec3(.60,.41,.175),.48);
+    col=mix(col,poolTarget,clamp(warm*.80,0.,1.));
+    col+=vec3(.28,.17,.055)*warm*warm*(1.-col*.76)*.46;
    }
-   float man=1.-getShadowMask();col=mix(col,fShade*.80,man*.78);
+   col=mix(col,fShade*.76,man*.78);
    // Snow packed around the boots is a little darker right at the sole.
    float ao=0.;for(int i=0;i<4;i++){vec2 d=p-uB[i].xy;ao=max(ao,uBw[i]*exp(-dot(d,d)*70.));}
    col*=1.-.30*ao;
@@ -191,15 +216,15 @@ export function createSnow({scene,atmo}){
    // Sparse ice glints on the lit side only.
    vec2 gc=floor(q*30.);float gl=h21(gc+19.3);if(gl>.955&&dist<12.){vec2 gf=fract(q*30.)-.5;col+=(.25+.35*sin(uTime*3.6+gl*95.))*exp(-dot(gf,gf)*70.)*lit*(1.-man)*(1.-dist/12.);}
    col+=uFwCol*uFwFlash*.16*(.4+.6*lit);
-   // In the Y-fork scene, use cool luminous horizon snow mist instead of dark-navy night mist so the distant roads stay readable up to the treeline.
-   vec3 mistCol=mix(uMist,mix(fShade,fMid,.52),uFork);
-   float mistAmt=mix(smoothstep(18.,46.,dist)*.9,smoothstep(24.,54.,dist)*.42,uFork);
+   // In the Y-fork scene, blend gently into cool deep-blue night valley mist so distant snow merges seamlessly into the dark treeline.
+   vec3 mistCol=mix(uMist,mix(fShade,fMid,.45),uFork);
+   float mistAmt=mix(smoothstep(18.,46.,dist)*.9,smoothstep(24.,54.,dist)*.45,uFork);
    col=mix(col,mistCol,mistAmt);
    // On the hilltop (or Y-fork horizon), the field ends in a gentle rolling snow crest melting softly into the distant spruce treeline.
-   float top0=1.;if(uCrest.x>0.){vec2 k=p-vec2(0.,uCrest.y);float an=atan(k.x,k.y),r=length(k),R=uCrest.x+2.6*sin(an*3.+.8)+1.5*sin(an*7.+2.)+.6*sin(an*17.)+uFork*(2.2*sin(p.x*.52+.9)+1.15*sin(p.x*1.15-.8));top0=1.-smoothstep(R-mix(.5,2.2,uFork),R+mix(.5,1.0,uFork),r);col=mix(col,mix(uLit,mix(fShade,fMid,.30),uFork),.42*smoothstep(R-5.0,R-.4,r));}
+   float top0=1.;if(uCrest.x>0.){vec2 k=p-vec2(0.,uCrest.y);float an=atan(k.x,k.y),r=length(k),R=uCrest.x+2.6*sin(an*3.+.8)+1.5*sin(an*7.+2.)+.6*sin(an*17.)+uFork*(2.2*sin(p.x*.52+.9)+1.15*sin(p.x*1.15-.8));top0=1.-smoothstep(R-mix(.5,2.2,uFork),R+mix(.5,1.0,uFork),r);col=mix(col,mix(uLit,mix(fShade,fMid,.22),uFork),.45*smoothstep(R-5.0,R-.4,r));}
    gl_FragColor=vec4(col,top0*uGFade.z*(1.-uGFade.w*smoothstep(uGFade.x,uGFade.y,dist)));`)
  }
- mat.customProgramCacheKey=()=>'powder-3'
+ mat.customProgramCacheKey=()=>'powder-4'
  const mesh=new T.Mesh(geo,mat);mesh.name='SnowSurface3D';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.noAO=true;scene.add(mesh)
 
  const v=new T.Vector3(),q=new T.Quaternion()
