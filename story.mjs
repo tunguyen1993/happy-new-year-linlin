@@ -608,15 +608,25 @@ else if(!query.has('sheet')){
  }
  chapBtn?.addEventListener('click',e=>{e.stopPropagation();toggleMenu()})
 
+ let openingGift=false
+ const playEnvelopeTap=()=>{
+  if(!envCard)return
+  envCard.classList.remove('letter-tap');void envCard.offsetWidth;envCard.classList.add('letter-tap')
+ }
  const startGift=()=>{
-  if(started)return
+  if(started||openingGift)return
+  playEnvelopeTap()
   if(isTimeLocked){shakeLocked();return}
-  started=true;playing=true;ended=false;holding=false;doneGates.clear();setActiveGate(null);clock=0;liveTime=0;last=performance.now()
-  window.__startGiftAudio?.()
-  holdWake()
-  gate?.classList.add('hide')
-  chapBtn?.classList.add('on')
-  syncFinaleUI()
+  openingGift=true
+  setTimeout(()=>{
+   if(started)return
+   openingGift=false;started=true;playing=true;ended=false;holding=false;doneGates.clear();setActiveGate(null);clock=0;liveTime=0;last=performance.now()
+   window.__startGiftAudio?.()
+   holdWake()
+   gate?.classList.add('hide')
+   chapBtn?.classList.add('on')
+   syncFinaleUI()
+  },620)
  }
 
  let jumpSeq=0
@@ -687,7 +697,7 @@ else if(!query.has('sheet')){
  const PREVIEW_BYPASS=query.get('preview')==='1'||headless
  const DEMO_SEC=Number(query.get('demo'))
  const UNLOCK_MS=PREVIEW_BYPASS?0:(Number.isFinite(DEMO_SEC)&&DEMO_SEC>0?Date.now()+Math.min(3600,DEMO_SEC)*1000:TARGET_UNLOCK_MS)
- const cdPanel=document.querySelector('#cdpanel'),cdLbl=document.querySelector('#cdlbl'),gnote=document.querySelector('#gnote'),envCard=document.querySelector('.envelope')
+ const cdPanel=document.querySelector('#cdpanel'),cdLbl=document.querySelector('#cdlbl'),gnote=document.querySelector('#gnote'),envCard=document.querySelector('.env-render-card')||document.querySelector('.envelope')
  const cdD=document.querySelector('#cdd'),cdH=document.querySelector('#cdh'),cdM=document.querySelector('#cdm'),cdS=document.querySelector('#cds')
  const WHISPERS=[
   'Chưa tới ngày cuối năm đâu Linh ơi… Đợi thêm chút nữa nhé ♥',
@@ -739,6 +749,8 @@ else if(!query.has('sheet')){
  if(gstat)gstat.textContent=isTimeLocked?'Thư đã niêm phong sẵn sàng ✨':'Thư đã sẵn sàng ✨'
  gate?.classList.add('ready')
  gbtn?.addEventListener('click',e=>{e.stopPropagation();startGift()})
+ envCard?.addEventListener('click',e=>{e.stopPropagation();startGift()})
+ envCard?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();startGift()}})
  gate?.addEventListener('click',e=>{if(gate.classList.contains('ready')||isTimeLocked){e.stopPropagation();startGift()}})
  replayBtn?.addEventListener('click',e=>{
   e.stopPropagation();closeMenu()
