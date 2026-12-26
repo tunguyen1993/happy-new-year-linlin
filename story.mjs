@@ -9,11 +9,12 @@ import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v16'
 import {createArtisanSnowman} from './artisan-props.mjs'
-import {createAiActors} from './ai-actors.mjs?v=2027v16'
-import * as next from './story-next.mjs?v=2027v16'
+import {createAiActors} from './ai-actors.mjs?v=2027v17'
+import * as next from './story-next.mjs?v=2027v17'
 import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v16'
 import {createValley} from './set-valley.mjs?v=2027v11'
-import {alive} from './alive.mjs?v=2027v16'
+import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v17'
+import {alive} from './alive.mjs?v=2027v17'
 import {createForkSet} from './set-fork.mjs?v=2027v16'
 // Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
 const PART1=34,LENGTH=PART1+next.EXTRA,V=(...a)=>new T.Vector3(...a),sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -261,7 +262,7 @@ function supporting(t,p){
  return p
 }
 // Who speaks when: [from, to, hers]. The signature at the end is written, not spoken.
-const SAY=[[.5,6.5],[9.4,13.5],[19,22.6],[24.5,29.6],...next.lines.slice(0,-1).map(([a,b,txt])=>[a,b,/^(Trời lạnh|Thì ra anh)/.test(txt)])]
+const SAY=[[.5,6.5],[9.4,13.5],[19,22.6],[24.5,29.6],...next.lines.slice(0,-1).map(([a,b,txt])=>[a,b,/^(Trời lạnh|Thì ra anh)/.test(txt)]),...BUBBLES.map(([a,b,hers],i)=>[a,Math.min(b,BUBBLES[i+1]?.[0]-.3||b),!!hers])]
 const CLAPS=[[122.2,126.1],[128.7,134.3]].map(w=>w.map(next.toNewT))
 function emAt(t){
  const hill=next.toBaseT(t);let P=through(t,stagedEm);P=next.onHill(hill)?next.climb(hill,P):stride(P,emPace,t,(t>PART1)*unseen(t));const s=ride(t),go=1-step(t,6.8,8)
@@ -604,7 +605,10 @@ function draw(t,liveTime=null){
 // ---- captions appear with the action
 const LINES=[[.5,6.5,'Anh vẽ tặng em cả một mùa đông có tuyết.<br>Nào, chậm thôi em ơi!'],[9.4,13.5,'Tiếp đất thì… 1 điểm.<br>Còn nụ cười này, <b>100/100!</b>'],[19,22.6,'Đứng yên nào, anh phủi tuyết cho.<br>Ơ, tay kia em giấu gì đấy?'],[24.5,29.6,'Anh chỉ phủi một chút tuyết thôi mà…<br>Em ném anh cả cục luôn à?'],...next.lines]
 let shown=-1
-function caption(t){const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)return;shown=i;line.classList.toggle('on',i>=0);if(i>=0)line.innerHTML=LINES[i][2]}
+const says=createBubbles(frame),crown=V()
+// Where the top of a head is on screen, for the bubble above it.
+const headTop=hers=>{const A=hers?girl:boy;if(!A)return [0,0];A.bones.Head.getWorldPosition(crown);crown.y+=.52;crown.project(camera);return [(crown.x*.5+.5)*frame.clientWidth,(.5-crown.y*.5)*frame.clientHeight]}
+function caption(t){says(t,headTop);const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)return;shown=i;line.classList.toggle('on',i>=0);if(i>=0)line.innerHTML=LINES[i][2]}
 function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)}
 addEventListener('resize',size);size()
 document.body.classList.add('ready')

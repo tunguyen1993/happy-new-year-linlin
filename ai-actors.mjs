@@ -7,6 +7,7 @@
 //  4) Complete All-Scenes Hand & Finger Solver (Pull-up, Clasp 34-58s, Poppers 42.5s, Cocoa Walk 64-70s, Cocoa Mugs 70-91s, Y-Fork Walk 114-152s, Finale Clasp & Hug 184-203.5s)
 //  5) True 55% Forearm Axial Roll + 2:1 Scapulohumeral Rhythm + Natural Living 5-Finger Cascade + Lossless Toggle Restore!
 import * as T from 'three'
+import {HUG} from './bubbles.mjs?v=2027v17'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 const BONE_NAMES=[
@@ -513,8 +514,8 @@ export function createAiActors(scene,{autoLoad=false}={}){
   const clinkW=win(63.00,63.85,64.50,65.40)
   const sipW=win(68.20,69.20,70.90,71.80)
   const holdFork=win(96.80,97.80,118.30,118.90)
-  const finClasp=win(140.40,141.40,148.60,150.00)
-  const finHug=ss(tb,150.00,152.60)
+  const finClasp=ss(tb,140.40,141.40)*(1-ss(t,195.9,196.7))
+  const finHug=ss(t,...HUG)
   const sq=win(35.90,36.50,37.40,38.00)
   const close5=win(34.00,35.20,37.80,39.00)
   const pos=bone=>bone.getWorldPosition(V())
@@ -529,11 +530,6 @@ export function createAiActors(scene,{autoLoad=false}={}){
 
    // Reset ALL fitted bones to clean rest before retargeting so zero double-transform occurs
    for(const [bn,r] of rest.entries()){bn.position.copy(r.p);bn.quaternion.copy(r.q)}
-   // During Scene 18 Finale Hug, step slimmer 4.3-4.5H characters +14.5cm closer into a genuine warm cheek-to-cheek embrace!
-   if(finHug>0.001){
-    a.root.position.x+=s*0.145*finHug
-    a.root.position.z+=(s>0?-0.015:0.015)*finHug
-   }
 
    // 1a. Retarget Hips drop from Em-Ski (legLen=0.39, hipsY=0.456) -> Pixar 4.3-4.5H (legLen=0.515, hipsY=0.658)
    const hy0=p.hips[1]
@@ -712,26 +708,23 @@ export function createAiActors(scene,{autoLoad=false}={}){
      }else if(wHug>0.001){
       // Scene 18 Grand Finale Warm Close Human Embrace (Em & Anh stepped close together, natural relaxed wraps, ZERO wrist twist!)
       const pEmChest=girl.bones.Chest.getWorldPosition(V()),pAnChest=boy.bones.Chest.getWorldPosition(V())
+      // She stands sideways against his chest; his arms go round her, the near one over her shoulder, the far one behind her back.
       if(s>0&&id==='L'){
-       // Em's inner left arm wraps warmly behind Anh's upper back/shoulder!
-       target.lerp(pAnChest.clone().add(V(0.03,0.02,-0.125)),wHug)
-       pole.lerp(V(-0.65,-0.45,-0.65),wHug)
-       f=V(0.84,0.16,-0.50).normalize();n=V(-0.22,0.08,0.96).normalize()
+       target.lerp(pAnChest.clone().add(V(0.02,-0.05,-0.15)),wHug)
+       pole.lerp(V(-0.35,-0.75,-0.55),wHug)
+       f=V(0.90,0.10,-0.30).normalize();n=V(0.10,0.05,0.99).normalize()
       }else if(s<0&&id==='R'){
-       // Anh's inner right arm wraps warmly behind Em's mid-back!
-       target.lerp(pEmChest.clone().add(V(-0.04,-0.04,-0.125)),wHug)
-       pole.lerp(V(0.65,-0.45,-0.65),wHug)
-       f=V(-0.84,0.10,-0.52).normalize();n=V(0.22,0.08,0.96).normalize()
+       target.lerp(pEmChest.clone().add(V(-0.12,-0.02,-0.15)),wHug)
+       pole.lerp(V(0.35,-0.65,-0.65),wHug)
+       f=V(-0.90,0.10,0.35).normalize();n=V(0.20,0.05,0.97).normalize()
       }else if(s>0&&id==='R'){
-       // Em's outer right hand rests tenderly on Anh's side chest/waist!
-       target.lerp(pAnChest.clone().add(V(-0.10,-0.08,0.115)),wHug)
-       pole.lerp(V(-0.85,-0.55,-0.25),wHug)
-       f=V(0.76,0.28,0.58).normalize();n=V(-0.42,0.20,-0.88).normalize()
+       target.lerp(pAnChest.clone().add(V(0.03,-0.10,0.155)),wHug)
+       pole.lerp(V(-0.45,-0.80,0.35),wHug)
+       f=V(0.95,0.22,-0.10).normalize();n=V(0.05,0.10,-0.99).normalize()
       }else{
-       // Anh's outer left hand rests warmly on Em's outer shoulder/upper arm!
-       target.lerp(pEmChest.clone().add(V(-0.09,0.02,0.105)),wHug)
-       pole.lerp(V(0.85,-0.45,0.25),wHug)
-       f=V(-0.78,0.22,0.58).normalize();n=V(0.42,0.15,-0.88).normalize()
+       target.lerp(pEmChest.clone().add(V(-0.06,0.04,0.165)),wHug)
+       pole.lerp(V(0.55,-0.70,0.45),wHug)
+       f=V(-0.95,0.18,-0.12).normalize();n=V(-0.05,0.05,-0.99).normalize()
       }
      }else if(wMug>0.001){
       // Scenes 9-11 Cozy Cocoa Mugs: handle rotated toward holding hand (+X for Em.L, -X for Anh.R) -> ZERO mug wall piercing!

@@ -72,7 +72,7 @@ export function createWorldDirector(opts={}){
  }))
  const restore=snap=>{Object.assign(state,snap);state.cam={...snap.cam};state.faceOverride={em:snap.faceOverride.em?[...snap.faceOverride.em]:null,anh:snap.faceOverride.anh?[...snap.faceOverride.anh]:null}}
 
- const hooks={getClock:()=>0,setClock:()=>{},togglePause:()=>{},isPaused:()=>false,getLength:()=>203.5,getTelemetry:()=>null,getRenderInfo:()=>null,redraw:()=>{}}
+ const hooks={getClock:()=>0,setClock:()=>{},togglePause:()=>{},isPaused:()=>false,getLength:()=>229,getTelemetry:()=>null,getRenderInfo:()=>null,redraw:()=>{}}
  let panel=null,isOpen=false,activeTab='world',activeActor='em',els={}
 
  function pushHistory(label,prev){
@@ -296,7 +296,7 @@ export function createWorldDirector(opts={}){
 
    <div class="aw-sec">
     <div class="aw-lbl"><span>Timeline & Vật lý</span><span id="aw-tval">0.0s</span></div>
-    <div class="aw-row"><input id="aw-scrub" type="range" min="0" max="203.5" step="0.1" value="0"/></div>
+    <div class="aw-row"><input id="aw-scrub" type="range" min="0" max="229" step="0.1" value="0"/></div>
     <div class="aw-grid4">
      <button class="aw-btn" id="aw-play">⏯ Chạy</button>
      <button class="aw-btn" id="aw-slow">0.25x</button>

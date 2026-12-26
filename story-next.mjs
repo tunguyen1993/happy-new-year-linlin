@@ -8,17 +8,18 @@ import {setupInteract} from './interact.mjs'
 import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v16'
 import {createOutdoorActs} from './set-acts.mjs?v=2027v16'
 import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v16'
-import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v16'
+import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v17'
+import {HUG,BUBBLES} from './bubbles.mjs?v=2027v17'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
 
-export const EXTRA=169.5 // 34 s -> 203.5 s (unhurried pacing + interactive Cocoa walk & 2026 journey transition!)
+export const EXTRA=195 // 34 s -> 229 s (unhurried pacing + interactive Cocoa walk & 2026 journey transition!)
 
 // Exact monotonic piecewise pacing map: keeps Scenes 1–8 (0..58.5 s) 1:1 untouched, adds interactive Cocoa & 2026 transition beats & stretches Scenes 9–18!
 const PACE_ANCHORS=[
  [0,0],[58.5,58.5],[60.2,64.5],[62.0,70.3],[73.2,82.7],[79.6,90.7],[87.8,100.9],[90.2,104.3],
  [96.4,113.9],[97.6,115.9],[103.0,122.7],[117.6,147.9],[118.25,152.4],[119.65,155.4],[121.2,157.6],
- [131.65,171.4],[137.8,179.8],[140.8,183.6],[159.5,203.5]
+ [131.65,171.4],[137.8,179.8],[140.8,183.6],[152.0,195.5],[159.5,229]
 ]
 export function toNewT(oldT){
  if(oldT<=PACE_ANCHORS[0][0])return PACE_ANCHORS[0][1]
@@ -41,6 +42,8 @@ export {climb,onHill,climbing}
 // Set pieces a painted plate may stand in for (see scene-plates.mjs).
 export const sets=()=>({cafe:cafe?.group,village:villageGroup,pineLights,honest:outdoorActs?.honestGroup})
 export const ready=()=>Promise.all([outdoorActs?.hillReady,cafe?.cocoaReady].filter(Boolean))
+// A key given in film time instead of base time.
+const at=(t,p)=>[toBaseT(t),p]
 const mapKeys=ks=>ks.map(([kt,v])=>[+toNewT(kt).toFixed(3),v])
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -206,9 +209,32 @@ export const em=last=>mapKeys([
  // Lower outer waving hand smoothly (Rc[0]=0 avoids wrist flip!) & turn warmly toward Anh holding hands
  [147.80,pose(last,{at:[-.36,0,.31],yaw:[.26],spine:[0,.04,0],head:[-.03,.12,-.06],...RELAX_L,Le:[.35,-.35,-.85],Lc:[0,.56,0],...WAVE_R,Rc:[0,.28,.12],Rh:[-.30,.64,.14],face:JOY_EM})],
  [149.80,pose(last,{at:[-.33,0,.32],yaw:[.44],spine:[.02,.08,-.02],head:[0,.20,-.08],...RELAX_L,Le:[.45,-.30,-.80],Lc:[0,.56,0],...RELAX_R,Rh:[-.20,.61,.20],Re:[-.65,-.45,-.45],face:[.88,.12,0,0,0,.36,.04,.38,0]})],
- // Warm cheek-to-cheek hug! +2 cm clean clearance so Em's cheek rests warmly beside Anh with ZERO glasses clipping!
- [152.20,pose(last,{at:[-.342,0,.345],yaw:[.62],hips:[0,-.012,0],spine:[.03,.10,-.03],head:[.01,.18,-.06],...RELAX_L,Le:[.65,-.30,-.65],Lc:[0,.32,.10],...RELAX_R,Rh:[-.05,.66,.27],Re:[-.75,-.40,-.45],Rc:[0,.35,0],face:BLISS_JOY})],
- [159.50,pose(last,{at:[-.342,0,.345],yaw:[.62],hips:[0,-.012,0],spine:[.03,.10,-.03],head:[.01,.18,-.06],...RELAX_L,Le:[.65,-.30,-.65],Lc:[0,.32,.10],...RELAX_R,Rh:[-.05,.66,.27],Re:[-.75,-.40,-.45],Rc:[0,.35,0],face:BLISS_JOY})]
+ // The last talk (bubbles.mjs): they let go and face each other; he asks, she refuses with her chin up, peeks, and steps in herself.
+ ...(()=>{
+  const HIPS={Lh:[.235,.585,.06],Le:[1,.15,-.55],Lf:[-.8,-.35,.45],Lp:[-.5,0,-.85],Lc:[.75,.85,0],Rh:[-.235,.585,.06],Re:[-1,.15,-.55],Rf:[.8,-.35,.45],Rp:[.5,0,-.85],Rc:[.75,.85,0]}
+  const OPEN={Lh:[.40,.80,.26],Le:[.7,-.6,-.4],Lf:[.45,.25,.85],Lp:[-.8,.25,.5],Lc:[.8,.08,.3],Rh:[-.40,.80,.26],Re:[-.7,-.6,-.4],Rf:[-.45,.25,.85],Rp:[.8,.25,.5],Rc:[.8,.08,.3]}
+  const hug=o=>pose(last,{at:[-.262,0,.45],yaw:[1.05],hips:[0,-.012,.01],spine:[.05,-.10,-.06],head:[.05,-.52,-.13],...RELAX_L,Lh:[.10,.74,.30],Lc:[0,.35,.1],...RELAX_R,Rh:[-.10,.70,.30],Rc:[0,.35,.1],...o})
+  return [
+   at(195.9,pose(last,{at:[-.34,0,.32],yaw:[.42],spine:[.02,.08,-.02],head:[0,.18,-.07],...RELAX_L,Le:[.45,-.30,-.80],Lc:[0,.50,0],...RELAX_R,Rh:[-.21,.59,.18],face:[.4,.6,0,0,0,.36,.04,.3,0]})),
+   at(197.1,pose(last,{at:[-.44,0,.32],yaw:[.58],spine:[0,.04,0],head:[-.03,.16,-.05],...RELAX_L,Lh:[.26,.54,.10],...RELAX_R,Rh:[-.24,.56,.12],face:[.1,.9,0,0,0,.35,.06,.3,0]})),
+   at(198.6,pose(last,{at:[-.44,0,.32],yaw:[.56],hips:[0,-.010,-.012],spine:[-.05,.02,0],head:[-.05,.14,-.09],...RELAX_L,Lh:[.17,.68,.22],Le:[.8,-.6,-.3],Lc:[0,.6,0],...RELAX_R,Rh:[-.17,.68,.22],Re:[-.8,-.6,-.3],Rc:[0,.6,0],face:[.55,.45,.10,0,0,.35,.08,.65,0]})),
+   at(200.2,pose(last,{at:[-.44,0,.32],yaw:[.50],hips:[0,-.012,0],spine:[-.02,0,0],head:[.02,.10,-.05],...RELAX_L,Lh:[.18,.66,.20],Le:[.8,-.6,-.3],Lc:[0,.6,0],...RELAX_R,Rh:[-.18,.66,.20],Re:[-.8,-.6,-.3],Rc:[0,.6,0],face:[.15,.85,0,0,0,.4,-.05,.35,0]})),
+   // hmph
+   at(201.2,pose(last,{at:[-.45,0,.32],yaw:[-.02],hips:[.012,-.012,0],spine:[-.05,-.10,.03],head:[-.15,-.26,.06],...HIPS,face:[0,1,0,.38,.75,-.2,.2,.05,.45]})),
+   at(202.6,pose(last,{at:[-.45,0,.32],yaw:[-.10],hips:[.016,-.012,0],spine:[-.05,-.14,.03],head:[-.16,-.36,.07],...HIPS,face:[0,1,0,.40,0,-.3,.15,.10,.50]})),
+   // a look out of the corner of the eye, and the corner of the mouth gives her away
+   at(203.8,pose(last,{at:[-.45,0,.32],yaw:[-.06],hips:[.012,-.012,0],spine:[-.03,-.10,.02],head:[-.08,-.18,.04],...HIPS,face:[0,1,0,.16,0,.95,.0,.35,.12]})),
+   at(204.9,pose(last,{at:[-.44,0,.32],yaw:[.26],hips:[0,-.012,0],spine:[.03,.02,0],head:[.09,.12,-.10],...RELAX_L,Lh:[.13,.62,.22],Le:[.8,-.5,-.3],Lc:[0,.55,0],...RELAX_R,Rh:[-.13,.62,.22],Re:[-.8,-.5,-.3],Rc:[0,.55,0],face:[.2,.8,0,0,0,.45,.18,.45,.05]})),
+   at(206.5,pose(last,{at:[-.43,0,.33],yaw:[.70],hips:[0,-.008,0],spine:[-.03,.04,0],head:[-.04,.08,-.07],...OPEN,face:[.85,.15,0,0,0,.2,.06,.5,0]})),
+   at(HUG[0],pose(last,{at:[-.41,0,.34],yaw:[.84],hips:[0,-.020,.01],spine:[.04,.05,0],head:[-.02,.08,-.05],...OPEN,face:[1,0,0,0,.1,.15,.05,.5,0]})),
+   at(208.15,pose(last,{at:[-.35,0,.42],yaw:[1.02],hips:[0,-.016,.01],spine:[.04,-.02,-.05],head:[0,-.40,-.10],...OPEN,Lh:[.24,.78,.32],Rh:[-.24,.76,.32],face:[.9,.1,0,0,.7,0,0,.45,0]})),
+   at(HUG[1],hug({face:[.55,.45,0,0,1,0,0,.35,0]})),
+   at(212.5,hug({head:[.07,-.48,-.13],face:[.1,.9,0,0,1,0,0,.25,0]})),
+   at(216.0,hug({head:[.10,-.46,-.15],face:[0,.85,0,0,1,0,0,.15,.12]})),
+   at(221.0,hug({head:[.08,-.48,-.13],face:[0,1,0,0,1,0,0,.22,0]})),
+   at(229.0,hug({head:[.08,-.48,-.13],face:[.1,.9,0,0,1,0,0,.25,0]}))
+  ]
+ })()
 ])
 
 // ---- Anh poses (34 s -> 191.5 s, seamlessly retimed via mapKeys!)
@@ -320,9 +346,33 @@ export const boy=last=>mapKeys([
  // Lower outer waving hand smoothly (Lc[0]=0 avoids wrist flip!) & step gently closer holding Em's hand
  [147.80,pose(last,{at:[.37,0,.29],yaw:[-.26],spine:[0,-.04,0],head:[-.02,-.12,.06],...RELAX_R,Re:[-.35,-.35,-.85],Rc:[0,.58,0],...WAVE_L,Lc:[0,.28,.12],Lh:[.30,.64,.14],face:JOY_ANH})],
  [149.80,pose(last,{at:[.34,0,.27],yaw:[-.44],spine:[.02,-.08,.02],head:[.01,-.20,.08],...RELAX_R,Re:[-.45,-.30,-.80],Rc:[0,.56,0],...RELAX_L,Lh:[.22,.63,.22],Le:[.65,-.40,-.45],face:[.88,.12,0,0,0,-.36,-.04,.38,0]})],
- // Warm protective hug! Anh's right arm wraps warmly behind Em's back, clean cheek/glasses clearance!
- [152.20,pose(last,{at:[.342,0,.245],yaw:[-.62],hips:[0,-.012,0],spine:[.03,-.10,.03],head:[.01,-.16,.06],...RELAX_R,Re:[-.65,-.25,-.75],Rc:[0,.35,.08],...RELAX_L,Lh:[.04,.66,.26],Le:[.75,-.35,-.45],Lc:[0,.42,0],face:BLISS_JOY})],
- [159.50,pose(last,{at:[.342,0,.245],yaw:[-.62],hips:[0,-.012,0],spine:[.03,-.10,.03],head:[.01,-.16,.06],...RELAX_R,Re:[-.65,-.25,-.75],Rc:[0,.35,.08],...RELAX_L,Lh:[.04,.66,.26],Le:[.75,-.35,-.45],Lc:[0,.42,0],face:BLISS_JOY})]
+ // The last talk: arms thrown open, a deflated moment, then he holds her and says it quietly.
+ ...(()=>{
+  const WIDE={Lh:[.47,.90,.26],Le:[.8,-.5,-.4],Lf:[.70,.45,.55],Lp:[-.50,.10,.86],Lc:[.9,.05,.45],Rh:[-.47,.90,.26],Re:[-.8,-.5,-.4],Rf:[-.70,.45,.55],Rp:[.50,.10,.86],Rc:[.9,.05,.45]}
+  const hug=o=>pose(last,{at:[.262,0,.10],yaw:[-.72],hips:[0,-.012,.01],spine:[.05,.10,.05],head:[.05,.42,.12],...RELAX_L,Lh:[.10,.80,.32],Lc:[0,.30,.1],...RELAX_R,Rh:[-.10,.80,.30],Rc:[0,.30,.1],...o})
+  return [
+   at(195.9,pose(last,{at:[.35,0,.28],yaw:[-.42],spine:[.02,-.08,.02],head:[.01,-.18,.07],...RELAX_R,Re:[-.45,-.30,-.80],Rc:[0,.50,0],...RELAX_L,Lh:[.23,.60,.18],face:[.4,.6,0,0,0,-.36,-.02,.3,0]})),
+   at(197.0,pose(last,{at:[.45,0,.29],yaw:[-.50],hips:[0,-.030,0],spine:[.07,-.04,0],head:[.03,-.14,.04],...RELAX_L,Lh:[.27,.55,.06],Lc:[0,.4,0],...RELAX_R,Rh:[-.27,.55,.06],Rc:[0,.4,0],face:[.4,.6,0,0,0,-.35,0,.5,0]})),
+   at(197.9,pose(last,{at:[.45,0,.29],yaw:[-.46],hips:[0,.006,0],spine:[-.09,-.02,.02],head:[-.06,-.12,.07],...WIDE,Lh:[.48,.95,.24],Rh:[-.48,.95,.24],face:[1,0,0,0,0,-.35,.02,.7,0]})),
+   at(199.0,pose(last,{at:[.45,0,.29],yaw:[-.46],hips:[0,-.016,0],spine:[-.03,-.04,-.02],head:[-.02,-.14,-.03],...WIDE,face:[1,0,0,0,0,-.35,.02,.55,0]})),
+   at(200.6,pose(last,{at:[.45,0,.29],yaw:[-.48],hips:[0,-.010,0],spine:[-.04,-.04,.01],head:[-.03,-.14,.06],...WIDE,face:[.8,.2,0,0,0,-.38,.02,.55,0]})),
+   // refused: a beat of disbelief, then everything sinks a little
+   at(201.7,pose(last,{at:[.46,0,.29],yaw:[-.44],hips:[0,-.010,-.01],spine:[-.06,0,0],head:[-.06,-.14,.02],...WIDE,Lh:[.44,.82,.24],Rh:[-.44,.82,.24],face:[0,.6,.75,0,0,-.4,0,.95,.25]})),
+   at(203.0,pose(last,{at:[.46,0,.29],yaw:[-.42],hips:[0,-.028,0],spine:[.12,0,0],head:[.17,-.10,.08],...RELAX_L,Lh:[.27,.50,.09],Lc:[0,.15,0],...RELAX_R,Rh:[-.27,.50,.09],Rc:[0,.15,0],face:[0,1,0,.46,0,-.35,-.1,.35,1]})),
+   at(204.4,pose(last,{at:[.46,0,.29],yaw:[-.44],hips:[0,-.026,0],spine:[.10,0,0],head:[.12,-.18,.12],...RELAX_L,Lh:[.27,.50,.09],Lc:[0,.15,0],...RELAX_R,Rh:[-.27,.50,.09],Rc:[0,.15,0],face:[0,1,0,.40,0,-.6,.15,.6,.8]})),
+   at(205.5,pose(last,{at:[.45,0,.29],yaw:[-.50],hips:[0,.002,0],spine:[-.05,-.03,0],head:[-.05,-.14,.03],...RELAX_L,Lh:[.24,.62,.16],Lc:[0,.3,.1],...RELAX_R,Rh:[-.24,.62,.16],Rc:[0,.3,.1],face:[.05,.6,.55,0,0,-.4,.05,.95,0]})),
+   at(206.5,pose(last,{at:[.44,0,.28],yaw:[-.62],hips:[0,-.016,0],spine:[.02,-.04,0],head:[0,-.10,.05],...WIDE,Lh:[.42,.84,.28],Rh:[-.42,.84,.28],face:[1,0,0,0,0,-.25,0,.6,0]})),
+   at(HUG[0],pose(last,{at:[.41,0,.26],yaw:[-.80],hips:[0,-.022,.01],spine:[.06,-.05,0],head:[.02,-.08,.05],...WIDE,Lh:[.40,.84,.30],Rh:[-.40,.84,.30],face:[1,0,0,0,.1,-.2,0,.55,0]})),
+   at(208.15,pose(last,{at:[.32,0,.13],yaw:[-.68],hips:[0,-.016,.01],spine:[.04,-.08,.04],head:[0,.24,.08],...WIDE,Lh:[.27,.86,.34],Rh:[-.27,.84,.30],face:[.9,.1,0,0,.6,0,0,.45,0]})),
+   at(HUG[1],hug({face:[.55,.45,0,0,1,0,0,.35,0]})),
+   at(210.0,hug({face:[.15,.85,0,0,.30,-.2,-.2,.25,.10]})),
+   at(213.2,hug({head:[.07,.40,.13],face:[.1,.9,0,0,.28,-.25,-.25,.25,.15]})),
+   at(216.5,hug({head:[.11,.38,.14],face:[0,1,0,.14,.25,-.1,-.30,.34,.55]})),
+   at(220.2,hug({head:[.11,.38,.14],face:[0,1,0,.10,.30,-.2,-.30,.28,.45]})),
+   at(221.4,hug({head:[.08,.40,.15],face:[0,1,0,0,1,0,0,.22,.1]})),
+   at(229.0,hug({head:[.08,.40,.15],face:[0,1,0,0,1,0,0,.25,0]}))
+  ]
+ })()
 ])
 
 // The camera walks round the two of them: angle a0 to a1 (0 = in front, positive = her far side), film time t0 to t1.
@@ -376,8 +426,13 @@ export const cam=(last,shot)=>mapKeys([
  [140.95,shot([0,1.46,10.65],[0,1.42,.25],24,0)],
  // Scene 18: Grand Finale 2027 — wide festive hand-in-hand wave -> warm push-in keeping "YAY 2027!" & gifts 100% uncropped!
  [149.20,shot([0,1.45,10.35],[0,1.40,.26],24,0)],
- [153.20,shot([0,1.41,9.80],[0,1.36,.28],24,0)],
- [159.50,shot([0,1.40,9.72],[0,1.35,.28],24,0)]
+ // The last talk: closer, with the sky above them left free for the bubbles; then very slowly in on the hug.
+ at(195.6,shot([0,1.44,10.10],[0,1.40,.27],24,0)),
+ at(198.0,shot([0,1.44,9.30],[0,1.52,.28],24,0)),
+ at(206.6,shot([0,1.43,9.10],[0,1.52,.28],24,0)),
+ at(209.8,shot([0,1.42,8.30],[0,1.50,.28],24,0)),
+ at(220.6,shot([0,1.40,7.50],[0,1.44,.28],24,0)),
+ at(229.0,shot([0,1.41,8.60],[0,1.38,.28],24,0))
 ])
 
 // ---- Tu's exact heartfelt Vietnamese captions (unhurried 7–13 chars/sec across Scenes 5–18 with generous emotional breathing room!)
@@ -408,7 +463,7 @@ export const lines=[
  [173.6,179.8,'Anh thật lòng tự hào về em.<span class="sub">Và anh mừng vì em vẫn luôn là em.</span>'],
  [184.0,189.6,'<strong>Chúc em năm 2027<br>rực rỡ theo cách của riêng em!</strong>'],
  [190.3,196.1,'Mong em luôn bình an, hạnh phúc<br>và được làm điều mình yêu.'],
- [197.0,204.5,'<span class="sig" style="margin:0;font-size:max(19px,1.18em)">— Tặng Linh, từ Tú ♥</span>']
+ [221.4,230,'<span class="sig" style="margin:0;font-size:max(19px,1.18em)">— Tặng Linh, từ Tú ♥</span>']
 ]
 
 // ---- iOS-compatible streaming BGM (<audio> + MediaElementAudioSourceNode -> GainNode: <2MB RAM, instant play, plays even in iPhone Silent Mode!) + WebAudio SFX
@@ -430,7 +485,7 @@ function createAudio(){
   [140.95,'fwBoom',1.1],[141.50,'fwBoom',1.0],[142.70,'fwBoom',1.15],[144.20,'fwBoom',1.1],
   [146.50,'fwBoom',1.05],[148.10,'fwBoom',1.1],[150.10,'fwBoom',1.05],[152.20,'fwBoom',1.1],
   [155.30,'fwBoom',1.0],[157.40,'fwBoom',1.0]
- ].map(([at,name,k])=>[+toNewT(at).toFixed(2),name,k])
+ ].map(([at,name,k])=>[+toNewT(at).toFixed(2),name,k]).concat(BUBBLES.map(([a])=>[a,'boop',.55]))
  const btn=document.createElement('button')
  btn.type='button';btn.title='Bật / tắt nhạc nền'
  btn.style.cssText='position:absolute;z-index:4;right:12px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:#13234dcc;color:#fff6e8;font-size:15px;display:grid;place-items:center;cursor:pointer;padding:0;backdrop-filter:blur(6px);transition:opacity .25s,transform .2s'
@@ -533,7 +588,7 @@ function createAudio(){
     if(bgmGain&&ctx){
      // Works natively on iOS Safari! Smoothly ducks during Scene 8 & Scene 15 confession, swells warmly for Grand Finale!
      const duck=1-.32*(ss(t,53.2,54.6)*(1-ss(t,58.2,59.5))+ss(t,122.1,123.9)*(1-ss(t,153.2,155.0)))
-     const swell=1+.12*ss(t,183.5,185.8)-.18*ss(t,197.0,200.0)
+     const swell=1+.12*ss(t,183.5,185.8)-.20*ss(t,208.0,210.5)
      const target=clamp(.58*ss(t,0,.8)*duck*swell,.10,.68)
      bgmGain.gain.setTargetAtTime(target,ctx.currentTime,.25)
     }
@@ -911,7 +966,7 @@ export function reach(t,hands,P,B){
  if(tb>140.0&&P&&B){
   // Scene 18 Grand Finale: warmly hold hands (140.5..149.8) -> transition seamlessly into a cozy two-arm embrace & hand-hold (150.0..159.5)!
   const wFin=ss(tb,140.4,141.3)
-  const hugW=ss(tb,149.8,152.2)
+  const hugW=ss(t,...HUG),held=wFin*(1-ss(t,195.9,196.7))
   const ey=P.yaw[0],by=B.yaw[0]
   const emSh=V(P.at[0]+.177*cos(ey),P.at[1]+.82,P.at[2]-.177*sin(ey))
   const anhSh=V(B.at[0]-.187*cos(by),B.at[1]+.86,B.at[2]+.187*sin(by))
@@ -923,8 +978,8 @@ export function reach(t,hands,P,B){
   const hugEmL=V(.08,.660+breath,.368)
   const hugAnhR=V(-.11,.715+breath,.150)
   const hugAnhL=V(.145,.672+breath,.412)
-  hands.girl.L={to:claspLPos.lerp(hugEmL,hugW),w:wFin}
-  hands.boy.R={to:claspRPos.lerp(hugAnhR,hugW),w:wFin}
+  hands.girl.L={to:claspLPos.lerp(hugEmL,hugW),w:Math.max(held,hugW)}
+  hands.boy.R={to:claspRPos.lerp(hugAnhR,hugW),w:Math.max(held,hugW)}
   if(hugW>.001)hands.boy.L={to:hugAnhL,w:hugW}
  }else{
   hands.girl.L={to:V(0,.54,.3),w:0}
@@ -1010,7 +1065,7 @@ export function frame(t,kit){
   lnEl.classList.toggle('accent',accentOn)
   lnEl.classList.toggle('finale',finaleOn)
  }
- if(hintEl)hintEl.classList.toggle('on',t>=198.0)
+ if(hintEl)hintEl.classList.toggle('on',t>=223.0)
 
  // Reset everything cleanly when t <= 34 (critical for loop-back, Stage 1 progressive loading & Scene 1–4 parity)
  if(tb<=34){
@@ -1082,7 +1137,7 @@ export function frame(t,kit){
   girl.bones.Chest.rotation.x+=.028*j;boy.bones.Chest.rotation.x+=.028*sin(t*19+1)*laugh11
  }
  // Gentle tender rocking sway & floating warm hearts during the Finale hug (stays softly alive on liveTime even after clock reaches end!)
- const hug18=ss(tb,151.4,152.8)
+ const hug18=ss(t,HUG[1]-.4,HUG[1]+.8)
  if(hug18>.01){
   const sway=sin(animT*1.35)*hug18
   girl.bones.Spine.rotation.z+=.022*sway
@@ -1091,7 +1146,7 @@ export function frame(t,kit){
   boy.bones.Head.rotation.z+=.018*sway
  }
  if(hugHearts.length){
-  const hVis=ss(tb,151.8,153.2)
+  const hVis=ss(t,HUG[1]-.2,HUG[1]+1.2)
   if(hVis>.01){
    hugHearts.forEach((h,i)=>{
     const f=(animT*.24+h.ph)%1

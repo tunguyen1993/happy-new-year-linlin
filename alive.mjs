@@ -29,7 +29,8 @@ export function alive(P,t,{boy=false,hands=true,lines=[],before=null,after=null,
  let say=0,start=9,end=9;for(const [a,z,hers] of lines)if(t>a-.3&&t<z+1.4){if(!!hers===!boy)say=Math.max(say,ss(t,a+.05,a+.35)*(1-ss(t,z-1.1,z-.7)));else{start=t-a;end=t-z+.9}}
  const free=(1-ss(f[4],.35,.7))*(1-ss(f[2]+f[3],.25,.6))
  if(say>0){const m=mouth(t)*say*free
-  f[0]=clamp(f[0]*(1-.80*say*free)+.62*m);f[2]=clamp(f[2]+.20*say*free*Math.max(0,sin(t*5.3+1))*m);f[1]=clamp(f[1]*(1-.35*m))
+  const sad=ss(f[8],.08,.28) // cross or sad words are said with the corners of the mouth down
+  f[0]=clamp(f[0]*(1-.80*say*free)+.62*m*(1-sad));f[2]=clamp(f[2]+.20*Math.max(0,sin(t*5.3+1))*say*free*m*(1-sad));f[3]=clamp(f[3]+.42*mouth(t)*say*sad);f[1]=clamp(f[1]*(1-.35*m*(1-sad)))
   f[7]=clamp(f[7]+.16*say*Math.max(0,sin(t*1.9+.4)));p.head[0]+=(.030*sin(t*3.9)+.022*sin(t*2.2+1))*say;p.head[2]+=.022*sin(t*1.45)*say}
  if(start<9){const hear=ss(start,.5,1.1)*(1-ss(start,1.8,2.8)),glad=ss(end,-.6,.1)*(1-ss(end,1.0,1.9))
   f[7]=clamp(f[7]+.22*hear*free);p.head[2]-=.045*hear;p.head[0]+=(.060*sin(clamp((end+.3)/.9)*2*Math.PI))*ss(end,-.3,0)
