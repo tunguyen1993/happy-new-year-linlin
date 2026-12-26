@@ -4,7 +4,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
-import {longHair,shortHair,flattenHood} from './hair.mjs?v=2027v26'
+import {longHair,shortHair,sweptHair,flattenHood} from './hair.mjs?v=2027v27'
 import {addSleeves,updateSleeves} from './sleeves.mjs?v=2027v22'
 import {world} from './story-world.mjs?v=2027v19'
 import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
@@ -12,7 +12,7 @@ import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v16'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v19'
-import * as next from './story-next.mjs?v=2027v26'
+import * as next from './story-next.mjs?v=2027v27'
 import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v19'
 import {createValley} from './set-valley.mjs?v=2027v19'
 import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v19'
@@ -137,7 +137,7 @@ const attachBoyScene=anhScene=>{
  if(boy||!anhScene)return
  anh=anhScene
  boy=new Actor(anh,anh,true);addSleeves(boy)
- flattenHood(find(anh,'Anh_Jacket'))
+ find(anh,'Crown').geometry=sweptHair();find(anh,'Anh_Hair').visible=false;flattenHood(find(anh,'Anh_Jacket'))
  scene.add(anh)
  splat=cluster(boy.bones.Head,[[-.2,.125,.2,.062],[-.245,.16,.165,.05],[-.17,.17,.235,.04],[-.235,.085,.18,.046],[-.16,.085,.24,.038],[-.27,.125,.12,.04],[-.2,.2,.19,.032]])
  splat.visible=false
