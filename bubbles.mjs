@@ -39,7 +39,8 @@ export function createBubbles(frame){
     // While typing it is a small bubble; the words push it open.
     const k=grow*pop
     e.d.style.width=w+'px';e.d.style.height=h+'px'
-    const x=clamp(hx-w*(hers?.42:.58),12,W-w-12),y=hy-h-em*1.2-lift-6*out
+    // his hair stands up, so his bubble hangs higher
+    const x=clamp(hx-w*(hers?.42:.58),12,W-w-12),y=hy-h-em*(hers?1.2:2.9)-lift-6*out
     const ox=clamp(hx-x,w*.26,w*.74),bow=h/2*(1-Math.sqrt(1-(Math.max(0,Math.abs(ox/w-.5)-.04)/.46)**2)) // the outline rises towards the sides
     e.d.style.transformOrigin=`${ox}px ${h}px`
     e.d.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${(k*(1+squash)).toFixed(4)},${(k*(1-squash)).toFixed(4)})`
