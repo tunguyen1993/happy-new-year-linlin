@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {find,hold} from './rig.mjs'
 import {pose} from './story-actor.mjs'
-import {setupAnimeLook} from './anime-look.mjs?v=2027v24'
+import {setupAnimeLook} from './anime-look.mjs?v=2027v25'
 import {setupInteract} from './interact.mjs'
 import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v19'
 import {createOutdoorActs} from './set-acts.mjs?v=2027v19'
