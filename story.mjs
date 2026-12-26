@@ -9,11 +9,12 @@ import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v16'
 import {createArtisanSnowman} from './artisan-props.mjs'
-import {createAiActors} from './ai-actors.mjs?v=2027v17'
-import * as next from './story-next.mjs?v=2027v17'
+import {createAiActors} from './ai-actors.mjs?v=2027v18'
+import * as next from './story-next.mjs?v=2027v18'
 import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v16'
 import {createValley} from './set-valley.mjs?v=2027v11'
-import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v17'
+import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v18'
+import {hopping,LANDINGS} from './hop.mjs?v=2027v18'
 import {alive} from './alive.mjs?v=2027v17'
 import {createForkSet} from './set-fork.mjs?v=2027v16'
 // Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
@@ -269,10 +270,10 @@ function emAt(t){
  if(go>0){const c=turn(s),bob=sin(s*3.1)
   P=add(P,{yaw:[Math.atan(slope(s))*.8*go],hips:[c*.075*go,(-.03+.02*bob)*go,0],tilt:[0,0,-c*.3*go],spine:[0,0,c*.12*go],head:[0,-Math.atan(slope(s))*.62*go,c*.1*go],
    Lh:[c*.05*go,(-c*.1+.02*bob)*go,(.05*cos(s*1.55))*go],Rh:[c*.05*go,(c*.1+.02*bob)*go,(-.05*cos(s*1.55))*go],Lk:[c*.02*go,0,-.03*cos(s*1.55)*go],Rk:[c*.02*go,0,.03*cos(s*1.55)*go],Lt:[0,0,-c*.2*go],Rt:[0,0,-c*.2*go]})}
- const laugh=during(t,9.3,13.8,.5)+during(t,24.4,31,.4),hop=during(t,24.7,28.2,.3),wave=during(t,24.6,28.6,.3)
+ const laugh=during(t,9.3,13.8,.5)+during(t,24.4,31,.4),wave=during(t,24.6,28.6,.3)
  const j=sin(t*21)*laugh,b=sin(t*2.2)
  P=add(P,{spine:[.012*j+.012*b,0,0],head:[-.016*j,.03*sin(t*.9),.02*sin(t*1.3)],Lh:[.03*sin(t*9)*wave,.012*j+.03*wave*sin(t*9+1),0],Rh:[.03*sin(t*9+2)*wave,.01*j+.03*wave*sin(t*9+3),0]})
- if(hop){const u=Math.abs(sin(t*5.2))*.055*hop;P=add(P,{at:[0,u,0],hips:[0,-.02*(1-u*18)*hop,0]})}
+ P=hopping(t,P)
  if(t>14.76&&t<16.59)P=rising(t,P)
  const lid=[2.1,4.9,11.2,12.9,19.9,21.4,25.9,27.3,32.4].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0)
  P.face[4]=Math.max(P.face[4],lid);return alive(P,t,{hands:t>PART1&&!next.climbing(hill),lines:SAY,before:through(t-.07,stagedEm),after:through(t+.07,stagedEm)})
@@ -547,6 +548,7 @@ function draw(t,liveTime=null){
    }
   }
  }
+ LANDINGS.forEach((a,i)=>burst(16,1300+i*31,t-a,.45,V(girl.root.position.x,.03,girl.root.position.z+.05),V(0,.7,.25),.75,1.1,.015,out))
  kit.burst=(n,seed,age,life,at,dir,speed,spread,size)=>burst(n,seed,age,life,at,dir,speed,spread,size,out)
  kit.liveTime=clockTime
  kit.fwBounce.flash=0
@@ -596,7 +598,8 @@ function draw(t,liveTime=null){
  for(const A of [girl,boy]){
   if(!A?.root||A.root.position.y>.28)continue
   const gap=Math.min(...['Sole_L','Sole_R'].map(n=>{const p=A.bones[n].getWorldPosition(V());return p.y-env.snow.base(p.x,p.z,t)}))
-  if(gap<.045){A.root.position.y-=gap+.014;A.root.updateMatrixWorld(true)}
+  const off=A===girl?P.off||0:0 // in the middle of a jump the soles belong in the air
+  if(gap-off<.045){A.root.position.y-=gap-off+.014;A.root.updateMatrixWorld(true)}
  }
  env.snow.update({t,scroll:s,track:look.track,fork:look.fork||0,actors:[girl,boy]})
  post.render({girl,boy,dusk:look.dusk,night:look.night,styleMode:look.styleMode})

@@ -7,7 +7,7 @@
 //  4) Complete All-Scenes Hand & Finger Solver (Pull-up, Clasp 34-58s, Poppers 42.5s, Cocoa Walk 64-70s, Cocoa Mugs 70-91s, Y-Fork Walk 114-152s, Finale Clasp & Hug 184-203.5s)
 //  5) True 55% Forearm Axial Roll + 2:1 Scapulohumeral Rhythm + Natural Living 5-Finger Cascade + Lossless Toggle Restore!
 import * as T from 'three'
-import {HUG} from './bubbles.mjs?v=2027v17'
+import {HUG} from './bubbles.mjs?v=2027v18'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 const BONE_NAMES=[

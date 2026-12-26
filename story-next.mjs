@@ -9,7 +9,7 @@ import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v16'
 import {createOutdoorActs} from './set-acts.mjs?v=2027v16'
 import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v16'
 import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v17'
-import {HUG,BUBBLES} from './bubbles.mjs?v=2027v17'
+import {HUG,BUBBLES} from './bubbles.mjs?v=2027v18'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
 
@@ -474,7 +474,7 @@ function createAudio(){
  let unlocked=false,muted=false,lastT=-1,pausedWas=false
  const foley=createWorldFoley()
  const cues=[
-  [8.25,'snowThud',1],[9.20,'sparkle',.9],[23.84,'snowballHit',1],
+  [8.25,'snowThud',1],[9.20,'sparkle',.9],[23.84,'snowballHit',1],[25.23,'snowThud',.30],[26.09,'snowThud',.36],[26.88,'snowThud',.24],[27.77,'snowThud',.34],
   [35.40,'sparkle',.85],[40.12,'fwLaunch',.9],[40.55,'popperPop',1],
   [40.65,'fwBoom',1.1],[40.82,'fwLaunch',.85],[41.38,'fwBoom',1.0],
   [41.88,'fwBoom',1.0],[42.05,'fwLaunch',.95],[42.58,'fwBoom',1.15],
