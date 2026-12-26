@@ -4,13 +4,15 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
+import {longHair,shortHair,curls,fade,flattenHood} from './hair.mjs?v=2027v22'
+import {addSleeves,updateSleeves} from './sleeves.mjs?v=2027v22'
 import {world} from './story-world.mjs?v=2027v19'
 import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v16'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v19'
-import * as next from './story-next.mjs?v=2027v20'
+import * as next from './story-next.mjs?v=2027v22'
 import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v19'
 import {createValley} from './set-valley.mjs?v=2027v19'
 import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v19'
@@ -91,7 +93,7 @@ function initOutfit(skiRoot,hairDonor=null){
 }
 function attachHairToOutfit(out,hairDonor){
  if(out.hair||!hairDonor)return null
- const hair=find(hairDonor,'LongHair').clone()
+ const hair=find(hairDonor,'LongHair').clone();hair.geometry=longHair()
  hair.visible=false
  hair.traverse(m=>{if(m.isMesh){m.castShadow=!isMob;m.receiveShadow=true;m.frustumCulled=false}})
  out.head.add(hair)
@@ -112,7 +114,8 @@ try{
  throw err
 }
 
-const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski))
+const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski));addSleeves(girl)
+find(ski,'ShortHair').geometry=shortHair();ski.traverse(o=>{if(o.isMesh&&o.name==='Em_Hair')o.visible=false})
 let boy=null
 scene.add(ski)
 const env=world(scene,camera,gl)
@@ -133,7 +136,8 @@ let splat=null,swirl=[]
 const attachBoyScene=anhScene=>{
  if(boy||!anhScene)return
  anh=anhScene
- boy=new Actor(anh,anh,true)
+ boy=new Actor(anh,anh,true);addSleeves(boy)
+ find(anh,'Crown').geometry=curls();fade(find(anh,'Anh_Hair'));flattenHood(find(anh,'Anh_Jacket'))
  scene.add(anh)
  splat=cluster(boy.bones.Head,[[-.2,.125,.2,.062],[-.245,.16,.165,.05],[-.17,.17,.235,.04],[-.235,.085,.18,.046],[-.16,.085,.24,.038],[-.27,.125,.12,.04],[-.2,.2,.19,.032]])
  splat.visible=false
@@ -571,6 +575,7 @@ function draw(t,liveTime=null){
  }
  contact.poppers(t,girl,boy,aiOn,false)
  contact.pair(t,tb,girl,boy,aiOn)
+ updateSleeves(girl,boy)
  kit.updateFoley?.({t,tb,telemetry:phys.telemetry,emDist:emPace(t),boyDist:boyPace(t)})
  const nb=Math.min(BITS,out.length);for(let i=0;i<nb;i++){out[i][0].toArray(bitP,i*3);bitS[i]=out[i][1]}
  bitGeo.setDrawRange(0,nb);bitGeo.attributes.position.needsUpdate=bitGeo.attributes.aS.needsUpdate=true;bitMat.uniforms.uH.value=gl.domElement.height
