@@ -9,7 +9,7 @@ import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v19'
 import {createOutdoorActs} from './set-acts.mjs?v=2027v19'
 import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v19'
 import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v19'
-import {HUG,BUBBLES} from './bubbles.mjs?v=2027v30'
+import {HUG,BUBBLES} from './bubbles.mjs?v=2027v31'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
 

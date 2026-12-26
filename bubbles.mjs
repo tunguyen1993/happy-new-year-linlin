@@ -7,13 +7,14 @@ export const BUBBLES=[
  [209.6,220.4,0,'Mỗi lần gặp em,<br>anh đều sẽ ôm em.'],
  [213.8,220.4,0,'Vì anh không chắc<br>đó có phải lần cuối<br>mình còn gặp nhau không.']
 ]
+// Coloured like the moonlit snow of that scene (PLATES.finale.snow), so they belong to the night.
 export const HUG=[207.3,209.0] // she steps in, the arms close
 const TYPE=.75,clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x)}
 const spring=x=>x<=0?0:1-Math.exp(-7*x)*Math.cos(11*x)
 export function createBubbles(frame){
  const style=document.createElement('style')
  style.textContent=`
- .say{position:absolute;z-index:3;left:0;top:0;box-sizing:border-box;white-space:nowrap;border-radius:46%/50%;font-family:'Be Vietnam Pro','Helvetica Neue',Arial,sans-serif;font-size:clamp(17px,5cqw,24px);line-height:1.27;font-weight:700;text-align:center;color:#17130f;background:linear-gradient(180deg,#fdfaf6,#f7f1ea 55%,#eee5db);box-shadow:inset 0 -.38em .55em #d9c8b780,inset 0 .16em .3em #fff;filter:drop-shadow(0 .28em .5em #060d2059);pointer-events:none;opacity:0;will-change:transform,opacity}
+ .say{position:absolute;z-index:3;left:0;top:0;box-sizing:border-box;white-space:nowrap;border-radius:46%/50%;font-family:'Be Vietnam Pro','Helvetica Neue',Arial,sans-serif;font-size:clamp(17px,5cqw,24px);line-height:1.27;font-weight:700;text-align:center;color:#17234c;background:linear-gradient(180deg,#e6eaf6,#d3daee 55%,#b4c0df);box-shadow:inset 0 -.42em .6em #7086b68c,inset 0 .14em .26em #f6f8ff;filter:drop-shadow(0 .28em .55em #060d2a80);pointer-events:none;opacity:0;will-change:transform,opacity}
  .say .txt{display:block;overflow:hidden;width:max-content;padding:1.02em 1.55em 1.08em}
  .say i{position:absolute;width:1.15em;height:1.35em;margin-left:-.575em}
  .say i svg{display:block;width:100%;height:100%;overflow:visible}
@@ -22,7 +23,7 @@ export function createBubbles(frame){
  document.head.appendChild(style)
  const els=BUBBLES.map(([a,b,hers,txt])=>{
   const d=document.createElement('div');d.className='say';d.setAttribute('aria-live','polite')
-  d.innerHTML=`<span class="txt">${txt}</span><span class="dots" aria-hidden="true"><b></b><b></b><b></b></span><i aria-hidden="true"><svg viewBox="0 0 23 27"><path d="M1 0C4 9 5 17 6 26C6.3 27.4 7.6 27.5 8.4 26.4C14 19 19 9 22 0Z" fill="#ebe1d6"/></svg></i>`
+  d.innerHTML=`<span class="txt">${txt}</span><span class="dots" aria-hidden="true"><b></b><b></b><b></b></span><i aria-hidden="true"><svg viewBox="0 0 23 27"><path d="M1 0C4 9 5 17 6 26C6.3 27.4 7.6 27.5 8.4 26.4C14 19 19 9 22 0Z" fill="#a3b1d4"/></svg></i>`
   frame.appendChild(d);return {d,a,b,hers,txt:d.children[0],dots:d.children[1],tail:d.children[2]}
  })
  // heads(hers) -> [x,y] of the top of that head in frame pixels
