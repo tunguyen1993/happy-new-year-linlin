@@ -46,3 +46,9 @@ export function updateSleeves(...actors){
   P.cuff.quaternion.setFromAxisAngle(P.axis,.95*Math.sin(roll))
  }
 }
+// The puffed hood behind his shoulders, let down a little so that it no longer shows as a second shoulder.
+export function flattenHood(mesh){
+ const P=mesh.geometry.attributes.position
+ for(let i=0;i<P.count;i++){const z=P.getZ(i),k=ss(-z,.11,.21);if(k>0&&P.getY(i)>.66){P.setX(i,P.getX(i)*(1-.13*k));if(z<-.165)P.setZ(i,-.165+(z+.165)*.62)}}
+ P.needsUpdate=true;mesh.geometry.computeVertexNormals()
+}

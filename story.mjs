@@ -4,15 +4,14 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
-import {longHair,shortHair,flattenHood} from './hair.mjs?v=2027v26'
-import {addSleeves,updateSleeves} from './sleeves.mjs?v=2027v22'
+import {addSleeves,updateSleeves,flattenHood} from './sleeves.mjs?v=2027v28'
 import {world} from './story-world.mjs?v=2027v19'
 import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v16'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v19'
-import * as next from './story-next.mjs?v=2027v26'
+import * as next from './story-next.mjs?v=2027v28'
 import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v19'
 import {createValley} from './set-valley.mjs?v=2027v19'
 import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v19'
@@ -93,7 +92,7 @@ function initOutfit(skiRoot,hairDonor=null){
 }
 function attachHairToOutfit(out,hairDonor){
  if(out.hair||!hairDonor)return null
- const hair=find(hairDonor,'LongHair').clone();hair.geometry=longHair()
+ const hair=find(hairDonor,'LongHair').clone()
  hair.visible=false
  hair.traverse(m=>{if(m.isMesh){m.castShadow=!isMob;m.receiveShadow=true;m.frustumCulled=false}})
  out.head.add(hair)
@@ -115,7 +114,6 @@ try{
 }
 
 const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski));addSleeves(girl)
-find(ski,'ShortHair').geometry=shortHair();ski.traverse(o=>{if(o.isMesh&&o.name==='Em_Hair')o.visible=false})
 let boy=null
 scene.add(ski)
 const env=world(scene,camera,gl)
