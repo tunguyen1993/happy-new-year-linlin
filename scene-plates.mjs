@@ -3,7 +3,7 @@
 // fall on it and the camera sees true parallax (the 2026 hill). Without `depth` it is a flat far sheet (the scenes still to be rebuilt in 3D are listed in ../webgl-task/TASKS.md).
 // Pictures hold no characters and no text. They are layered in the order listed: a later one fades in over an earlier one.
 import * as T from 'three'
-import {CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v15'
+import {CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v16'
 
 const TAN=Math.tan(12*Math.PI/180),RATIO=9/16,FAR=34
 const PHONE=1.082,MARGIN=1.045 // tall phones pull the camera back by PHONE; MARGIN is spare picture around the frame
@@ -20,10 +20,10 @@ export const PLATES={
  ski:{file:'ski.webp',from:-2,to:35.4,fi:.1,fo:.1,p:[.05,1.35,8.1],l:[.04,1.0,0],dy:.035,zoom:1.05,ground:[.8,5.5],snow:['#f6f8fb','#e2e8ef','#a9bfdc'],pan:.03,follow:1,track:.9},
  dusk:{file:'ski-dusk.webp',from:21.2,to:35.4,fi:3.2,fo:.1,p:[.05,1.35,8.1],l:[.04,1.0,0],dy:.035,zoom:1.05,ground:[.8,5.5],snow:['#dfcaec','#c7b3de','#8f82be'],pan:.03,follow:1,track:.9},
  hands:{file:'village.webp',from:34.1,to:39.2,fi:1.2,fo:.1,p:[.36,.63,2.14],l:[.03,.59,.39],zoom:1.25,dy:-.05,follow:1,track:.7,hides:['village','pineLights']},
- village:{file:'village.webp',from:37.9,to:48.1,fi:1.1,fo:.9,p:[0,1.46,9.9],l:[.01,1.40,.25],ground:[.8,5],snow:['#eceef4','#c4cadb','#7086b6'],hides:['village','pineLights'],shadow:.36,zoom:1.05,follow:.97,track:.97},
+ village:{file:'village.webp',from:37.9,to:48.1,fi:1.1,fo:.9,p:[0,1.46,9.9],l:[.01,1.40,.25],ground:[.8,5],snow:['#eceef4','#c4cadb','#7086b6'],hides:['village','pineLights'],shadow:.36,zoom:1.05,follow:.97,track:.97,glueOut:[45.9,46.9]},
  square:{file:'village.webp',from:58.75,to:88.3,fi:.45,fo:.2,p:[0,1.3,8.2],l:[0,1.2,.30],ground:[.8,3.5],snow:['#eceef4','#c4cadb','#7086b6'],zoom:1.14,follow:.97,track:.97,glue:[59.3,60.4],hides:['village','pineLights']},
  fork:{file:'fork-far.webp',ratio:1152/960,ridgeFade:true,from:87.5,to:119.9,fi:.55,fo:.5,p:[0,2.32,10.4],l:[0,2.32,-2],dy:.17,zoom:1.08,ground:{from:44,to:54},snow:['#efe3d9','#c5bdc6','#6f84b0'],hides:['honest','pineLights'],shadow:.3,follow:.94},
- mountain:{file:'mountain-far.webp',from:119.5,to:139.6,fi:.5,fo:.4,p:[-.02,2.06,10.35],l:[-.02,1.45,-1.35],ground:{from:10.6,to:12.6},snow:['#edf0f0','#c5cfdc','#6f8fba']},
+ mountain:{file:'mountain-clean.webp',from:119.5,to:139.6,fi:.5,fo:.4,p:[-.02,2.06,10.35],l:[-.02,1.45,-1.35],zoom:1.20,follow:1,ground:{from:14.4,to:16.6},snow:['#edf0f0','#c5cfdc','#6f8fba']},
  finale:{file:'village.webp',from:139.2,to:1e9,fi:.4,p:[0,1.44,10.1],l:[0,1.38,.26],ground:[.8,5],snow:['#eceef4','#c4cadb','#7086b6'],hides:['village','pineLights'],shadow:.36,zoom:1.03},
 }
 
@@ -84,7 +84,7 @@ export function createScenePlates({scene,camera,env}){
     if(!s.depth){
      const {eye,dir}=basis(s,wide),ratio=s.ratio||RATIO,wP=2*FAR*TAN*Math.max(PHONE/wide*MARGIN*RATIO,camera.aspect)*(s.zoom||1),h=wP/ratio
      // `glue`: until then the picture turns exactly with the camera, so a fast orbit never shows its edge.
-     const stick=s.glue?1-ss(tb,s.glue[0],s.glue[1]):0
+     const stick=s.glue?1-ss(tb,s.glue[0],s.glue[1]):s.glueOut?ss(tb,s.glueOut[0],s.glueOut[1]):0
      if(stick)eye.lerp(camera.position,stick)
      if(s.follow)eye.x+=(camera.position.x-eye.x)*s.follow
      if(s.track)dir.lerp(camera.getWorldDirection(look),s.track+(1-s.track)*stick).normalize()

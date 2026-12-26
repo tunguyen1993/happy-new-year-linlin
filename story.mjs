@@ -4,16 +4,17 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
-import {world} from './story-world.mjs?v=2027v15'
-import {createWorldPhysics} from './world-physics.mjs?v=2027v11'
+import {world} from './story-world.mjs?v=2027v16'
+import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
 import {createWorldDirector} from './world-director.mjs'
-import {createWorldPost} from './world-post.mjs?v=2027v6'
+import {createWorldPost} from './world-post.mjs?v=2027v16'
 import {createArtisanSnowman} from './artisan-props.mjs'
-import {createAiActors} from './ai-actors.mjs?v=2027v6'
-import * as next from './story-next.mjs?v=2027v15'
-import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v15'
+import {createAiActors} from './ai-actors.mjs?v=2027v16'
+import * as next from './story-next.mjs?v=2027v16'
+import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v16'
 import {createValley} from './set-valley.mjs?v=2027v11'
-import {createForkSet} from './set-fork.mjs?v=2027v15'
+import {alive} from './alive.mjs?v=2027v16'
+import {createForkSet} from './set-fork.mjs?v=2027v16'
 // Pages 1 to 4 end at PART1. Everything after that lives in story-next.mjs.
 const PART1=34,LENGTH=PART1+next.EXTRA,V=(...a)=>new T.Vector3(...a),sin=Math.sin,cos=Math.cos,PI=Math.PI
 const step=(t,a,b)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)}
@@ -145,7 +146,16 @@ const attachBoyScene=anhScene=>{
 if(anh)attachBoyScene(anh)
 const star=(()=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5+PI/2,r=i%2?.021:.045;s[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)}s.closePath();return new T.ExtrudeGeometry(s,{depth:.012,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:3}).center()})()
 const starMat=new T.MeshStandardMaterial({color:'#ffd35a',emissive:'#ffb52e',emissiveIntensity:.75,roughness:.35}),stars=Array.from({length:5},()=>{const m=new T.Mesh(star,starMat);m.visible=false;scene.add(m);return m})
-const bits=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),snowMat,420);bits.frustumCulled=false;scene.add(bits)
+// Loose powder: soft torn puffs, drawn as points.
+const BITS=420,bitGeo=new T.BufferGeometry(),bitP=new Float32Array(BITS*3),bitS=new Float32Array(BITS)
+bitGeo.setAttribute('position',new T.BufferAttribute(bitP,3));bitGeo.setAttribute('aS',new T.BufferAttribute(bitS,1))
+const bitMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,uniforms:{uH:{value:844},uTint:{value:new T.Color('#fff')}},
+ vertexShader:'attribute float aS;varying float vK;uniform float uH;void main(){vK=fract(position.x*37.1+aS*911.);vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=aS*2.9*uH*projectionMatrix[1][1]*.5/max(.2,-m.z);}',
+ fragmentShader:`varying float vK;uniform vec3 uTint;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){vec2 p=gl_PointCoord-.5;float r=length(p)*2.,k=n(p*7.+vK*50.)*.6+n(p*15.+vK*90.)*.4,a=smoothstep(1.,.15,r+(k-.5)*.9);if(a<.02)discard;
+   gl_FragColor=vec4(uTint*mix(vec3(.80,.87,.98),vec3(1.),clamp(.75-p.y*1.4+k*.2,0.,1.)),a*.82);}`})
+const bits=new T.Points(bitGeo,bitMat);bits.frustumCulled=false;bits.userData.noAO=true;scene.add(bits)
 
 // ---- the ride: scroll slows to a stop as she slides out
 const YAW=.62,H=V(sin(YAW),0,cos(YAW)),SPEED=2.5,BRAKE=7.1,STOP=2,END=SPEED*(BRAKE+STOP/3)
@@ -250,8 +260,11 @@ function supporting(t,p){
  }
  return p
 }
+// Who speaks when: [from, to, hers]. The signature at the end is written, not spoken.
+const SAY=[[.5,6.5],[9.4,13.5],[19,22.6],[24.5,29.6],...next.lines.slice(0,-1).map(([a,b,txt])=>[a,b,/^(Trời lạnh|Thì ra anh)/.test(txt)])]
+const CLAPS=[[122.2,126.1],[128.7,134.3]].map(w=>w.map(next.toNewT))
 function emAt(t){
- let P=stride(through(t,stagedEm),emPace,t,(t>PART1)*unseen(t));const s=ride(t),go=1-step(t,6.8,8)
+ const hill=next.toBaseT(t);let P=through(t,stagedEm);P=next.onHill(hill)?next.climb(hill,P):stride(P,emPace,t,(t>PART1)*unseen(t));const s=ride(t),go=1-step(t,6.8,8)
  if(go>0){const c=turn(s),bob=sin(s*3.1)
   P=add(P,{yaw:[Math.atan(slope(s))*.8*go],hips:[c*.075*go,(-.03+.02*bob)*go,0],tilt:[0,0,-c*.3*go],spine:[0,0,c*.12*go],head:[0,-Math.atan(slope(s))*.62*go,c*.1*go],
    Lh:[c*.05*go,(-c*.1+.02*bob)*go,(.05*cos(s*1.55))*go],Rh:[c*.05*go,(c*.1+.02*bob)*go,(-.05*cos(s*1.55))*go],Lk:[c*.02*go,0,-.03*cos(s*1.55)*go],Rk:[c*.02*go,0,.03*cos(s*1.55)*go],Lt:[0,0,-c*.2*go],Rt:[0,0,-c*.2*go]})}
@@ -261,7 +274,7 @@ function emAt(t){
  if(hop){const u=Math.abs(sin(t*5.2))*.055*hop;P=add(P,{at:[0,u,0],hips:[0,-.02*(1-u*18)*hop,0]})}
  if(t>14.76&&t<16.59)P=rising(t,P)
  const lid=[2.1,4.9,11.2,12.9,19.9,21.4,25.9,27.3,32.4].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0)
- P.face[4]=Math.max(P.face[4],lid);return P
+ P.face[4]=Math.max(P.face[4],lid);return alive(P,t,{hands:t>PART1&&!next.climbing(hill),lines:SAY,before:through(t-.07,stagedEm),after:through(t+.07,stagedEm)})
 }
 
 // ---- Anh
@@ -292,8 +305,8 @@ boyKeys.push(...next.boy(boyKeys.at(-1)[1]))
 // Feet plant and lift with the ground each of them actually covers.
 const tread=keys=>{const list=[];let d=0,p=null;for(let i=0;i<=LENGTH*30;i++){const [x,,z]=through(i/30,keys).at;if(p)d+=Math.hypot(x-p[0],z-p[1]);p=[x,z];list.push(d)}
  return t=>{const i=Math.max(0,Math.min(list.length-1.01,t*30)),j=Math.floor(i);return list[j]+(list[j+1]-list[j])*(i-j)}}
-// They change places while the camera looks at the sky (t 152.4-158.0), so nobody needs to run there.
-const unseen=t=>1-during(t,153.4,157.9,.6)
+// They change places while the camera looks at the sky (t 152.4-158.0 and 180.8-182.7), so nobody needs to run there.
+const unseen=t=>1-Math.max(during(t,153.4,157.9,.6),during(t,180.5,183.0,.3))
 function stride(P,pace,t,on){
  const v=(pace(t+.06)-pace(t-.06))/.12,w=on*Math.min(1,v/.35);if(w<=.01)return P
  const a=pace(t)*PI/.24
@@ -344,7 +357,7 @@ function boyAt(t){
   hips:[.018*sin(t*3.1)*diz,0,0],Rk:[0,.02*sin(t*3.1)*diz,.02*cos(t*3.1)*diz]})
  if(diz>0)P=add(P,{Rh:[.02*sin(t*6)*diz,.05*sin(t*5)*diz,0],Lh:[0,.05*sin(t*5+2)*diz,0]})
  if(t>13.54&&t<17.61)P=supporting(t,P)
- const lid=[9.7,12,14.9,20.6,21.7,32.1].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0);P.face[4]=Math.max(P.face[4],lid);return P
+ const lid=[9.7,12,14.9,20.6,21.7,32.1].reduce((m,a)=>Math.max(m,during(t,a,a+.24,.09)),0);P.face[4]=Math.max(P.face[4],lid);return alive(P,t,{boy:true,hands:t>PART1,lines:SAY,claps:CLAPS,before:through(t-.07,boyKeys),after:through(t+.07,boyKeys)})
 }
 
 // ---- camera: follow the ride, drop with the fall, move in for the two of them, open up for the throw
@@ -373,7 +386,7 @@ const place=(o,p,q,s=one)=>{o.position.copy(p);o.quaternion.copy(q);o.scale.copy
 const euler=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
 const blendTo=(o,fromM,toP,toQ,w,arc,spin=0)=>{const p=V(),q=new T.Quaternion(),s=V();fromM.decompose(p,q,s);p.lerp(toP,w);p.y+=arc*4*w*(1-w);q.slerp(toQ,w);if(spin)q.multiply(euler(spin*w*(1-w)*4,0,0));place(o,p,q,s)}
 
-const physics=createWorldPhysics({height:()=>0}),director=createWorldDirector(),post=createWorldPost(scene,camera,gl,env,{isMob})
+const physics=createWorldPhysics({height:()=>0}),director=createWorldDirector(),post=createWorldPost(scene,camera,gl,env)
 const aiActors=createAiActors(scene,{autoLoad:query.get('ai')==='1'})
 if(query.get('ai')==='1')await aiActors.ready
 const kit={scene,camera,gl,isMob,headless,props,free,girl,boy,env,em:null,ski,anh,outfit,old:{skis,poles,helmet,ball,man,sign,dust,splat,swirl,stars},step,during,rnd,place,euler,burst:null,physics,director,fwBounce:{color:new T.Color('#ffd99a'),flash:0}}
@@ -556,8 +569,8 @@ function draw(t,liveTime=null){
  contact.poppers(t,girl,boy,aiOn,false)
  contact.pair(t,tb,girl,boy,aiOn)
  kit.updateFoley?.({t,tb,telemetry:phys.telemetry,emDist:emPace(t),boyDist:boyPace(t)})
- for(let i=0;i<bits.count;i++){const b=out[i];bits.setMatrixAt(i,b?M.compose(b[0],q0,V(b[1],b[1],b[1])):M.makeScale(0,0,0))}
- bits.instanceMatrix.needsUpdate=true
+ const nb=Math.min(BITS,out.length);for(let i=0;i<nb;i++){out[i][0].toArray(bitP,i*3);bitS[i]=out[i][1]}
+ bitGeo.setDrawRange(0,nb);bitGeo.attributes.position.needsUpdate=bitGeo.attributes.aS.needsUpdate=true;bitMat.uniforms.uH.value=gl.domElement.height
  // Camera and set (480 Hz spring-damped camera suspension + non-destructive Director camera overrides)
  const c=through(t,camKeys),wide=Math.max(1,.5/camera.aspect),lookAtV=V(...c.l)
  // Ease out to keep his outside shoulder and her balancing hand

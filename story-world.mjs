@@ -1,7 +1,7 @@
 // Snowy mountain set: sky, ridges, pines with string lights, drifting snow. `update` takes dusk 0..1 and the ground scroll.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {createSnow} from './set-snow.mjs?v=2027v15'
+import {createSnow} from './set-snow.mjs?v=2027v16'
 const rnd=(()=>{let s=7;return ()=>(s=(s*16807)%2147483647)/2147483647})()
 const C=c=>new T.Color(c),lerp=T.MathUtils.lerp
 const NOISE=`
@@ -672,51 +672,15 @@ export function world(scene,camera,gl){
  const flakeAtlas=(()=>{
   const c=document.createElement('canvas');c.width=c.height=256
   const x=c.getContext('2d')
+  // Real flakes seen at this distance are small torn clumps, never discs.
   const drawCrystal=(cx,cy,kind)=>{
-   x.save();x.translate(cx,cy)
-   // Soft translucent icy halo behind crystal core
-   const rg=x.createRadialGradient(0,0,2,0,0,50)
-   rg.addColorStop(0,'rgba(255,255,255,.92)');rg.addColorStop(.32,'rgba(232,245,255,.42)');rg.addColorStop(1,'rgba(220,240,255,0)')
-   x.fillStyle=rg;x.beginPath();x.arc(0,0,50,0,Math.PI*2);x.fill()
-   x.strokeStyle='rgba(255,255,255,.96)';x.lineCap='round'
-   if(kind===0){
-    // Classic 6-arm stellar dendritic snowflake
-    for(let a=0;a<6;a++){
-     x.save();x.rotate(a*Math.PI/3)
-     x.lineWidth=3.6;x.beginPath();x.moveTo(0,0);x.lineTo(0,-46);x.stroke()
-     x.lineWidth=2.4
-     for(const [d,l] of [[16,14],[28,16],[38,10]]){
-      x.beginPath();x.moveTo(0,-d);x.lineTo(-l,-d-l*.62);x.moveTo(0,-d);x.lineTo(l,-d-l*.62);x.stroke()
-     }
-     x.restore()
-    }
-   }else if(kind===1){
-    // Hexagonal frosted plate crystal with 6 star tips
-    x.fillStyle='rgba(240,248,255,.62)';x.beginPath()
-    for(let a=0;a<6;a++){const th=a*Math.PI/3;x[a?'lineTo':'moveTo'](Math.cos(th)*22,Math.sin(th)*22)}
-    x.closePath();x.fill();x.lineWidth=3.2;x.stroke()
-    for(let a=0;a<6;a++){
-     x.save();x.rotate(a*Math.PI/3)
-     x.lineWidth=3.2;x.beginPath();x.moveTo(0,-18);x.lineTo(0,-46);x.stroke()
-     x.lineWidth=2.2;x.beginPath();x.moveTo(0,-31);x.lineTo(-11,-39);x.moveTo(0,-31);x.lineTo(11,-39);x.stroke()
-     x.restore()
-    }
-   }else if(kind===2){
-    // Delicate fern-star 6-point crystal with tiny diamond tips
-    for(let a=0;a<6;a++){
-     x.save();x.rotate(a*Math.PI/3)
-     x.lineWidth=3.0;x.beginPath();x.moveTo(0,0);x.lineTo(0,-44);x.stroke()
-     x.lineWidth=2.0;x.beginPath();x.moveTo(0,-20);x.lineTo(-10,-28);x.moveTo(0,-20);x.lineTo(10,-28);x.stroke()
-     x.fillStyle='#ffffff';x.beginPath();x.arc(0,-44,3.8,0,Math.PI*2);x.fill()
-     x.restore()
-    }
-   }else{
-    // Soft powdery snow-cluster fluff (for natural depth & near-camera bokeh!)
-    const g2=x.createRadialGradient(0,0,4,0,0,46)
-    g2.addColorStop(0,'rgba(255,255,255,.95)');g2.addColorStop(.52,'rgba(244,250,255,.68)');g2.addColorStop(.82,'rgba(225,240,255,.18)');g2.addColorStop(1,'rgba(220,238,255,0)')
-    x.fillStyle=g2;x.beginPath();x.arc(0,0,46,0,Math.PI*2);x.fill()
+   let k=kind*37+5;const r=()=>(k=(k*16807+11)%2147483647)/2147483647
+   for(let i=0;i<26;i++){
+    const a=r()*6.283,d=Math.pow(r(),.8)*(kind===3?30:26)*(.6+.4*Math.abs(Math.cos(a*1.5+kind))),R=4+r()*(kind===3?15:10)
+    const px=cx+Math.cos(a)*d*(1+.35*(kind%2)),py=cy+Math.sin(a)*d*(kind===3?1:.72),g=x.createRadialGradient(px,py,0,px,py,R)
+    g.addColorStop(0,`rgba(255,255,255,${.34+.3*r()})`);g.addColorStop(.55,'rgba(246,250,255,.20)');g.addColorStop(1,'rgba(235,244,255,0)')
+    x.fillStyle=g;x.beginPath();x.arc(px,py,R,0,6.283);x.fill()
    }
-   x.restore()
   }
   drawCrystal(64,64,0);drawCrystal(192,64,1);drawCrystal(64,192,2);drawCrystal(192,192,3)
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex
@@ -741,7 +705,7 @@ export function world(scene,camera,gl){
     float dist=max(.65,-mv.z);
     vNear=1.-smoothstep(1.8,4.6,dist);
     gl_Position=projectionMatrix*mv;
-    gl_PointSize=clamp(aSize*uScale/dist,2.2,46.);
+    gl_PointSize=clamp(aSize*uScale/dist,uScale*.0042,uScale*.075);
    }`,
   fragmentShader:`
    uniform sampler2D uAtlas;uniform vec3 uTint;uniform float uOp;
@@ -835,25 +799,26 @@ export function world(scene,camera,gl){
   const h=2*Math.tan(camera.fov*Math.PI/360)*2.2,w=h*camera.aspect
   const boughWind=1+Math.min(2.8,wMag*.85)
   boughs.forEach((g,i)=>{const [x,y,r,s,on]=frame[i];g.position.set(x*w/2,y*h/2,-2.2);g.scale.set(i%2?-s:s,s,s);g.rotation.z=r+.02*boughWind*Math.sin(time*(.9+wMag*.4)+i);g.visible=on!==0})
-  const activeFlakes=Math.max(0,Math.min(flakes,Math.round(560*snowDensity)))
+  const activeFlakes=Math.max(0,Math.min(flakes,Math.round(900*snowDensity)))
   const fallSpd=1+Math.min(2.2,wMag*.52),driftX=wx*.16
   const sizeBoost=1+Math.min(.55,Math.max(0,snowDensity-1)*.42)
   for(let i=0;i<activeFlakes;i++){
    const [a,b,c,d,kind,spin,isBokeh]=seeds[i]
-   const y=1-((b+time*(.048+.052*d)*fallSpd)%1)
+   const y=1-((b+time*(.040+.046*d)*fallSpd)%1)
    const swirl=.024*Math.sin(time*(.7+d+wMag*.32)+c*20)+.012*Math.cos(time*1.4+a*17)
    const x=((a+swirl+time*driftX-scroll*.06)%1+100)%1
    const zPos=isBokeh?(1.6+c*2.6):(c*7.2-4.4)
    fp[i*3]=(x-.5)*(isBokeh?4.2:6.2);fp[i*3+1]=y*4.3-.1;fp[i*3+2]=zPos
-   fSize[i]=(isBokeh?(.115+.085*d):(.062+.054*d))*sizeBoost
+   fSize[i]=(isBokeh?(.080+.050*d):(.034+.050*d*d))*sizeBoost
    fMeta[i*3]=isBokeh?3:kind
    fMeta[i*3+1]=time*spin+a*6.28
-   fMeta[i*3+2]=(isBokeh?.46:(.72+.28*d))*Math.sin(Math.min(1,Math.max(0,y))*Math.PI)
+   fMeta[i*3+2]=(isBokeh?.34:(.62+.38*a))*Math.sin(Math.min(1,Math.max(0,y))*Math.PI)
   }
   fg.setDrawRange(0,activeFlakes)
   fg.attributes.position.needsUpdate=true
   fg.attributes.aSize.needsUpdate=true
   fg.attributes.aMeta.needsUpdate=true
+  fallMat.uniforms.uScale.value=.51*gl.domElement.height
   fallMat.uniforms.uTint.value.copy(mixc('#ffffff','#ffeae0',dusk)).lerp(C('#dceaff'),night)
   if(fwFlash>.05&&fwColor)fallMat.uniforms.uTint.value.lerp(fwColor,Math.min(.38,fwFlash*.35))
   fallMat.uniforms.uOp.value=Math.min(.98,.92+Math.max(0,snowDensity-1)*.06)

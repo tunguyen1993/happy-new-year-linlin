@@ -513,7 +513,6 @@ export function createAiActors(scene,{autoLoad=false}={}){
   const clinkW=win(63.00,63.85,64.50,65.40)
   const sipW=win(68.20,69.20,70.90,71.80)
   const holdFork=win(96.80,97.80,118.30,118.90)
-  const mtnClimb=win(120.20,121.00,131.05,131.65)
   const finClasp=win(140.40,141.40,148.60,150.00)
   const finHug=ss(tb,150.00,152.60)
   const sq=win(35.90,36.50,37.40,38.00)
@@ -548,7 +547,8 @@ export function createAiActors(scene,{autoLoad=false}={}){
    const liftL=Math.max(0,p.Lk[1]-0.066),liftR=Math.max(0,p.Rk[1]-0.066)
    const strideZ=p.Lk[2]-p.Rk[2]
    const walkMag=Math.abs(strideZ)+(liftL+liftR)*1.5
-   const walkW=ss(walkMag,0.018,0.065)*(1-ss(-hy0,0.06,0.14))*(s<0?(1-dizzy):1)
+   // `planted`: the pose already says exactly where each boot is (climb.mjs), nothing is added to it.
+   const walkW=p.planted?0:ss(walkMag,0.018,0.065)*(1-ss(-hy0,0.06,0.14))*(s<0?(1-dizzy):1)
    const stanceBias=clamp((liftR-liftL)/0.042,-1,1) // +1 when standing on Left (+X), -1 when standing on Right (-X)
    const latShift=0.016*stanceBias*walkW
    const hipRoll=-0.042*stanceBias*walkW
@@ -595,7 +595,7 @@ export function createAiActors(scene,{autoLoad=false}={}){
     // Raise ankle pivot proportionally when boot pitches so sole heel/toe edge NEVER sinks below snow y=0!
     const pitchLift=0.036*Math.sin(Math.abs(extraPitch))
     const fy=meta.footY+lift*(1.05+0.20*sitW)+pitchLift
-    const footGoal=a.world([fx,fy,fz])
+    const footGoal=a.world(p.planted?[fk[0]+d*(restFootX-.112),meta.footY+fk[1]-.066,restFootZ+fk[2]]:[fx,fy,fz])
     const kneePole=a.dir([fn[0]*0.85,fn[1]*0.6,Math.max(0.5,fn[2])])
     a.limb(Bns['Thigh_'+id],Bns['Shin_'+id],Bns['Foot_'+id],footGoal,kneePole)
     const [ty,tp,tr]=ft
@@ -620,7 +620,6 @@ export function createAiActors(scene,{autoLoad=false}={}){
     const goal=a.world([hxAdj,hyAdj+0.018*Math.max(0,swingFwd)*walkW,rh[2]+0.025*wideAmt+0.048*swingFwd*walkW])
     const r=hands?.[s>0?'girl':'boy']?.[id]
     const hasCustom=(
-     (s>0&&(mtnClimb>0.01))||
      (s===d&&(finClasp>0.01||finHug>0.01))||
      (s===-d&&(holdFork>0.01||finHug>0.01))
     )
@@ -654,7 +653,6 @@ export function createAiActors(scene,{autoLoad=false}={}){
     const innerFront=(s===d)
     const innerFork=(s===-d)
 
-    const wClimb=(s>0)?mtnClimb:0
     const wFork=innerFork&&boy?holdFork:0
     const wFinC=innerFront&&boy?finClasp:0
     const wHug=boy?finHug:0
@@ -663,7 +661,7 @@ export function createAiActors(scene,{autoLoad=false}={}){
     const wFree=(!innerFront)?Math.max(back,pull):0
     const wStun=(s<0)?dizzy:0
 
-    const w=Math.max(wClimb,wFork,wFinC,wHug,wFire,wMug,wFree,wStun)
+    const w=Math.max(wFork,wFinC,wHug,wFire,wMug,wFree,wStun)
     const [cl,arm,el,h]=['Clavicle','Arm','Forearm','Hand'].map(n=>a.bones[n+'_'+id])
     if(!cl||!arm||!el||!h)continue
 
@@ -675,23 +673,7 @@ export function createAiActors(scene,{autoLoad=false}={}){
      let f=null,n=null
      let clavZ=0,clavY=0
 
-     if(wClimb>0.001){
-      // Natural athletic mountain stair-climbing arm pump (ZERO scarecrow T-pose arms! Bent human elbows swinging cleanly opposite legs!)
-      const stepPhase=(tb-121.20)*Math.PI/0.95
-      const pump=Math.sin(stepPhase)*(id==='L'?1:-1)
-      const reachUp=ss(tb,128.8,131.2)*0.16
-      // Hands stay neatly beside waist/ribcage (x=±0.205m, bent forward z=+0.11..+0.20m, natural climbing pump!)
-      const tx=d*(0.205+0.025*reachUp)
-      const ty=0.77+0.075*Math.max(-0.4,pump)+reachUp
-      const tz=0.115+0.085*pump+0.03*reachUp
-      target.lerp(a.world([tx,ty,tz]),wClimb)
-      // Elbows tucked naturally back-and-down (NEVER chicken-wing sideways!)
-      pole.lerp(a.dir([d*0.26,-0.66,-0.72]),wClimb)
-      clavZ=d*(0.04+0.08*reachUp)*wClimb
-      // Forearm-aligned natural neutral palms facing inward toward torso!
-      f=a.dir([-d*0.08,-0.28+0.42*Math.max(0,pump)+0.55*reachUp,0.92]).normalize()
-      n=a.dir([-d*0.95,0.16,0.18]).normalize()
-     }else if(wFire>0.001){
+     if(wFire>0.001){
       target.lerp(a.world([d*0.42,1.16,0.20]),wFire*0.85)
       pole.lerp(a.dir([d*0.85,-0.55,-0.55]),wFire)
       clavZ=d*0.26*wFire
@@ -822,16 +804,14 @@ export function createAiActors(scene,{autoLoad=false}={}){
        let ang
        if(i===4){
         // THUMB (uses its own 45-deg pronated CMC opposition axis -> wraps cleanly ACROSS palm!)
-        if(wClimb>0.3)ang=(k===1?0.32:0.26)
-        else if(wMug>0.3)ang=(k===1?0.36:0.28)
+        if(wMug>0.3)ang=(k===1?0.36:0.28)
         else if(wFinC>0.3||wFork>0.3){
          ang=(k===1?(s<0?0.34:0.24):(s<0?0.28:0.20))+0.08*sq
         }else if(isOpenWave)ang=(k===1?0.06:0.05)
         else ang=(k===1?0.24:0.18)+breath*0.4 // natural relaxed living human thumb opposition!
        }else{
         // 4 FINGERS (Index=0, Middle=1, Ring=2, Little=3 — natural human cascade!)
-        if(wClimb>0.3)ang=k===1?(0.42+0.07*i):(0.58+0.08*i)
-        else if(wMug>0.3)ang=innerFront?(k===1?(0.68+0.05*i):(1.15+0.06*i)):(k===1?(0.34+0.05*i):(0.48+0.06*i))
+        if(wMug>0.3)ang=innerFront?(k===1?(0.68+0.05*i):(1.15+0.06*i)):(k===1?(0.34+0.05*i):(0.48+0.06*i))
         else if(wFinC>0.3||wFork>0.3){
          // Genuine warm finger wrap around partner's hand!
          const base1=s<0?0.42:0.32,base2=s<0?0.78:0.64

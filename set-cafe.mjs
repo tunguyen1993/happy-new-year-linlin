@@ -309,8 +309,8 @@ export function createCafe(kit,glowTex){
   if(clinkSp.visible){
    const u=ca/.70
    clinkSp.position.set(CAFE_X,.93,CAFE_Z+.32)
-   clinkSp.scale.setScalar((.26+.58*u)*sin(PI*u))
-   clinkSp.material.opacity=sin(PI*u)
+   clinkSp.scale.setScalar((.14+.24*u)*sin(PI*u))
+   clinkSp.material.opacity=.75*sin(PI*u)
   }
 
   steams.forEach(s=>{

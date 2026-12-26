@@ -2,7 +2,7 @@
 // billboarded toward the camera with soft ground shadows and planted directly onto env.snow.base(x, z, t) (same pattern as set-valley.mjs).
 import * as T from 'three'
 
-const V='?v=2027v15'
+const V='?v=2027v16'
 // Same cut coordinates as set-valley.mjs: [u0, v0, u1, v1, width/height]
 const TREE_CUT=[[0,0,.533,1,.559],[.545,0,.99,1,.467]]
 const LAMP_ASPECT=93/1071,LAMP_H=2.14,LAMP_GLASS=.875

@@ -1,6 +1,7 @@
 // Scene "2026": the sculpted hill (hill.bin, made by ../webgl-task/build-hill.mjs), Em's 12 steps up its snow trail with a star
 // for every month, the cloth flag on the summit and the wind turbine that starts turning in April.
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {STEPS,FLAG,TURBINE} from './hill-shape.mjs?v=2027v11'
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -8,10 +9,10 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
 const ss=(t,a,b)=>{const x=clamp((t-a)/(b-a));return x*x*(3-2*x)}
 const hash=i=>{const s=sin(i*127.1+3.7)*43758.5453;return s-Math.floor(s)}
 
-export const STEP_T0=121.20
-export const STEP_DT=0.95
+export const STEP_T0=121.75
+export const STEP_DT=0.90
 
-export const SUMMIT=STEPS[11],TRAIL_FOOT=[.02,0,2.42],ANH_BASE=[.565,0,2.95],MAN_BASE=[-.64,0,2.80]
+export const SUMMIT=STEPS[11],TRAIL_FOOT=[.02,0,2.42],ANH_BASE=[.74,0,2.45],MAN_BASE=[-.90,0,2.45]
 export const getMountainSteps=()=>STEPS.map(([x,y,z],i)=>({i,t:STEP_T0+i*STEP_DT,at:[x,y,z],yaw:i===11?.06:clamp((STEPS[i+1][0]-x)*2.6,-.7,.7),star:[x,y+.075,z+.13]}))
 
 // ---- The hill: rock and snow painted in the palette of the reference, lit by the low sun, warmed by the stars.
@@ -57,91 +58,30 @@ function buildHill(atmo){
  return {mesh,ready}
 }
 
-function makeSwallowtailFlagTex(){
- const c=document.createElement('canvas');c.width=1024;c.height=512
+// Woven wool bunting: sewn hems, a canvas heading along the pole, numerals cut from cream cloth and stitched on.
+function makeFlagTex(){
+ const W=1024,H=640,c=document.createElement('canvas');c.width=W;c.height=H
  const x=c.getContext('2d')
- x.clearRect(0,0,1024,512)
-
- const drawBannerPath=(ctx,inset=0)=>{
-  const l=16+inset,r=1004-inset*1.35,notchX=864-inset*.8
-  const topY=38+inset,botY=474-inset
-  ctx.beginPath()
-  ctx.moveTo(l,topY)
-  ctx.bezierCurveTo(330,10+inset,680,76+inset,r,42+inset)
-  ctx.quadraticCurveTo(920,165,notchX,256)
-  ctx.quadraticCurveTo(920,347,r,470-inset)
-  ctx.bezierCurveTo(680,502-inset,330,438-inset,l,botY)
-  ctx.closePath()
- }
-
- drawBannerPath(x,0)
- x.save();x.clip()
-
- const bg=x.createLinearGradient(0,20,1000,490)
- bg.addColorStop(0,'#cf3a32')
- bg.addColorStop(.32,'#bd2c2a')
- bg.addColorStop(.68,'#a32024')
- bg.addColorStop(1,'#7d151b')
- x.fillStyle=bg;x.fillRect(0,0,1024,512)
-
- const folds=[
-  [180,120,'rgba(255,220,180,.18)'],
-  [380,115,'rgba(68,8,14,.20)'],
-  [585,130,'rgba(255,225,185,.19)'],
-  [795,120,'rgba(62,8,14,.22)']
- ]
- for(const [cx,w,col] of folds){
-  const g=x.createLinearGradient(cx-w,0,cx+w,0)
-  g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,col);g.addColorStop(1,'rgba(0,0,0,0)')
-  x.fillStyle=g;x.fillRect(0,0,1024,512)
- }
- x.fillStyle='rgba(255,245,225,.028)'
- for(let y=0;y<512;y+=6)x.fillRect(0,y,1024,2)
-
- const drawTrim=(inset,width,color)=>{
-  x.strokeStyle=color;x.lineWidth=width;x.lineCap='round';x.lineJoin='round'
-  x.beginPath()
-  x.moveTo(22+inset,38+inset)
-  x.bezierCurveTo(330,10+inset,680,76+inset,988-inset,42+inset)
-  x.stroke()
-  x.beginPath()
-  x.moveTo(22+inset,474-inset)
-  x.bezierCurveTo(330,438-inset,680,502-inset,988-inset,470-inset)
-  x.stroke()
- }
- drawTrim(26,22,'rgba(85,18,14,.45)')
- drawTrim(24,18,'#ecc05a')
- drawTrim(24,7,'#fff2b2')
- drawTrim(52,5,'#d79e3e')
-
- const hg=x.createLinearGradient(16,0,54,0)
- hg.addColorStop(0,'#7c171a');hg.addColorStop(.6,'rgba(120,24,26,.45)');hg.addColorStop(1,'rgba(0,0,0,0)')
- x.fillStyle=hg;x.fillRect(16,0,46,512)
-
- x.save()
- x.translate(456,262)
- x.rotate(.018)
- x.textAlign='center';x.textBaseline='middle'
- x.font='800 228px "Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Be Vietnam Pro",system-ui,sans-serif'
- x.fillStyle='rgba(66,10,12,.58)'
- x.fillText('2026',7,10)
- x.lineWidth=14;x.strokeStyle='#7a3b14';x.lineJoin='round'
- x.strokeText('2026',0,0)
- const tg=x.createLinearGradient(0,-105,0,108)
- tg.addColorStop(0,'#fff8ce')
- tg.addColorStop(.32,'#ffe17d')
- tg.addColorStop(.68,'#efb242')
- tg.addColorStop(1,'#c97e24')
- x.fillStyle=tg
- x.fillText('2026',0,0)
- x.lineWidth=3.5;x.strokeStyle='rgba(255,252,226,.55)'
- x.strokeText('2026',-1,-2)
- x.restore()
-
- x.restore()
- drawBannerPath(x,0)
- x.strokeStyle='#5a1216';x.lineWidth=7;x.lineJoin='round';x.stroke()
-
+ x.fillStyle='#a8232a';x.fillRect(0,0,W,H)
+ for(let i=0;i<260;i++){const a=hash(i*3+1)*W,b=hash(i*3+2)*H,r=40+130*hash(i*3+3),g=x.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,i%2?'rgba(60,4,10,.05)':'rgba(255,150,120,.035)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(a-r,b-r,2*r,2*r)}
+ const stitch=(path,col='rgba(70,8,12,.75)')=>{x.strokeStyle=col;x.lineWidth=2.4;x.setLineDash([9,6]);x.beginPath();path();x.stroke();x.setLineDash([])}
+ // folded hems
+ x.fillStyle='rgba(70,6,12,.24)';x.fillRect(0,0,W,20);x.fillRect(0,H-20,W,20);x.fillRect(W-26,0,26,H)
+ stitch(()=>{x.moveTo(60,24);x.lineTo(W-30,24);x.lineTo(W-30,H-24);x.lineTo(60,H-24)})
+ // cream band
+ x.strokeStyle='#e4cfa0';x.lineWidth=13;x.strokeRect(86,54,W-86-62,H-108)
+ stitch(()=>x.rect(79,47,W-72-62,H-94),'rgba(120,84,40,.6)');stitch(()=>x.rect(93,61,W-100-62,H-122),'rgba(120,84,40,.6)')
+ x.textAlign='center';x.textBaseline='middle';x.font='700 330px "Times New Roman",Times,serif'
+ const cx=W/2+12,cy=H/2+14
+ x.fillStyle='rgba(50,4,8,.42)';x.fillText('2026',cx+5,cy+7);x.fillStyle='#eedcb2';x.fillText('2026',cx,cy)
+ x.strokeStyle='rgba(118,82,38,.75)';x.lineWidth=2.6;x.setLineDash([8,6]);x.strokeText('2026',cx,cy);x.setLineDash([])
+ // canvas heading
+ x.fillStyle='#d9cdb4';x.fillRect(0,0,46,H);x.fillStyle='rgba(80,60,40,.25)';x.fillRect(40,0,8,H);stitch(()=>{x.moveTo(34,0);x.lineTo(34,H)},'rgba(120,100,70,.8)')
+ for(const y of [40,H-40]){x.fillStyle='#b08d3e';x.beginPath();x.arc(20,y,11,0,7);x.fill();x.fillStyle='#3b2a1a';x.beginPath();x.arc(20,y,5,0,7);x.fill()}
+ // weave
+ const d=x.getImageData(0,0,W,H),p=d.data
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=(j*W+i)*4,v=1+.055*((i%4<2)===(j%4<2)?1:-1)+.05*(hash(i*.37+j*91.7)-.5);p[k]*=v;p[k+1]*=v;p[k+2]*=v}
+ x.putImageData(d,0,0)
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;return tex
 }
 
@@ -173,146 +113,73 @@ function makeStarFlareTex(){
 }
 
 function buildClothFlag2026(){
- const g=new T.Group()
- const pole=new T.Mesh(new T.CylinderGeometry(.013,.017,1.16,10),new T.MeshStandardMaterial({color:'#6c4428',roughness:.74}))
- pole.position.y=.58;g.add(pole)
- const goldMat=new T.MeshStandardMaterial({color:'#f8cf62',emissive:'#6e460c',emissiveIntensity:.24,roughness:.24,metalness:.65})
- const collar=new T.Mesh(new T.TorusGeometry(.017,.005,8,16),goldMat)
- collar.rotation.x=PI/2;collar.position.y=1.14;g.add(collar)
- const finial=new T.Mesh(new T.SphereGeometry(.032,14,12),goldMat)
- finial.position.y=1.18;g.add(finial)
- for(const ry of [1.08,.76]){
-  const ring=new T.Mesh(new T.TorusGeometry(.018,.004,6,14),goldMat)
-  ring.rotation.x=PI/2;ring.position.y=ry;g.add(ring)
- }
- const W=.78,H=.40
- const flagGeo=new T.PlaneGeometry(W,H,32,12);flagGeo.translate(W/2,0,0)
- const basePos=new Float32Array(flagGeo.attributes.position.array)
- const cloth=new T.Mesh(flagGeo,new T.MeshStandardMaterial({
-  map:makeSwallowtailFlagTex(),transparent:true,alphaTest:.15,side:T.DoubleSide,
-  roughness:.52,metalness:.06,emissive:'#6b1c18',emissiveIntensity:.26
- }))
- cloth.position.set(.010,.92,0);g.add(cloth)
+ const g=new T.Group(),lam=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.75,...o})
+ const pole=new T.Mesh(new T.CylinderGeometry(.0115,.016,1.30,12),lam('#7a5233'));pole.position.y=.64;g.add(pole)
+ const knob=new T.Mesh(new T.SphereGeometry(.024,14,12),lam('#c9a24a',{roughness:.35,metalness:.6}));knob.position.y=1.305;g.add(knob)
+ const drift=new T.Mesh(new T.SphereGeometry(.075,14,8),lam('#dfe8f6',{roughness:.95}));drift.scale.set(1.2,.42,1);drift.position.y=.012;g.add(drift)
+ const W=.70,H=.44,NX=44,NY=14,geo=new T.PlaneGeometry(W,H,NX,NY),p=geo.attributes.position,n=geo.attributes.normal,shade=new Float32Array(p.count*3).fill(1)
+ geo.setAttribute('color',new T.BufferAttribute(shade,3))
+ const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({map:makeFlagTex(),vertexColors:true,side:T.DoubleSide,roughness:.88,emissive:'#5a1512',emissiveIntensity:.16}));cloth.frustumCulled=false;cloth.castShadow=true
+ cloth.position.set(.012,1.04,0);g.add(cloth)
+ // the two lashings that hold it
+ for(const y of [1.04+H/2-.028,1.04-H/2+.028]){const r=new T.Mesh(new T.TorusGeometry(.0165,.0036,6,14),lam('#e8dcc0',{roughness:.95}));r.rotation.x=PI/2;r.position.y=y;g.add(r)}
+ // Travelling folds that grow towards the free end; every row keeps its length, so the cloth gathers instead of stretching.
  function animate(t){
-  const p=flagGeo.attributes.position,n=flagGeo.attributes.normal
-  for(let i=0;i<p.count;i++){
-   const bx=basePos[i*3],by=basePos[i*3+1],u=bx/W
-   const yWave=.026*sin(u*PI*1.35+.2)*u+.018*sin(t*2.6+u*3.2)*u-.022*u*u
-   const zWave=sin(u*5.2-t*3.8)*.048*u+sin(u*9.4-t*6.4)*.014*u*u
-   const dzdx=(cos(u*5.2-t*3.8)*5.2*.048*u+sin(u*5.2-t*3.8)*.048)/W
-   const invL=1/Math.hypot(dzdx,1)
-   p.setXYZ(i,bx-.026*u*u,by+yWave,zWave)
-   n.setXYZ(i,-dzdx*invL,0,invL)
+  const gust=.80+.22*sin(t*.63)+.13*sin(t*1.41+1.2),row=NX+1
+  for(let j=0;j<=NY;j++){
+   const v=j/NY;let x=0,y=0,z0=0
+   for(let i=0;i<=NX;i++){
+    const u=i/NX,k=j*row+i,a=u*(1-.30*u)
+    const z=gust*(a*(.165*sin(u*7.2-t*5.1+v*1.25)+.050*sin(u*13.5-t*8.3-v*2.1+.8))+.020*u*sin(v*5.+u*4.-t*3.2))+.055*u
+    const dy=-(.045+.075*(1-gust*.6)*u)*(1+.55*v)*(.25+u)-.018*gust*Math.cos(u*7.2-t*5.1+v*1.25)*u
+    if(i){const dz=z-z0,ds=W/NX;x+=Math.sqrt(Math.max(ds*ds*.12,ds*ds-dz*dz-dy*dy*ds*ds*2.));y+=dy*ds}
+    z0=z;p.setXYZ(k,x,H/2-v*H+y,z)
+   }
   }
-  p.needsUpdate=true;n.needsUpdate=true
+  p.needsUpdate=true;geo.computeVertexNormals()
+  for(let k=0;k<p.count;k++){const l=clamp(.70+.95*(n.getX(k)*-.62+n.getY(k)*.25)+.14*n.getZ(k),.30,1.18);shade[k*3]=shade[k*3+1]=shade[k*3+2]=l}
+  geo.attributes.color.needsUpdate=true
  }
  return {group:g,animate}
 }
 
-// ---- Sleek 3D Alpine Wind Turbine (rises beside Star #4 / Tháng 4 when her 2026 wind-power projects begin!)
-function buildWindTurbine(glowTex){
- const g=new T.Group()
- const towerWhite=new T.MeshStandardMaterial({color:'#f2f7fd',emissive:'#466494',emissiveIntensity:.24,roughness:.38,metalness:.14})
- const nacelleMat=new T.MeshStandardMaterial({color:'#e8f0fa',emissive:'#3d5886',emissiveIntensity:.22,roughness:.36,metalness:.18})
- const bladeMat=new T.MeshStandardMaterial({color:'#f7fbff',emissive:'#5878ad',emissiveIntensity:.28,roughness:.30,metalness:.08})
- const redStripeMat=new T.MeshStandardMaterial({color:'#e54b42',emissive:'#8a1c18',emissiveIntensity:.35,roughness:.38})
- const baseMat=new T.MeshStandardMaterial({color:'#8b9bb2',emissive:'#26344a',emissiveIntensity:.18,roughness:.82})
- const snowCapMat=new T.MeshStandardMaterial({color:'#e6f0fc',emissive:'#364f78',emissiveIntensity:.18,roughness:.88})
-
- // Solid concrete plinth sunk deep into mountain cliff (zero floating base!) + subtle snow collar
- const plinth=new T.Mesh(new T.CylinderGeometry(.078,.105,.26,10),baseMat)
- plinth.position.y=-.08;plinth.visible=false;g.add(plinth)
- const snowCollar=new T.Mesh(new T.SphereGeometry(.095,12,8),snowCapMat)
- snowCollar.scale.set(1.15,.36,1.15);snowCollar.position.y=.04;g.add(snowCollar)
-
- // Sleek tapered tubular steel tower (1.02 m tall) + iconic red wind-turbine aviation stripe cleanly above rocky ledge
- const H=1.02
- const tower=new T.Mesh(new T.CylinderGeometry(.021,.044,H,16),towerWhite)
- tower.position.y=H/2+.02;g.add(tower)
- const towerBand=new T.Mesh(new T.CylinderGeometry(.035,.037,.058,16),redStripeMat)
- towerBand.position.y=.34;g.add(towerBand)
- const door=new T.Mesh(new T.BoxGeometry(.024,.065,.020),baseMat)
- door.position.set(0,.10,.038);g.add(door)
-
- // Top yaw ring + streamlined aerodynamic nacelle
- const yawRing=new T.Mesh(new T.CylinderGeometry(.028,.025,.028,14),baseMat)
- yawRing.position.y=H+.025;g.add(yawRing)
- const head=new T.Group();head.position.y=H+.062;g.add(head)
- const nacBody=new T.Mesh(new T.BoxGeometry(.076,.078,.175),nacelleMat)
- nacBody.position.set(0,0,-.015);head.add(nacBody)
- const nacCap=new T.Mesh(new T.CylinderGeometry(.038,.038,.175,12),nacelleMat)
- nacCap.rotation.x=PI/2;nacCap.position.set(0,.012,-.015);head.add(nacCap)
- const nacTail=new T.Mesh(new T.SphereGeometry(.039,10,8),nacelleMat)
- nacTail.scale.set(.96,1.0,.9);nacTail.position.set(0,.005,-.102);head.add(nacTail)
-
- // Warm blinking aviation beacon on top of nacelle
- const beaconDot=new T.Mesh(new T.SphereGeometry(.014,8,8),new T.MeshBasicMaterial({color:'#ff6858',toneMapped:false}))
- beaconDot.position.set(0,.064,-.062);head.add(beaconDot)
- const beaconHalo=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:'#ff7a60',transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
- beaconHalo.position.set(0,.064,-.062);beaconHalo.scale.set(.16,.16,1);head.add(beaconHalo)
-
- // Rotor assembly: aerodynamic bullet spinner + 3 sculpted tapered airfoil blades with crisp red safety tips!
- const rotor=new T.Group();rotor.position.set(0,.006,.088);head.add(rotor)
- const spinner=new T.Mesh(new T.ConeGeometry(.042,.105,14),towerWhite)
- spinner.rotation.x=PI/2;spinner.position.z=.035;rotor.add(spinner)
- const spinnerBack=new T.Mesh(new T.SphereGeometry(.041,12,10),towerWhite)
- spinnerBack.scale.set(1,1,.65);spinnerBack.position.z=-.01;rotor.add(spinnerBack)
-
- // Custom tapered airfoil blade shape (length 0.34 m — generous safe phone-edge margin!)
- const bladeLen=.34
- const bShape=new T.Shape()
- bShape.moveTo(-.011,.025)
- bShape.quadraticCurveTo(-.024,.090,-.017,.195)
- bShape.lineTo(-.007,bladeLen)
- bShape.lineTo(.005,bladeLen)
- bShape.lineTo(.011,.185)
- bShape.quadraticCurveTo(.015,.090,.011,.025)
- bShape.closePath()
- const bGeo=new T.ExtrudeGeometry(bShape,{depth:.009,bevelEnabled:true,bevelSize:.0025,bevelThickness:.0025,bevelSegments:2})
- bGeo.translate(0,0,-.0045)
-
- const tipShape=new T.Shape()
- tipShape.moveTo(-.011,.258);tipShape.lineTo(-.007,bladeLen);tipShape.lineTo(.005,bladeLen);tipShape.lineTo(.008,.258);tipShape.closePath()
- const tipGeo=new T.ExtrudeGeometry(tipShape,{depth:.011,bevelEnabled:true,bevelSize:.002,bevelThickness:.002,bevelSegments:1})
- tipGeo.translate(0,0,-.0055)
-
- for(let k=0;k<3;k++){
-  const arm=new T.Group();arm.rotation.z=k*(2*PI/3)+.28
-  const root=new T.Mesh(new T.CylinderGeometry(.011,.013,.045,8),towerWhite)
-  root.position.y=.022;arm.add(root)
-  const blade=new T.Mesh(bGeo,bladeMat);blade.rotation.y=.22;arm.add(blade)
-  const tip=new T.Mesh(tipGeo,redStripeMat);tip.rotation.y=.22;arm.add(tip)
-  rotor.add(arm)
+// ---- The wind farm: one turbine on her hill, the others out on the ridges. Each one starts to turn as a month goes by, from April on.
+const FARM=[ // x, y, z, size, month it starts, turn of the head
+ [TURBINE[0]-.02,TURBINE[1]-.02,TURBINE[2],1.18,4,.34],[-2.35,-.30,-8,1.45,5,.30],[2.15,-.25,-8,1.45,6,.20],
+ [-1.72,.05,-17,1.35,7,.36],[1.30,.08,-18,1.30,8,.24],[2.55,.18,-22,1.35,9,.18],[-2.95,.20,-24,1.40,10,.32]
+]
+function buildWindFarm(steps){
+ const g=new T.Group(),N=FARM.length,paint=(geo,c)=>{const q=geo.index?geo.toNonIndexed():geo,a=new Float32Array(q.attributes.position.count*3),k=C(c);for(let i=0;i<a.length;i+=3){a[i]=k.r;a[i+1]=k.g;a[i+2]=k.b}q.setAttribute('color',new T.BufferAttribute(a,3));q.deleteAttribute('uv');return q}
+ const H=1.10,cyl=(a,b,h,y,c,s=18)=>paint(new T.CylinderGeometry(a,b,h,s).translate(0,y,0),c)
+ const tower=mergeGeometries([cyl(.0145,.031,H,H/2,'#eef2f7'),cyl(.0325,.034,.02,.008,'#aab4c2'),cyl(.018,.0185,.05,H*.80,'#c8473f'),paint(new T.BoxGeometry(.011,.034,.006).translate(0,.040,.029),'#7f8a9a')])
+ const nacelle=mergeGeometries([paint(new T.CapsuleGeometry(.027,.085,6,14).rotateX(PI/2).scale(1,.92,1).translate(0,0,-.022),'#e9eef5'),cyl(.019,.017,.02,-.028,'#c6cfdb',14),paint(new T.BoxGeometry(.004,.028,.004).translate(0,.034,-.055),'#8f9aab')])
+ // one blade: round root, wide shoulder, long taper, with twist
+ const blade=(()=>{const L=.50,S=16,R=10,pos=[],col=[],idx=[],w=C('#f4f7fb'),r=C('#cf4a42')
+  for(let i=0;i<=S;i++){const u=i/S,ch=u<.05?.0105:u<.20?T.MathUtils.lerp(.0105,.0235,ss(u,.05,.20)):T.MathUtils.lerp(.0235,.0045,Math.pow((u-.20)/.80,.85)),th=ch*(u<.05?1:T.MathUtils.lerp(.34,.16,u)),tw=.42*(1-u)*(1-u)+.06
+   for(let k=0;k<R;k++){const a=k/R*2*PI,px=cos(a)*ch*(cos(a)>0?.75:1.35),pz=sin(a)*th;pos.push(px*cos(tw)-pz*sin(tw),.012+u*L,px*sin(tw)+pz*cos(tw)+.012*u*u);const q=u>.80&&u<.90?r:w;col.push(q.r,q.g,q.b)}}
+  for(let i=0;i<S;i++)for(let k=0;k<R;k++){const a=i*R+k,b=i*R+(k+1)%R;idx.push(a,a+R,b,b,a+R,b+R)}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();return geo.toNonIndexed()})()
+ const rotor=mergeGeometries([paint(new T.SphereGeometry(.022,14,10).scale(1,1,1.35).translate(0,0,.012),'#eef2f7'),...[0,1,2].map(k=>blade.clone().rotateZ(k*2*PI/3))])
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.05,emissive:'#3e5684',emissiveIntensity:.30,side:T.DoubleSide,transparent:true,blending:T.CustomBlending,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor})
+ mat.onBeforeCompile=s=>{s.vertexShader='varying vec2 vF;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvF=vec2(instanceMatrix[3][2],(instanceMatrix*vec4(position,1.)).y);')
+  // The far ones stand in the valley mist: no hard foot, paler with distance.
+  s.fragmentShader='varying vec2 vF;\n'+s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\nfloat far=smoothstep(-2.,-24.,vF.x);if(vF.x<-2.)gl_FragColor.a*=smoothstep(.02,.62,vF.y-mix(-.25,.18,far))*(1.-.38*far);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.50,.63,.80),.58*far);')}
+ const parts=[tower,nacelle,rotor].map(geo=>{const m=new T.InstancedMesh(geo,mat,N);m.frustumCulled=false;m.castShadow=false;m.userData.noAO=true;g.add(m);return m})
+ const haze=C('#8fb0d8'),base=C('#ffffff'),M=new T.Matrix4(),Q=new T.Quaternion(),E=new T.Euler(),S=new T.Vector3(),P=new T.Vector3()
+ FARM.forEach(([x,y,z,s],i)=>{const far=clamp((-z-2)/26,0,.62),c=base.clone().lerp(haze,far);for(const m of parts)m.setColorAt(i,c);parts[0].setMatrixAt(i,M.compose(P.set(x,y,z),Q.identity(),S.setScalar(s)))})
+ // red lamps on the roofs
+ const lampGeo=new T.BufferGeometry(),lp=new Float32Array(N*3),lc=new Float32Array(N*3);FARM.forEach(([x,y,z,s,,h],i)=>{lp[i*3]=x-sin(h)*.055*s;lp[i*3+1]=y+(H+.075)*s;lp[i*3+2]=z-cos(h)*.055*s});lampGeo.setAttribute('position',new T.BufferAttribute(lp,3));lampGeo.setAttribute('color',new T.BufferAttribute(lc,3))
+ const lamps=new T.Points(lampGeo,new T.PointsMaterial({size:.085,map:makeStarFlareTex(),vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));lamps.frustumCulled=false;g.add(lamps)
+ function update(t){
+  FARM.forEach(([x,y,z,s,month,h],i)=>{
+   // Spins up slowly like the real thing, then keeps a steady pace.
+   const a=Math.max(0,t-steps[month-1].t),rate=1.25+.22*hash(i*7),turn=rate*(a-1.7*(1-Math.exp(-a/1.7)))+i*1.1
+   Q.setFromEuler(E.set(0,h,0));parts[1].setMatrixAt(i,M.compose(P.set(x,y+(H+.03)*s,z),Q,S.setScalar(s)))
+   P.set(x+sin(h)*.062*s,y+(H+.03)*s,z+cos(h)*.062*s);Q.setFromEuler(E.set(0,h,-turn,'YXZ'));parts[2].setMatrixAt(i,M.compose(P,Q,S))
+   const on=ss(a,.1,.8)*(.25+.75*Math.pow(.5+.5*sin(t*3.1+i*.0),4));lc[i*3]=on;lc[i*3+1]=on*.22;lc[i*3+2]=on*.16
+  })
+  parts[1].instanceMatrix.needsUpdate=parts[2].instanceMatrix.needsUpdate=lampGeo.attributes.color.needsUpdate=true
  }
-
- // Soft warm golden bloom halo at foundation when Star #4 activates
- const baseGlow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:'#ffd670',transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false}))
- baseGlow.position.set(0,.08,.06);baseGlow.scale.set(.38,.28,1);g.add(baseGlow)
-
- // Slight 3/4 turn toward camera so all 3 blades & sleek nacelle silhouette read clearly!
- head.rotation.y=.34
-
- function update(t,tStart){
-  const age=t-tStart
-  if(age<-.15){g.visible=false;return}
-  g.visible=true
-  // Smooth organic rise & subtle elastic settle right as Em steps onto Star #4 (Tháng 4)
-  const grow=ss(t,tStart-.12,tStart+.58)
-  const bounce=1+.10*Math.exp(-Math.max(0,age-.18)*5.5)*ss(t,tStart+.08,tStart+.35)
-  g.scale.set(Math.max(.001,grow),Math.max(.001,grow*bounce),Math.max(.001,grow))
-  // Pure-time smooth spin-up from rest into steady winter-breeze rotation (deterministic for scrubbing/shooting!)
-  const a=Math.max(0,age)
-  const spin=a*2.35-(1-Math.exp(-a*1.75))*1.18
-  rotor.rotation.z=-spin
-  // Gentle periodic red aviation beacon pulse
-  const blink=.35+.65*Math.pow(.5+.5*sin(t*3.8),3)
-  beaconHalo.material.opacity=grow*blink*.92
-  beaconHalo.scale.setScalar(.11+.08*blink)
-  // Golden base birth sparkle fading into subtle steady ground starlight
-  const birth=Math.exp(-Math.max(0,age)*1.6)*ss(t,tStart-.08,tStart+.12)
-  baseGlow.material.opacity=grow*(.22+.62*birth)
- }
-
  return {group:g,update}
 }
 
@@ -321,8 +188,8 @@ export function createMountainAct(kit,glowTex){
  const group=new T.Group();group.visible=false;scene.add(group)
  const steps=getMountainSteps(),starCoords=steps.map(s=>s.star),hill=buildHill(env.atmo);group.add(hill.mesh)
 
- const flag2026=buildClothFlag2026();flag2026.group.position.set(...FLAG);flag2026.group.rotation.set(0,-.10,-.08);group.add(flag2026.group)
- const turbineStartT=steps[3].t,windTurbine=buildWindTurbine(glowTex);windTurbine.group.position.set(...TURBINE);windTurbine.group.visible=false;group.add(windTurbine.group)
+ const flag2026=buildClothFlag2026();flag2026.group.position.set(...FLAG);flag2026.group.rotation.set(0,-.10,-.04);group.add(flag2026.group)
+ const farm=buildWindFarm(steps);group.add(farm.group)
 
  // 12 Golden stars (Tháng 1 -> Tháng 12) with 4-point diamond cross-flares ✨ + progressive glowing golden ribbon!
  const starFlareTex=makeStarFlareTex()
@@ -359,7 +226,7 @@ export function createMountainAct(kit,glowTex){
   group.visible=active
   if(!active)return
   flag2026.animate(t)
-  windTurbine.update(t,turbineStartT)
+  farm.update(t)
 
   const prog=clamp((t-STEP_T0)/(11*STEP_DT),0,1)
   const segCount=Math.floor(prog*84)

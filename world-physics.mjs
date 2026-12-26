@@ -258,12 +258,10 @@ export function createWorldPhysics({height=snowHeight}={}){
   const carve=skiOn?Math.abs(turnVal)*clamp(speed/SPEED):0
   const crashImp=t>8.18&&t<9.05?Math.exp(-5.5*(t-8.18))*sin((t-8.18)*34)*.028:0
   const hitImp=t>23.82&&t<24.35?Math.exp(-9.0*(t-23.82))*sin((t-23.82)*42)*.012:0
-  const hop1Imp=tb>133.90&&tb<134.55?Math.exp(-7.5*(tb-133.90))*sin((tb-133.90)*28)*.015:0
-  const hop2Imp=tb>136.40&&tb<137.00?Math.exp(-7.5*(tb-136.40))*sin((tb-136.40)*28)*.013:0
   const skiChatter=skiOn?bumpAvg*.095*(speed/SPEED):0
   const windBuffet=Math.max(0,windMult-1.4)*.005*sin(t*11.3)*cos(t*4.7)
 
-  const targetY=skiChatter+crashImp+hitImp+hop1Imp+hop2Imp+windBuffet
+  const targetY=skiChatter+crashImp+hitImp+windBuffet
   const targetR=(skiOn?rollAvg*.18*(speed/SPEED)-turnVal*.016*(speed/SPEED):0)+Math.max(0,windMult-1.5)*.006*sin(t*7.1)
   const kS=120,dS=16,dt=1/60
   camSprVY+=((targetY-camSprY)*kS-camSprVY*dS)*dt;camSprY+=camSprVY*dt
