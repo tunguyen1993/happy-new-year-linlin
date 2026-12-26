@@ -3,12 +3,12 @@
 import * as T from 'three'
 import {find,hold} from './rig.mjs'
 import {pose} from './story-actor.mjs?v=2027v33'
-import {setupAnimeLook} from './anime-look.mjs?v=2027v32'
-import {setupInteract} from './interact.mjs?v=2027v33'
+import {setupAnimeLook} from './anime-look.mjs?v=2027v35'
+import {setupInteract} from './interact.mjs?v=2027v35'
 import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v33'
 import {createOutdoorActs} from './set-acts.mjs?v=2027v33'
 import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v33'
-import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v19'
+import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v35'
 import {HUG,BUBBLES} from './bubbles.mjs?v=2027v31'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
@@ -530,7 +530,7 @@ function createAudio(){
   if(muted)stopBgm();else{ensure();playBgm()}
   refreshBtn()
  })
- addEventListener('pointerdown',()=>{if(!unlocked&&!muted)unlock()},{passive:true})
+ addEventListener('pointerdown',e=>{if(!unlocked&&!muted&&!(e.target?.closest?.('#gate')&&!e.target.closest('#gbtn,.env-render-card')))unlock()},{passive:true})
  addEventListener('keydown',()=>{if(!unlocked&&!muted)unlock()},{passive:true})
 
  const noise=(t0,dur,freq,type,vol)=>{

@@ -18,7 +18,8 @@ function basis(f,n,s){
 function chain(actor,id){
  const joint=k=>actor.bones[k+'_'+id]
  const a=joint('Arm'),b=joint('Forearm'),h=joint('Hand')
- return {actor,joint,a,b,h,id,s:sign(id),p:pos(a),span:(b.position.length()+h.position.length())*.996}
+ const [upper,lower]=actor.armFull||[b.position.length(),h.position.length()] // the drawn arm may be shorter, the reach is not
+ return {actor,joint,a,b,h,id,s:sign(id),p:pos(a),upper,lower,span:(upper+lower)*.996}
 }
 // Transfer the effort to the clavicle. The two angles are measured around
 // the actor's own up and forward axes. Refresh the IK origin afterwards.
@@ -164,8 +165,8 @@ function claspDigits(c,ai,fit,w,pull,close,pressure){
 function supportClasp(center,arms){
  const preferred=center.clone()
  const guides=arms.map(({c,offset,forward})=>({
-  origin:c.p.clone().sub(offset).addScaledVector(forward,c.h.position.length()),
-  radius:c.b.position.length()
+  origin:c.p.clone().sub(offset).addScaledVector(forward,c.lower),
+  radius:c.upper
  }))
  // Damped least squares in the two constraint normals. No frame history.
  for(let i=0;i<5;i++){
@@ -182,6 +183,9 @@ function supportClasp(center,arms){
    .addScaledVector(v.n,(cross*u.error-gain*v.error)/det)
  }
 }
+// Holding hands the way couples do: both arms hang, the hands cross palm to palm and each wraps its fingers round the edge of the other.
+// Hers lies in front with its back to us, his behind with the palm to us. Lengths in metres, from the wrist.
+const GRIP={reach:1.012,palm:.056,tilt:.40,gap:.021,curl:[1.02,1.12],thumb:[.10,.34,-.16]}
 // When standing together, both arms hang below the shoulder line. The
 // contact frame follows the line between the shoulders, not the camera.
 function holdLow(t,a,b,w,walk,ai,close,sq){
@@ -193,7 +197,7 @@ function holdLow(t,a,b,w,walk,ai,close,sq){
  // His palm rests over hers. Tilt the entire grip, including the
  // wrist sockets, so rotating the hands cannot open the contact patch.
  const fit=ai ? HOLD_AI : HOLD
- const [sx,sy,sz]=fit.span
+ const [sx,sy,sz]=ai?fit.span:[2000*GRIP.palm*Math.sin(GRIP.tilt),0,-2000*GRIP.gap]
  const center=a.p.clone().lerp(b.p,.5)
  // Take a small fraction of the outside legs' travel. Transfer the
  // remainder of the changing reach through both elbows and shoulders.
@@ -212,7 +216,7 @@ function holdLow(t,a,b,w,walk,ai,close,sq){
  offset.y=dy*.5
  const width=(span-dx)*.5
  const extension=.973-.006*close-.008*sq+.009*gait+.003*breath
- const height=(arm,x,depth)=>Math.sqrt(Math.max(.0004,(arm.span*extension)**2-x*x-depth*depth))
+ const height=(arm,x,depth)=>Math.sqrt(Math.max(.0004,(arm.span*extension*(ai?1:GRIP.reach))**2-x*x-depth*depth))
  let shift=0,y1,y2
  for(let j=0;j<5;j++){
   const l=height(a,width+shift,z-dz*.5),r=height(b,width-shift,z+dz*.5)
@@ -231,24 +235,31 @@ function holdLow(t,a,b,w,walk,ai,close,sq){
  const aisle=leaving&&!ai ? .055*windowAt(t,68.12,68.41,68.72,68.86) : 0
  const separate=leaving ? ease(1-w,.055,.22)*(1-ease(1-w,.36,.75)) : 0
  for(const c of [a,b]){
-  const s=c.s
-  const facing=palmFrame(c,fit,frame,false,.007*squeeze)
+  const s=c===a ? 1 : -1 // which side of the pair, not which hand
+  const facing=ai ? palmFrame(c,fit,frame,false,.007*squeeze) : basis(
+   v(s*Math.sin(GRIP.tilt),-Math.cos(GRIP.tilt),0),Z.clone().multiplyScalar(-s),c.s).premultiply(frame)
   const target=center.clone().addScaledVector(offset,-s)
    .addScaledVector(across,-s*(.22*w*(1-w)+.034*separate))
    .addScaledVector(front,-s*(ai ? .46 : .237)*w*(1-w))
-  const bend=across.clone().multiplyScalar(-s).addScaledVector(front,c===a ? -.34 : .25)
+  const bend=across.clone().multiplyScalar(-s*(ai ? 1 : .55)).addScaledVector(front,ai ? (c===a ? -.34 : .25) : -.75*(front.dot(c.actor.dir([0,0,1]))<0 ? -1 : 1)) // elbows give way backwards
   // Travel through the loose, fingers-down pose so the twist cannot
   // switch direction at the quaternion half-turn during a release.
-  const neutral=basis(v(0,-1,0),across.clone().multiplyScalar(-s),s)
+  const neutral=basis(v(0,-1,0),across.clone().multiplyScalar(-s),c.s)
   const rest=rot(c.h).slerp(neutral,ease(w,0,.48))
   const orientation=rest.slerp(facing,ease(w,.14,.92))
   const free=ease(w,0,.29)*(1-ease(w,.72,.97))
   reach(c,target,orientation,bend,w,1,free*.76,across.clone().multiplyScalar(-s*aisle))
   limitWrist(c,free,.41)
-  claspDigits(c,ai,fit,w,false,i=>ease(w,.38+.029*i,.92),.015*squeeze)
+  if(ai)claspDigits(c,ai,fit,w,false,i=>ease(w,.38+.029*i,.92),.015*squeeze)
+  else fingers(c,ai,w,i=>{const k=ease(w,.38+.029*i,.92),[m,q]=GRIP.curl;return i===4 ? [GRIP.thumb[0]*k,.11+GRIP.thumb[1]*k,GRIP.thumb[2]*k] : [.03+(m+.03*i+.04*squeeze)*k,.09+(q+.03*squeeze)*k,(1.5-i)*.02]})
  }
 }
 
+// The same grip for the later walks, whichever hands are nearest.
+export function hold(t,girl,boy,hands){
+ if(!boy)return
+ for(const [g,b] of [['L','R'],['R','L']]){const w=Math.min(hands.girl[g]?.w||0,hands.boy[b]?.w||0)*(1-ease(t,195.9,196.7));if(w>.001)holdLow(t,chain(girl,g),chain(boy,b),w,g==='R',false,0,0)} // the hug takes over at 196 s
+}
 export function pair(t,tb,girl,boy,ai){
  if(!boy||t<14.43||tb>=61.89)return
  const pull=windowAt(t,14.43,15.09,16.16,16.81)

@@ -69,6 +69,7 @@ export function setupInteract(kit,animeLook,audio){
   patTimer:0,patRub:0,patPhase:0,
   pokeTimer:0,pokeSide:1,
   glassTimer:0,glassSign:1,
+  noseTimer:0,pinchRad:7.8,
   blush:0,
   lookX:0,lookY:0
  })
@@ -159,7 +160,6 @@ export function setupInteract(kit,animeLook,audio){
  }
 
  // ---- Discreet Pause/Play button beside the speaker button (so tapping characters NEVER pauses!)
- let consumedClick=false
  if(!headless&&frameEl){
   const pBtn=document.createElement('button')
   pBtn.type='button';pBtn.title='Tạm dừng / chạy tiếp'
@@ -167,7 +167,7 @@ export function setupInteract(kit,animeLook,audio){
   const syncPauseIcon=()=>{pBtn.textContent=frameEl.classList.contains('paused')?'▶':'⏸'}
   syncPauseIcon()
   pBtn.addEventListener('click',e=>{
-   e.stopPropagation();consumedClick=false
+   e.stopPropagation()
    window.__toggleStoryPause?.()
    setTimeout(syncPauseIcon,0)
   })
@@ -176,11 +176,6 @@ export function setupInteract(kit,animeLook,audio){
    if(frameEl.classList.contains('holding'))skyTap=null
   }).observe(frameEl,{attributes:true,attributeFilter:['class']})
   frameEl.appendChild(pBtn)
-
-  // Capture-phase click filter: eat clicks that already triggered a character/sky reaction!
-  frameEl.addEventListener('click',e=>{
-   if(consumedClick){e.stopImmediatePropagation();consumedClick=false}
-  },true)
  }
 
  // ---- Hit test ray against Em & Anh's cheeks, glasses, head crown, and body
@@ -192,27 +187,36 @@ export function setupInteract(kit,animeLook,audio){
   return {ray:raycaster.ray.clone(),ndc:ndc.clone()}
  }
 
+ // Thick limbs as a row of spheres between two joints.
+ const hitLimb=(ray,a,b,rad)=>{let best=-1;for(let i=0;i<=5;i++){const d=hitSphere(ray,a.clone().lerp(b,i/5),rad);if(d>=0&&(best<0||d<best))best=d}return best}
+ // What is under the finger: the whole visible figure answers, and the place on the head decides how.
  function testHit(ray){
   syncBoy()
   let best=null
-  const tryZone=(ai,zone,side,bone,localOff,rad)=>{
-   const center=bone.localToWorld(localOff.clone())
-   const d=hitSphere(ray,center,rad)
-   if(d>=0&&(!best||d<best.d))best={d,ai,zone,side,center}
-  }
+  const keep=(d,ai,zone,side,center)=>{if(d>=0&&(!best||d<best.d))best={d,ai,zone,side,center}}
   actors.forEach((A,ai)=>{
-   if(!A)return
-   const H=A.actor.bones.Head,Ch=A.actor.bones.Chest,k=A.k
-   // Check Anh's glasses front-center first
-   if(A.isBoy)tryZone(ai,'glasses',0,H,V(0,.195*k,.275*k),.085*k)
-   // Chubby lower cheeks (left = +X local, right = -X local)
-   tryZone(ai,'cheek',1,H,V(.155*k,.115*k,.19*k),.105*k)
-   tryZone(ai,'cheek',-1,H,V(-.155*k,.115*k,.19*k),.105*k)
-   // Top of head / crown for headpat
-   tryZone(ai,'head',0,H,V(0,.42*k,.04*k),.185*k)
-   // Torso / jacket for poke/tickle
-   tryZone(ai,'body',0,Ch,V(0,.04*k,.08*k),.185*k)
+   if(!A||!A.root.visible)return
+   const B=A.actor.bones,H=B.Head,k=A.k,at=n=>B[n].getWorldPosition(V()),hc=H.localToWorld(V(0,.27*k,-.01*k)),d=hitSphere(ray,hc,.295*k)
+   if(d>=0){
+    const p=H.worldToLocal(ray.origin.clone().addScaledVector(ray.direction,d)).divideScalar(k),ax=Math.abs(p.x),front=p.z>.10&&ax<.23,side=p.x>=0?1:-1
+    const nose=A.isBoy?.126:.139
+    let zone='head'
+    if(front&&ax<.055&&p.y<nose+.055)zone='nose'
+    else if(front&&p.y<.17)zone='cheek'
+    else if(front&&A.isBoy&&p.y<.275)zone='glasses'
+    keep(d,ai,zone,side,H.localToWorld(V(p.x*k,p.y*k,p.z*k)))
+   }
+   // her long hair down the back
+   if(!A.isBoy&&outfit?.hair?.visible)keep(hitLimb(ray,H.localToWorld(V(0,.12,-.15)),H.localToWorld(V(0,-.22,-.17)),.185),ai,'head',0,hc)
+   const chest=at('Chest')
+   keep(hitLimb(ray,at('Hips'),B.Neck.getWorldPosition(V()).lerp(chest,.35),.195*k),ai,'body',0,chest)
+   for(const [n,s] of [['L',1],['R',-1]]){
+    keep(Math.max(hitLimb(ray,at('Arm_'+n),at('Forearm_'+n),.075*k),hitLimb(ray,at('Forearm_'+n),at('Middle1_'+n),.075*k)),ai,'body',s,chest)
+    keep(Math.max(hitLimb(ray,at('Thigh_'+n),at('Shin_'+n),.10*k),hitLimb(ray,at('Shin_'+n),at('Foot_'+n),.095*k)),ai,'body',s,chest)
+   }
   })
+  // Whatever stands behind the counter is not touched through it.
+  if(best&&kit.cafe?.group?.visible){raycaster.ray.copy(ray);const w=raycaster.intersectObject(kit.cafe.group,true).find(h=>h.object.isMesh&&h.object.visible&&!h.object.material.transparent);if(w&&w.distance<best.d-.02)return null}
   return best
  }
 
@@ -223,7 +227,7 @@ export function setupInteract(kit,animeLook,audio){
   const st=states[ai],A=actors[ai]
   if(!A)return
   st.pinchActive=true;st.pinchSide=side
-  st.pinchPos.set(side*16.2,12.0,18.2)
+  st.pinchPos.set(side*16.2,12.0,18.2);st.pinchRad=7.8;st.noseTimer=0
   // Immediate cute squish-tug outward even on a quick tap!
   st.pinchTarget.set(side*2.8,.4,1.2)
   st.blush=Math.max(st.blush,.85)
@@ -233,6 +237,10 @@ export function setupInteract(kit,animeLook,audio){
   if(canvas)canvas.style.cursor='grabbing'
  }
 
+ // A finger on the nose: it gives way, the eyes shut, then it springs back with a giggle.
+ const nosePress=ai=>{const st=states[ai],A=actors[ai];if(!A)return
+  st.noseTimer=.85;st.pinchPos.set(0,A.isBoy?12.6:13.9,25);st.pinchRad=3.0;st.pinchTarget.set(0,0,-1.5);st.blush=Math.max(st.blush,.8)
+  spawnGlint(A.actor.bones.Head.localToWorld(V(0,(A.isBoy?.126:.139)*A.k,.30*A.k)),.08);audio?.play('boop',1)}
  if(!headless&&canvas){
   canvas.addEventListener('pointerdown',e=>{
    if(e.button>0)return
@@ -243,13 +251,16 @@ export function setupInteract(kit,animeLook,audio){
    const {ray,ndc:pNdc}=pointerToRay(e)
    const hit=testHit(ray)
    if(hit){
+    e.onCharacter=true // the frame below must not take this press for hold-to-pause
     const st=states[hit.ai],A=actors[hit.ai]
     if(!A)return
-    consumedClick=true
     dismissHint()
     canvas.setPointerCapture?.(e.pointerId)
     if(hit.zone==='cheek'){
      startPinch(hit.ai,hit.side,e.clientX,e.clientY,hit.center)
+    }else if(hit.zone==='nose'){
+     nosePress(hit.ai)
+     drag={type:'nose',ai:hit.ai}
     }else if(hit.zone==='glasses'){
      st.glassTimer=1.25;st.glassSign=(Math.random()>.5?1:-1);st.blush=Math.max(st.blush,.65)
      spawnGlint(A.actor.bones.Head.localToWorld(V(.12*A.k,.22*A.k,.30*A.k)),.26)
@@ -261,7 +272,7 @@ export function setupInteract(kit,animeLook,audio){
      audio?.play('sparkle',.9)
     }else if(hit.zone==='body'){
      const localHit=A.root.worldToLocal(hit.center.clone())
-     st.pokeTimer=1.05;st.pokeSide=localHit.x>=0?1:-1;st.blush=Math.max(st.blush,.55)
+     st.pokeTimer=1.05;st.pokeSide=hit.side||(localHit.x>=0?1:-1);st.blush=Math.max(st.blush,.55)
      spawnGlint(hit.center,.20);spawnHearts(A.actor.bones.Head.localToWorld(V(0,.52*A.k,.05*A.k)),2,true)
      audio?.play('boop',1)
     }
@@ -279,14 +290,14 @@ export function setupInteract(kit,animeLook,audio){
     const lhe=frameEl?.dataset.lastHoldEnd?+frameEl.dataset.lastHoldEnd:-1e9
     const wasHolding=frameEl?.classList.contains('holding')||(performance.now()-lhe)<120
     if(dt<220&&d<14&&!wasHolding&&!isConfession()){
-     consumedClick=true;dismissHint();spawnSkyFirework(tap.ray)
+     dismissHint();spawnSkyFirework(tap.ray)
     }
    }
   })
   canvas.addEventListener('pointercancel',()=>{skyTap=null})
 
   canvas.addEventListener('pointermove',e=>{
-   if(!drag)return
+   if(!drag){if(e.pointerType==='mouse')canvas.style.cursor=!frameEl?.classList.contains('awaiting-action')&&!isConfession()&&testHit(pointerToRay(e).ray)?'pointer':'default';return}
    const rect=canvas.getBoundingClientRect()
    const dx=(e.clientX-drag.x0)/Math.min(rect.width,rect.height)
    const dy=-(e.clientY-drag.y0)/Math.min(rect.width,rect.height)
@@ -338,7 +349,7 @@ export function setupInteract(kit,animeLook,audio){
     st.patRub=0
    }
    drag=null
-   if(canvas)canvas.style.cursor='pointer'
+   if(canvas)canvas.style.cursor='default'
   }
   canvas.addEventListener('pointerup',endDrag)
   canvas.addEventListener('pointercancel',endDrag)
@@ -354,6 +365,7 @@ export function setupInteract(kit,animeLook,audio){
 
  let lastNow=performance.now()
  function update(t){
+  if(window.story&&!window.story.interact)window.story.interact=api
   lastStoryT=t
   syncBoy()
   if(isConfession()){
@@ -384,17 +396,26 @@ export function setupInteract(kit,animeLook,audio){
    if(!st.patRub)st.patTimer=Math.max(0,st.patTimer-dt)
    st.pokeTimer=Math.max(0,st.pokeTimer-dt)
    st.glassTimer=Math.max(0,st.glassTimer-dt)
-   if(!st.pinchActive&&st.patTimer<=0&&st.pokeTimer<=0&&st.glassTimer<=0&&st.pinchAfter<=0){
+   if(st.noseTimer>0){st.noseTimer=Math.max(0,st.noseTimer-dt);if(st.noseTimer<.62&&!st.pinchActive)st.pinchTarget.set(0,0,0)}
+   if(!st.pinchActive&&st.patTimer<=0&&st.pokeTimer<=0&&st.glassTimer<=0&&st.pinchAfter<=0&&st.noseTimer<=0){
     st.blush=Math.max(0,st.blush-dt*1.1)
    }
 
    const pinchMag=st.pinchCur.length()
-   const active=st.pinchActive||pinchMag>.01||st.pinchAfter>0||st.patTimer>0||st.pokeTimer>0||st.glassTimer>0||st.blush>.005
-   animeLook?.setFaceReact(A.isBoy,{pinchPos:st.pinchPos,pinchVec:st.pinchCur,blushBoost:st.blush})
+   const active=st.pinchActive||pinchMag>.01||st.pinchAfter>0||st.patTimer>0||st.pokeTimer>0||st.glassTimer>0||st.noseTimer>0||st.blush>.005
+   animeLook?.setFaceReact(A.isBoy,{pinchPos:st.pinchPos,pinchVec:st.pinchCur,pinchRad:st.pinchRad,blushBoost:st.blush})
    if(!active)return
    anyActive=true
 
    const B=A.actor.bones
+   // 0. Nose
+   if(st.noseTimer>0){
+    const p=1-st.noseTimer/.85,shut=clamp(p/.10)*(1-clamp((p-.42)/.2)),glad=clamp((p-.40)/.18)*(1-clamp((p-.80)/.2))
+    B.Head.quaternion.multiply(E(-.10*shut+.05*glad,0,.05*sin(p*22)*glad))
+    blendMorph(A.eyes,'Blink',1,shut);blendMorph(A.eyes,'BrowUp',.8,Math.max(shut,glad*.7))
+    blendMorph(A.mouth,'Surprise',.9,shut);blendMorph(A.mouth,'Joy',0,shut);blendMorph(A.mouth,'SoftSmile',0,Math.max(shut,glad));blendMorph(A.mouth,'Joy',.95,glad);blendMorph(A.mouth,'Surprise',0,glad)
+   }
+
    // 1. Cheek pinch & boing head tilt + cute surprised/giggling face
    if(st.pinchActive||pinchMag>.02){
     const pull=clamp(pinchMag/4.5)
@@ -436,7 +457,7 @@ export function setupInteract(kit,animeLook,audio){
      blendMorph(A.mouth,'Surprise',.85,env);blendMorph(A.eyes,'BrowUp',.9,env)
     }else{
      blendMorph(A.mouth,'Joy',1,env);blendMorph(A.mouth,'Surprise',0,env);blendMorph(A.mouth,'SoftSmile',0,env)
-     blendMorph(A.eyes,'Blink',.65,env*.6)
+     blendMorph(A.eyes,'Blink',1,clamp(env*1.6))
     }
    }
 
@@ -514,7 +535,7 @@ export function setupInteract(kit,animeLook,audio){
    syncBoy()
    const ai=who==='boy'?1:0,s=side==='L'?1:-1,st=states[ai]
    if(!actors[ai])return
-   st.pinchActive=true;st.pinchSide=s;st.pinchPos.set(s*16.2,12.0,18.2)
+   st.pinchActive=true;st.pinchSide=s;st.pinchPos.set(s*16.2,12.0,18.2);st.pinchRad=7.8
    st.pinchTarget.set(s*dx,dy,1.6);st.pinchCur.copy(st.pinchTarget);st.blush=.95;st.lookX=s*.8
   },
   headpat(who='girl'){
@@ -525,6 +546,8 @@ export function setupInteract(kit,animeLook,audio){
    spawnHearts(A.actor.bones.Head.localToWorld(V(0,.56*A.k,.05*A.k)),4)
    hearts.forEach(h=>{if(h.age<h.life)h.age=.28})
   },
+  nose(who='girl'){syncBoy();nosePress(who==='boy'?1:0)},
+  hit(x,y){const r=canvas.getBoundingClientRect(),h=testHit(pointerToRay({clientX:r.left+x*r.width,clientY:r.top+y*r.height}).ray);return h&&[h.ai,h.zone,h.side]},
   glasses(){
    syncBoy()
    const st=states[1],A=actors[1]
@@ -547,7 +570,5 @@ export function setupInteract(kit,animeLook,audio){
    if(actors[1]?.frames)actors[1].frames.rotation.set(0,0,0)
   }
  }
- // Attach once window.story exists
- queueMicrotask(()=>{if(window.story)window.story.interact=api})
  return api
 }

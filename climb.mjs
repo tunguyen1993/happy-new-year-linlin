@@ -40,19 +40,20 @@ export function climb(tb,P){
  const o={at:pos,yaw:[yaw],Lk:ank(L),Rk:ank(R),Lt:[L.yaw-yaw,L.pitch,0],Rt:[R.yaw-yaw,R.pitch,0],planted:true}
  if(g||w>0){
   const x=g?g.x:N,u=g?g.u:0,k=g?g.k:N,s=side(k)
-  // Months 4 to 6 were the hard ones: lower, further into the slope, arms driving. After that she straightens up.
+  // She climbs like someone young and determined: back straight, chest open, eyes on the flag, arms swinging from the shoulder.
+  // Months 4 to 6 were the hard ones: the arms drive harder and the face sets, but she never stoops.
   const m=x/2,hard=ss(m,2.4,3.4)*(1-ss(m,5.8,7.2)),proud=ss(m,7.5,10.5)
   const carry=s*cos(PI*(u-.5)),sw=-cos(PI*u)*s // weight over the standing boot; -1..1 which arm is forward
   const lz=o.Lk[2],rz=o.Rk[2],drive=clamp((rz-lz)/.26,-1,1)
   const mixv=(a,b)=>a.map((v,i)=>lerp(b?.[i]??0,v,w))
-  o.hips=mixv([.024*carry,-.034-.016*hard-.013*cos(2*PI*u),.012],P.hips)
-  o.tilt=mixv([.07+.05*hard,.10*drive,-.035*carry],P.tilt)
-  o.spine=mixv([.12+.10*hard-.05*proud,-.20*drive,.03*carry],P.spine)
+  o.hips=mixv([.024*carry,-.016-.004*hard-.014*cos(2*PI*u),.026],P.hips)
+  o.tilt=mixv([.015+.02*hard,.12*drive,-.035*carry],P.tilt)
+  o.spine=mixv([-.035+.03*hard-.03*proud,-.26*drive,.03*carry],P.spine)
   // She watches the flag, checks the footing in the hard months, and twice looks back over her shoulder at Anh.
   const back=ss(m,.15,.5)*(1-ss(m,.95,1.3))+ss(m,6.0,6.5)*(1-ss(m,7.3,7.8)),to=-1,open=clamp((yaw-PI)/.55,-1,1)*(1-back)
-  o.head=mixv([-.17+.20*hard*(.55+.45*sin(m*5))-.03*cos(2*PI*u)+.12*back,.14*drive+to*.80*back+.92*open,.02*carry-.05*back],P.head)
+  o.head=mixv([-.10-.03*cos(2*PI*u)+.06*back,.14*drive+to*.80*back+.92*open,.02*carry-.05*back],P.head)
   o.spine[1]+=(to*.22*back+.10*open)*w
-  const arm=(id,d,q)=>{const f=Math.max(0,q),b=Math.max(0,-q);o[id+'h']=mixv([d*(.235-.075*f+.03*b),.585+.12*f+.02*b+.03*hard*f,.07+.19*q],P[id+'h']);o[id+'e']=mixv([d*.55,-.35,-1],P[id+'e']);o[id+'c']=[0,lerp(P[id+'c'][1],.78+.12*hard,w),0]}
+  const arm=(id,d,q)=>{const f=Math.max(0,q),b=Math.max(0,-q);o[id+'h']=mixv([d*(.275-.085*f+.02*b),.535+.27*f+.05*b+.04*hard*f,.045+(.27+.03*hard)*q],P[id+'h']);o[id+'e']=mixv([d*.45,-.55,-1],P[id+'e']);o[id+'c']=[0,lerp(P[id+'c'][1],.78+.12*hard,w),0]}
   arm('L',1,drive);arm('R',-1,-drive)
   const puff=.5+.5*sin(PI*x),smile=.55+.45*proud
   o.face=mixv([clamp(.55*proud+.55*back),clamp(smile-.55*hard*.4),.10*hard*puff,0,0,-.38*back+.25*open,.30*(1-hard)*(1-back)+.05,.30+.30*back+.25*proud,.26*hard],P.face)

@@ -1,17 +1,17 @@
-import * as contact from './hands-gpt.mjs'
+import * as contact from './hands-gpt.mjs?v=2027v35'
 // "Cú ngã 100 điểm": pages 1 to 4 as one continuous take. Everything is a function of time, so any moment can be scrubbed.
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs?v=2027v33'
-import {addSleeves,updateSleeves,flattenHood} from './sleeves.mjs?v=2027v28'
+import {addSleeves,updateSleeves,flattenHood,shortArms} from './sleeves.mjs?v=2027v35'
 import {world} from './story-world.mjs?v=2027v33'
 import {createWorldPhysics} from './world-physics.mjs?v=2027v33'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v32'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v32'
-import * as next from './story-next.mjs?v=2027v33'
+import * as next from './story-next.mjs?v=2027v35'
 import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v33'
 import {createValley} from './set-valley.mjs?v=2027v19'
 import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v31'
@@ -79,8 +79,8 @@ const bumpProg=()=>{
 const load=(n,trackS1=false)=>async()=>{
  const l=new GLTFLoader()
  const onP=e=>{if(trackS1&&e.total){s1Prog[n]=Math.min(1,e.loaded/e.total);bumpProg()}}
- if(location.protocol!=='file:'){return (await l.loadAsync(n+'.glb?v=2027v34',onP)).scene}
- const data=await new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('GET',n+'.glb?v=2027v34');x.responseType='arraybuffer';x.onprogress=onP;x.onload=()=>ok(x.response);x.onerror=no;x.send()})
+ if(location.protocol!=='file:'){return (await l.loadAsync(n+'.glb?v=2027v35',onP)).scene}
+ const data=await new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('GET',n+'.glb?v=2027v35');x.responseType='arraybuffer';x.onprogress=onP;x.onload=()=>ok(x.response);x.onerror=no;x.send()})
  return (await l.parseAsync(data,'')).scene
 }
 const loadGlb=(n,trackS1=false)=>load(n,trackS1)().then(sc=>{upgradeTextures(sc);return sc})
@@ -128,7 +128,7 @@ try{
  throw err
 }
 
-const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski));addSleeves(girl);upgradeTextures(ski)
+const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski));addSleeves(girl);shortArms(girl);upgradeTextures(ski)
 let boy=null
 scene.add(ski)
 const env=world(scene,camera,gl)
@@ -149,7 +149,7 @@ let splat=null,swirl=[]
 const attachBoyScene=anhScene=>{
  if(boy||!anhScene)return
  anh=anhScene
- boy=new Actor(anh,anh,true);addSleeves(boy)
+ boy=new Actor(anh,anh,true);addSleeves(boy);shortArms(boy)
  flattenHood(find(anh,'Anh_Jacket'))
  upgradeTextures(anh)
  scene.add(anh)
@@ -607,6 +607,7 @@ function draw(t,liveTime=null){
  }
  contact.poppers(t,girl,boy,aiOn,false)
  contact.pair(t,tb,girl,boy,aiOn)
+ if(!aiOn)contact.hold(t,girl,boy,hands)
  updateSleeves(girl,boy)
  kit.updateFoley?.({t,tb,telemetry:phys.telemetry,emDist:emPace(t),boyDist:boyPace(t)})
  const nb=Math.min(BITS,out.length);for(let i=0;i<nb;i++){out[i][0].toArray(bitP,i*3);bitS[i]=out[i][1]}
@@ -772,16 +773,16 @@ else if(!query.has('sheet')){
    frame.dataset.lastHoldEnd=String(performance.now())
   }
  }
- // First quick tap on canvas hides #hint permanently (or confirms active story action prompt when awaiting!) without firing on UI buttons or holds
+ // First quick tap on canvas hides #hint permanently. A story action waits for its own button, never for a tap elsewhere.
  let tapId=null,tapT=0,tapX=0,tapY=0
  canvas.addEventListener('pointerdown',e=>{if(!started||e.button>0)return;tapId=e.pointerId;tapT=performance.now();tapX=e.clientX;tapY=e.clientY})
- canvas.addEventListener('pointerup',e=>{if(tapId!==e.pointerId)return;tapId=null;if(performance.now()-tapT<260&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<16){if(activeGate){confirmGate();return}hintEl?.classList.add('dismissed')}})
+ canvas.addEventListener('pointerup',e=>{if(tapId!==e.pointerId)return;tapId=null;if(performance.now()-tapT<260&&Math.hypot(e.clientX-tapX,e.clientY-tapY)<16){if(!activeGate)hintEl?.classList.add('dismissed')}})
  canvas.addEventListener('pointercancel',()=>{tapId=null})
 
  frame.addEventListener('contextmenu',e=>e.preventDefault())
  frame.addEventListener('pointerdown',e=>{
   if(chapMenu?.classList.contains('open')&&!e.target?.closest?.('#chapmenu,#chapbtn'))closeMenu()
-  if(!started||!playing||ended||activeGate||e.button>0||e.target?.closest?.('button,#gate,#chapmenu'))return
+  if(!started||!playing||ended||activeGate||e.button>0||e.onCharacter||e.target?.closest?.('button,#gate,#chapmenu'))return
   endHold()
   holdId=e.pointerId;holdX=e.clientX;holdY=e.clientY
   holdTimer=setTimeout(()=>{
@@ -859,7 +860,6 @@ else if(!query.has('sheet')){
  gbtn?.addEventListener('click',e=>{e.stopPropagation();startGift()})
  envCard?.addEventListener('click',e=>{e.stopPropagation();startGift()})
  envCard?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();startGift()}})
- gate?.addEventListener('click',e=>{if(gate.classList.contains('ready')||isTimeLocked){e.stopPropagation();startGift()}})
  replayBtn?.addEventListener('click',e=>{
   e.stopPropagation();closeMenu()
   ended=false;holding=false;doneGates.clear();setActiveGate(null);clock=0;liveTime=0;playing=true;shown=-1
@@ -871,6 +871,7 @@ else if(!query.has('sheet')){
  rewishBtn?.addEventListener('click',e=>{e.stopPropagation();jumpTo(184.0)})
 
  addEventListener('keydown',e=>{
+  if((e.key===' '||e.key==='Enter')&&e.target?.closest?.('button'))return // a focused button answers the key itself
   if(e.key==='Escape'&&chapMenu?.classList.contains('open')){closeMenu();e.preventDefault();return}
   if(!started&&(e.key===' '||e.key==='Enter')){startGift();e.preventDefault();return}
   if(activeGate&&(e.key===' '||e.key==='Enter')){confirmGate();e.preventDefault();return}

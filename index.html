@@ -65,7 +65,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
 /* ---- Romantic Winter Envelope Gate (a0.jpg aesthetic) ---- */
 #gate{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.5cqh,12px);padding:clamp(18px,3.6cqh,28px) clamp(18px,5.6cqw,26px);text-align:center;color:#fff7e8;background:radial-gradient(ellipse at 50% 24%,#192d59 0%,#0f1c3b 54%,#091227 100%);transition:opacity .7s ease;overflow:hidden}
-#gate.hide{opacity:0;pointer-events:none}
+#gate.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s}
+#gate.hide *{pointer-events:none!important}
 #gate .gframe{position:absolute;inset:clamp(9px,2.5cqw,14px);border:1px solid #e7cb8b36;border-radius:8px;pointer-events:none}
 #gate .gframe::before{content:'';position:absolute;inset:3px;border:1px solid #e7cb8b14;border-radius:5px}
 #gate .gcorn{position:absolute;width:24px;height:24px;pointer-events:none;opacity:.62}
@@ -453,4 +454,4 @@ document.getElementById('gbtn').textContent='🔒 Hẹn Linh 00:00 · 31.12.2026
 document.getElementById('gnote').textContent='Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.';
 })();
 </script>
-<script type="module" src="./story.mjs?v=2027v34"></script></html>
+<script type="module" src="./story.mjs?v=2027v35"></script></html>
