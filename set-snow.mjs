@@ -28,7 +28,7 @@ const glslLamps=arr=>arr.map(([x,z])=>`vec2(${x.toFixed(3)},${z.toFixed(3)})`).j
 const HILL=[[-.10,2.36,.62,.15,.055],[.98,2.50,.40,.22,.11],[-1.05,2.45,.34,.20,.08],[.06,3.10,.40,.28,.15],[-.35,2.85,.16,.12,.035]]
 // The hilltop of the fireworks: big soft shoulders along the crest, behind the camera of every other shot.
 const TOP=[...HOME,[-4.6,13.2,4.2,2.5,.62],[2.9,14.6,4.6,2.3,.50],[8.6,9.0,3.0,3.6,.60],[-11.6,3.4,2.6,4.2,.62],[11.8,-1.5,2.6,4.0,.55]]
-const mounds=t=>t<101?(t>46.9&&t<61.5?TOP:HOME):t<154.6?FORK:t<181.6?HILL:HOME
+const mounds=t=>t<100?(t>45.4&&t<63.2?TOP:HOME):t<154.6?FORK:t<181.6?HILL:HOME
 
 const LIGHT=[-.88,.475],LOW=.21 // direction towards the low sun on the ground, and its slope
 const H=[Math.sin(.62),Math.cos(.62)],PERIOD=9.71 // the ride passes the same mounds twice before it stops among them
@@ -38,7 +38,7 @@ export function createSnow({scene,atmo}){
   uM:{value:Array.from({length:MAX},()=>new T.Vector4())},uA:{value:new Array(MAX).fill(0)},
   uP:{value:Array.from({length:PRINTS},()=>new T.Vector4(0,-99,0,1))},uPn:{value:0},
   uB:{value:Array.from({length:4},()=>new T.Vector4(0,-99,0,1))},uBw:{value:new T.Vector4()},
-  uGFade:{value:new T.Vector4(1e3,2e3,1,0)},uScroll:{value:new T.Vector2()},uTrack:{value:0},uFork:{value:0},uCrest:{value:new T.Vector2()},
+  uGFade:{value:new T.Vector4(1e3,2e3,1,0)},uSector:{value:new T.Vector2()},uScroll:{value:new T.Vector2()},uTrack:{value:0},uFork:{value:0},uCrest:{value:new T.Vector2()},
   uLit:{value:new T.Color('#c3d3f0')},uMid:{value:new T.Color('#8fa6d4')},uShade:{value:new T.Color('#4b64a0')},
   uFwCol:atmo.fwColor,uFwFlash:atmo.fwFlash,uTime:atmo.time,uMist:atmo.mist
  }
@@ -92,7 +92,7 @@ export function createSnow({scene,atmo}){
    for(int i=0;i<${MAX};i++)if(uA[i]>0.)transformed.y+=uA[i]*bell(transformed.xz-uM[i].xy,uM[i].zw);
    vW=transformed;`)
   s.fragmentShader='varying vec3 vW;\n'+MOUND+`
-   uniform vec2 uCrest;uniform vec4 uP[${PRINTS}],uB[4],uBw,uGFade;uniform int uPn;uniform vec2 uScroll;uniform float uTrack,uFork,uFwFlash,uTime;uniform vec3 uLit,uMid,uShade,uFwCol,uMist;
+   uniform vec2 uCrest,uSector;uniform vec4 uP[${PRINTS}],uB[4],uBw,uGFade;uniform int uPn;uniform vec2 uScroll;uniform float uTrack,uFork,uFwFlash,uTime;uniform vec3 uLit,uMid,uShade,uFwCol,uMist;
    const vec2 HEAD=vec2(${H[0].toFixed(5)},${H[1].toFixed(5)}),SUN=vec2(${LIGHT[0]},${LIGHT[1]});
    const vec3 F_STEM[${FORK_STEM.length}]=vec3[${FORK_STEM.length}](${glslPts(FORK_STEM)});
    const vec3 F_LEFT[${FORK_LEFT.length}]=vec3[${FORK_LEFT.length}](${glslPts(FORK_LEFT)});
@@ -222,13 +222,15 @@ export function createSnow({scene,atmo}){
    col=mix(col,mistCol,mistAmt);
    // On the hilltop (or Y-fork horizon), the field ends in a gentle rolling snow crest melting softly into the distant spruce treeline.
    float top0=1.;if(uCrest.x>0.){vec2 k=p-vec2(0.,uCrest.y);float an=atan(k.x,k.y),r=length(k),R=uCrest.x+2.6*sin(an*3.+.8)+1.5*sin(an*7.+2.)+.6*sin(an*17.)+uFork*(2.2*sin(p.x*.52+.9)+1.15*sin(p.x*1.15-.8));top0=1.-smoothstep(R-mix(.5,2.2,uFork),R+mix(.5,1.0,uFork),r);col=mix(col,mix(uLit,mix(fShade,fMid,.22),uFork),.45*smoothstep(R-5.0,R-.4,r));}
-   gl_FragColor=vec4(col,top0*uGFade.z*(1.-uGFade.w*smoothstep(uGFade.x,uGFade.y,dist)));`)
+   // uSector: only this much to either side of north does the snow give way to a picture.
+   float north=uSector.y>0.?1.-smoothstep(uSector.x,uSector.y,abs(atan(vW.x-cameraPosition.x,cameraPosition.z-vW.z))):1.;
+   gl_FragColor=vec4(col,top0*uGFade.z*(1.-north*uGFade.w*smoothstep(uGFade.x,uGFade.y,dist)));`)
  }
- mat.customProgramCacheKey=()=>'powder-4'
+ mat.customProgramCacheKey=()=>'powder-5'
  const mesh=new T.Mesh(geo,mat);mesh.name='SnowSurface3D';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.noAO=true;scene.add(mesh)
 
  const v=new T.Vector3(),q=new T.Quaternion()
- return {mesh,crest:uni.uCrest,fade:uni.uGFade,colors:[uni.uLit.value,uni.uMid.value,uni.uShade.value],fork:FORK_ROAD,base,height,prints,setTracks,
+ return {mesh,crest:uni.uCrest,fade:uni.uGFade,sector:uni.uSector,colors:[uni.uLit.value,uni.uMid.value,uni.uShade.value],fork:FORK_ROAD,base,height,prints,setTracks,
   setRide(left){scrollLeft=left},
   update({t,scroll,track,fork=0,actors}){
    const list=placed(t);for(let i=0;i<MAX;i++){const m=list[i];uni.uA.value[i]=m?m[4]:0;if(m)uni.uM.value[i].set(m[0],m[1],m[2],m[3])}

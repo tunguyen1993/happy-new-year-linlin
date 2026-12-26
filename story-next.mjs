@@ -5,11 +5,11 @@ import {find,hold} from './rig.mjs'
 import {pose} from './story-actor.mjs'
 import {setupAnimeLook} from './anime-look.mjs?v=2027v16'
 import {setupInteract} from './interact.mjs'
-import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v16'
-import {createOutdoorActs} from './set-acts.mjs?v=2027v16'
-import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v16'
-import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v17'
-import {HUG,BUBBLES} from './bubbles.mjs?v=2027v18'
+import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v19'
+import {createOutdoorActs} from './set-acts.mjs?v=2027v19'
+import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v19'
+import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v19'
+import {HUG,BUBBLES} from './bubbles.mjs?v=2027v19'
 import {createWorldFoley} from './world-audio.mjs'
 import {createAlpineChalet} from './artisan-props.mjs'
 
@@ -119,7 +119,7 @@ export const em=last=>mapKeys([
  [53.00,pose(last,{at:[-.375,0,.30],yaw:[.06],spine:[-.05,0,0],head:[-.28,.04,-.03],...claspL(.06,.34),...RELAX_R,face:[.2,.8,0,0,0,.06,.6,.25,0]})],
  [58.50,pose(last,{at:[-.375,0,.30],yaw:[.06],spine:[-.04,0,0],head:[-.24,.04,-.02],...claspL(.06,.34),...RELAX_R,face:[.2,.8,0,0,0,.05,.55,.22,0]})],
 
- // === Transition 8 -> 9: Em shivers from winter cold ("Trời lạnh quá… mình đi uống cacao nóng đi!"), then on click clasps Anh's hand & walks hand-in-hand to "Cocoa Ấm · 2027"! ===
+ // === Transition 8 -> 9: Em shivers from winter cold ("Trời lạnh quá… mình đi uống cacao nóng đi!"), then on click clasps Anh's hand & walks hand-in-hand to "CaCao Nóng 2027"! ===
  [58.95,pose(last,{at:[-.38,0,.30],yaw:[.18],spine:[.04,0,0],head:[-.02,.10,-.04],...RELAX_L,Lh:[.22,.60,.16],...RELAX_R,Rh:[-.22,.60,.16],face:[0,.9,.08,0,0,.28,.08,.28,.22]})],
  [59.35,pose(last,{at:[-.39,0,.30],yaw:[.26],hips:[0,-.022,0],spine:[.11,.04,0],head:[.05,.18,-.08],...RELAX_L,Lh:[.10,.72,.25],Le:[.75,-.8,-.2],Lc:[0,.65,0],...RELAX_R,Rh:[-.10,.72,.25],Re:[-.75,-.8,-.2],Rc:[0,.65,0],face:[0,.84,.12,0,0,.40,.08,.36,.38]})],
  [60.13,pose(last,{at:[-.39,0,.30],yaw:[.26],hips:[0,-.022,0],spine:[.11,.04,0],head:[.05,.18,-.08],...RELAX_L,Lh:[.10,.72,.25],Le:[.75,-.8,-.2],Lc:[0,.65,0],...RELAX_R,Rh:[-.10,.72,.25],Re:[-.75,-.8,-.2],Rc:[0,.65,0],face:[0,.84,.12,0,0,.40,.08,.36,.38]})],
@@ -269,7 +269,7 @@ export const boy=last=>mapKeys([
  [58.25,pose(last,{at:[.385,0,.30],yaw:[-.24],spine:[.04,-.34,0],head:[.02,-1.26,.06],...claspR(-.24,.54),...RELAX_L,face:[.22,.78,0,0,0,-.52,-.02,.22,0]})],
  [58.55,pose(last,{at:[.385,0,.30],yaw:[-.24],spine:[.04,-.32,0],head:[.02,-1.22,.06],...claspR(-.24,.54),...RELAX_L,face:[.20,.80,0,0,0,-.50,-.02,.20,0]})],
 
- // === Transition 8 -> 9: Anh smiles warmly offering his hand toward shivering Em, then clasps & walks hand-in-hand to "Cocoa Ấm · 2027"! ===
+ // === Transition 8 -> 9: Anh smiles warmly offering his hand toward shivering Em, then clasps & walks hand-in-hand to "CaCao Nóng 2027"! ===
  [58.95,pose(last,{at:[.39,0,.30],yaw:[-.30],spine:[.04,-.12,0],head:[.02,-.32,.06],...RELAX_L,...RELAX_R,Rh:[-.26,.57,.16],Rc:[0,.25,.15],face:[.28,.72,0,0,0,-.44,-.04,.24,0]})],
  [59.35,pose(last,{at:[.39,0,.30],yaw:[-.34],spine:[.05,-.06,0],head:[.03,-.18,.07],...RELAX_L,Lh:[.31,.56,.10],...RELAX_R,Rh:[-.25,.59,.19],Re:[-.7,-.4,-.5],Rc:[0,.22,.25],face:[.36,.64,0,0,0,-.42,-.06,.28,0]})],
  [60.13,pose(last,{at:[.39,0,.30],yaw:[-.34],spine:[.05,-.06,0],head:[.03,-.18,.07],...RELAX_L,Lh:[.31,.56,.10],...RELAX_R,Rh:[-.25,.59,.19],Re:[-.7,-.4,-.5],Rc:[0,.22,.25],face:[.36,.64,0,0,0,-.42,-.06,.28,0]})],
@@ -1009,12 +1009,12 @@ export function reach(t,hands,P,B){
 export function look(t,set){
  const tb=toBaseT(t)
  set.dusk=1
- set.night=ss(tb,34.0,35.5)
- set.aurora=ss(tb,98.0,102.0)*(1-ss(tb,119.5,120.3))*1.0+ss(tb,119.9,121.9)*.45
+ set.night=ss(tb,35.4,36.7)
+ set.aurora=ss(tb,98.0,104.0)*.5
  set.hideCenterTrees=(tb>=48.0&&tb<59.6)||(tb>=90.35&&tb<139.3)
  // The Y-fork gets its own sparse moving footprints and shader-carved diverging road.
  // Switched on while the cocoa stall still fills the frame, so nothing appears in front of the viewer.
- set.fork=ss(tb,87.45,87.8)*(1-ss(tb,119.1,119.9))
+ set.fork=ss(tb,86.5,87.2)*(1-ss(tb,119.1,119.9))
  if(tb>=90.35&&tb<139.3)set.feet=0
 
  const hideBough=ss(tb,34.0,34.75)
@@ -1043,12 +1043,14 @@ export function frame(t,kit){
  animeLook?.update(tb)
 
  // Keep Scene 1–4 props intact before Scene 5 closeup locks in; hide cleanly during Scenes 5–18 (set-acts repositions Snowman/Score100 when needed).
- const keepOld=tb<35.4
+ const keepOld=tb<36.6
  if(old){
-  for(const s of old.skis||[])s.o.visible=keepOld
+  // The gear sinks into the powder while the camera goes in on the hands; the snowman is behind Em by then.
+  const sunk=.16*ss(tb,34.7,36.3)
+  for(const s of old.skis||[]){s.o.visible=keepOld;s.o.position.y-=sunk}
   for(const p of old.poles||[])p.o.visible=keepOld
   if(old.helmet)old.helmet.visible=keepOld
-  if(!keepOld){if(old.man)old.man.visible=false;if(old.sign)old.sign.visible=false}
+  if(tb>=34.75){if(old.man)old.man.visible=false;if(old.sign)old.sign.visible=false}
  }
 
  // Dynamic caption theme class matching each chapter's mood (wall-clock t for crisp caption transitions!)
@@ -1172,7 +1174,7 @@ export function frame(t,kit){
  }
 
  // 3. Warm snow glow pool & Scene 5 glove rim light
- const nightOn=ss(tb,34.1,35.5)
+ const nightOn=ss(tb,35.4,36.7)
  const closeW=ss(tb,34.4,35.3)*(1-ss(tb,37.9,39.2))
  const back78Light=ss(tb,47.2,48.6)*(1-ss(tb,58.6,59.8))
  const inSquare=(tb<59.5)||(tb>=139.3)
@@ -1181,7 +1183,7 @@ export function frame(t,kit){
  gloveRim.intensity=1.15*closeW
 
  // 4. Scene 5 organic bokeh string lights
- const strOp=ss(tb,34.2,35.3)*(1-ss(tb,37.9,39.0))
+ const strOp=ss(tb,35.5,36.5)*(1-ss(tb,37.9,39.0))
  stringGroup.visible=strOp>.005
  if(stringGroup.visible){
   const {bMat,allBokeh,bSz,bGeo}=stringGroup.userData
@@ -1196,8 +1198,8 @@ export function frame(t,kit){
   const wX=kit.physics?.uniforms?.uWindVec?.value?.x??.25
   for(const cab of cabins)cab.userData?.update?.(animT,wX)
  }
- pineLights.visible=(tb>=35.0&&tb<48.0)||(tb>=58.8&&tb<96.5)||(tb>=139.3)
- if(pineLights.visible)pineLights.material.opacity=ss(tb,35.0,35.8)*(.88+.12*sin(t*3.1))
+ pineLights.visible=(tb>=38.2&&tb<48.0)||(tb>=58.8&&tb<96.5)||(tb>=139.3)
+ if(pineLights.visible)pineLights.material.opacity=ss(tb,38.2,39.0)*(.88+.12*sin(t*3.1))
 
  // 6. Party poppers + confetti + curly golden streamers (Scene 6 — 1:1 in 0..58.5 s)
  const popVis=ss(tb,38.85,39.35)*(1-ss(tb,44.90,45.40))

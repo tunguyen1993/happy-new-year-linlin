@@ -1,4 +1,4 @@
-// "Cocoa Ấm · 2027", the snow-roofed cocoa stall of scenes 9 to 12, with its mugs, toy train and the "2026 → 2027" card.
+// "CaCao Nóng 2027", the snow-roofed cocoa stall of scenes 9 to 12, with its mugs, toy train and the "2026 → 2027" card.
 import * as T from 'three'
 import {find} from './rig.mjs'
 import SHAPE from './cafe-shape.mjs?v=2027v11'

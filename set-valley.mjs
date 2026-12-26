@@ -3,14 +3,14 @@
 import * as T from 'three'
 
 const V='?v=2027v11',MID=[0,.30],RING=40,PAIRS=10,ARC=Math.PI/PAIRS // ten pairs of panels (the range, then the range mirrored without its village) close the circle
-export const VALLEY={from:46.95,to:60.05,crest:17}
+export const VALLEY={from:45.4,to:60.05,crest:17}
 // [x, z, height, which tree, mirrored]. Tall ones frame the two long shots, small ones stay below the heads.
 const TREES=[
  [-1.92,10.9,3.05,0,0],[-3.9,13.2,3.3,0,1],[-5.4,11.4,3.6,2,0],[1.72,13.2,1.75,0,1],[1.0,15.8,1.2,1,0],
  [4.42,11.8,3.1,1,1],[6.4,14.2,3.3,2,0],[7.7,10.4,3.5,0,1],[-.55,16.0,1.2,2,0],
  [10.6,5.6,3.4,0,0],[12.4,2.4,3.8,1,0],[11.2,-1.6,3.3,2,1],[13.0,-4.6,3.6,0,1],[9.9,8.4,3.0,2,0],
  [-9.9,8.2,3.3,0,0],[-12.6,4.6,3.7,1,1],[-13.6,.4,3.4,2,0],[-12.2,-4.4,3.6,0,1],[-14.6,7.0,3.2,1,0],
- [-7.6,-10.8,3.5,1,0],[-3.6,-13.4,3.3,2,1],[.4,-15.2,3.0,0,0],[4.1,-13.2,3.4,1,1],[8.3,-10.6,3.6,2,0]
+ [-9.6,-9.4,3.5,1,0],[9.8,-9.0,3.6,2,0]
 ]
 
 // Measured on the pictures: horizon and village on the ring; the two trees as [u0,v0,u1,v1,width/height] on the sheet.
