@@ -67,14 +67,14 @@ function emFront(M,short){
  let id=1
  // over the temples, round behind the ears and down with the rest: nothing ends above an ear
  for(const s of [-1,1])for(let i=0;i<7;i++){const k=i/6,f=lerp(.86,.30,k),d=.018+.003*(i%2)
-  M.lock(hang(S,part(f).add(V(-s*.030,0,0)).normalize(),dir(s*lerp(58,100,k),lerp(56,50,k)),s*lerp(101,130,k),short?.03-.03*k:lerp(-.06,-.20,k),u=>d+.010*sin(PI*u*.9),v=>.010*ss(v,0,.4)+.010*v,{sway:s*4}),
+  M.lock(hang(S,part(f).add(V(-s*.030,0,0)).normalize(),dir(s*lerp(60,100,k),lerp(80,52,k)),s*lerp(101,130,k),short?.03-.03*k:lerp(-.06,-.20,k),u=>d+.010*sin(PI*u*.9),v=>.010*ss(v,0,.4)+.010*v,{sway:s*4}),
    taper(.080,.40,.60,1.7),u=>.012*(1-.6*u),{id:id++,tint:BROWN})
  }
  // fringe: [where it starts along the parting, where it ends: azimuth, height; width, how far out]
  for(const [f,az,y,w,d] of [[1,9,.366,.080,.020],[.98,-6,.338,.098,.024],[.96,-23,.318,.106,.028],[.93,-40,.282,.100,.032],[.88,-54,.205,.080,.030],
   [1,36,.338,.086,.021],[.95,52,.225,.082,.027]]){
   const e=dir(az,hairline(Math.max(y,S.c+.012))),m=dir(lerp(24,az,.82),lerp(40,70,.40)),low=y<S.c+.012?S.c+.012-y:0
-  const pts=over(S,part(f).add(V(az<24?.022:-.022,0,0)).normalize(),m,e,u=>d+.014*sin(PI*u)-.006*u*u,24);pts.forEach((q,i)=>{q.p.y-=low*(i/24)**2})
+  const pts=over(S,part(f).add(V(az<24?.022:-.022,0,0)).normalize(),m,e,u=>d+.014*sin(PI*u)-.009*u*u,24);pts.forEach((q,i)=>{q.p.y-=low*(i/24)**2})
   M.lock(pts,taper(w,.45,.56,1.35),u=>.014*(1-.72*u),{id:id++,tint:BROWN})
  }
  // locks in front of the ears
@@ -102,7 +102,7 @@ export function shortHair(){
 const BLACK=[.034,.0275,.0225]
 export function curls(){
  const M=new Mesher(),S=ANH;let id=200
- M.cap(S,.014,az=>{const a=Math.abs(az);return a<48?46:a<75?lerp(46,66,(a-48)/27):lerp(66,74,ss(a,75,140))},BLACK)
+ M.cap(S,.010,az=>{const a=Math.abs(az);return a<48?48:a<75?lerp(48,62,(a-48)/27):lerp(62,70,ss(a,75,140))},BLACK)
  const curl=(a0,p0,a1,p1,{w=.085,t=.040,d=.03,lift=.03,wave=.02,flip=.02,turn=0})=>{
   const A=dir(a0,p0),E=dir(a1,p1),mid=dir(lerp(a0,a1,.4)+turn,lerp(p0,p1,.55)),ph=rnd(id,7)>.5?1:-1
   const pts=over(S,A,mid,E,u=>d+lift*sin(PI*clamp(u*1.05))+flip*u*u*u,26)
@@ -111,15 +111,19 @@ export function curls(){
   M.lock(pts,taper(w*(1+.14*r2(id,8)),.50,.50,1.55),u=>t*(1-.55*u),{id:id++,tint:BLACK,bend:.085,ring:12})
  }
  const J=k=>r2(id,k)
- // back and sides, two rows
- for(let i=0;i<13;i++){const az=lerp(100,260,i/12)+J(1)*4;curl(az+J(2)*8,46,az+J(3)*9,86+J(4)*5,{w:.080,t:.032,d:.020,lift:.018,wave:.026,flip:.014})}
- for(const s of [-1,1])for(let i=0;i<4;i++){const az=s*(66+i*12);curl(az-s*8+J(1)*4,42,az+J(2)*6,71+J(3)*4,{w:.078,t:.032,d:.020,lift:.022,wave:.028,flip:.020})}
- for(let i=0;i<14;i++){const az=lerp(72,288,i/13)+J(1)*5;curl(az+J(2)*12,24,az+J(3)*10,60+J(4)*5,{w:.090,t:.040,d:.032,lift:.026,wave:.034,flip:.022})}
+ // short hair lying flat between the clipped sides and the curls, and at the front growing up out of the hairline
+ const flat=(a0,p0,a1,p1,w,d0,d1,start=.55)=>M.lock(over(S,dir(a0,p0),dir(lerp(a0,a1,.5),lerp(p0,p1,.5)),dir(a1,p1),u=>lerp(d0,d1,u)+.006*sin(PI*u),16),u=>taper(w*(1+.3*r2(id,9)),start,.35,1.5)(u),u=>.011*(1-.6*u),{id:id++,tint:BLACK,bend:.2})
+ for(let i=0;i<34;i++){const az=lerp(62,298,i/33)+J(1)*3,back=ss(Math.abs(az-180),95,55);flat(az+J(2)*4,56,az+J(3)*9,lerp(80,90,back)+J(4)*8,.050,.014,.002)}
+ for(let i=0;i<22;i++){const az=lerp(-54,52,i/21)+J(1)*3;flat(az,57+J(2)*2.5,az-18+J(3)*6,33,.036,-.012,.040,.02)}
+ // back and sides, two rows; the tips lie on the head
+ for(let i=0;i<13;i++){const az=lerp(100,260,i/12)+J(1)*4;curl(az+J(2)*8,44,az+J(3)*9,80+J(4)*5,{w:.080,t:.030,d:.018,lift:.018,wave:.026,flip:-.012})}
+ for(const s of [-1,1])for(let i=0;i<4;i++){const az=s*(64+i*12);curl(az-s*8+J(1)*4,40,az+J(2)*6,66+J(3)*4,{w:.078,t:.030,d:.018,lift:.022,wave:.028,flip:-.012})}
+ for(let i=0;i<14;i++){const az=lerp(72,288,i/13)+J(1)*5;curl(az+J(2)*12,24,az+J(3)*10,58+J(4)*5,{w:.090,t:.038,d:.030,lift:.026,wave:.034,flip:-.004})}
  // top, swirling out from the crown
- for(let i=0;i<11;i++){const az=i/11*360+J(1)*8;curl(az+40,5,az-18,36+J(2)*5,{w:.092,t:.044,d:.044,lift:.030,wave:.036,flip:.030,turn:12})}
- // front: rises, then falls towards the left of the picture; two layers
- for(let i=0;i<9;i++){const az=lerp(-64,58,i/8)+J(1)*3;curl(az+26,30,az-10,60+J(2)*4+(Math.abs(az)>45?5:0),{w:.086,t:.040,d:.030,lift:.040,wave:.034,flip:.004,turn:8})}
- for(let i=0;i<7;i++){const az=lerp(-50,46,i/6)+J(1)*4;curl(az+34,14,az-6,46+J(2)*4,{w:.094,t:.046,d:.036,lift:.050,wave:.038,flip:.006,turn:10})}
+ for(let i=0;i<11;i++){const az=i/11*360+J(1)*8;curl(az+40,5,az-18,36+J(2)*5,{w:.092,t:.044,d:.044,lift:.034,wave:.036,flip:.024,turn:12})}
+ // front: rises off the forehead and falls towards the left of the picture; two layers, the hairline stays visible
+ for(let i=0;i<9;i++){const az=lerp(-62,56,i/8)+J(1)*3;curl(az+28,28,az-12,53+J(2)*4+(az<-30?5:0),{w:.084,t:.038,d:.028,lift:.044,wave:.034,flip:-.006,turn:8})}
+ for(let i=0;i<7;i++){const az=lerp(-50,46,i/6)+J(1)*4;curl(az+36,12,az-8,42+J(2)*4,{w:.094,t:.046,d:.040,lift:.054,wave:.038,flip:.010,turn:10})}
  return M.geometry()
 }
 // The puffed hood behind his shoulders, let down a little so that it no longer shows as a second shoulder.
@@ -127,17 +131,4 @@ export function flattenHood(mesh){
  const P=mesh.geometry.attributes.position
  for(let i=0;i<P.count;i++){const z=P.getZ(i),k=ss(-z,.11,.21);if(k>0&&P.getY(i)>.66){P.setX(i,P.getX(i)*(1-.13*k));if(z<-.165)P.setZ(i,-.165+(z+.165)*.62)}}
  P.needsUpdate=true;mesh.geometry.computeVertexNormals()
-}
-// The clipped sides: the skin-tight mesh fades out towards its own edge, so it ends like stubble and not like paper.
-export function fade(mesh,width=.055){
- const g=mesh.geometry,P=g.attributes.position,C=g.attributes.color,ix=g.index.array,key=new Map(),id=[],n=new Map()
- for(let i=0;i<P.count;i++){const s=[P.getX(i),P.getY(i),P.getZ(i)].map(v=>Math.round(v*5000)).join();if(!key.has(s))key.set(s,key.size);id.push(key.get(s))}
- for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=id[ix[i+k]],b=id[ix[i+(k+1)%3]],e=a<b?a+'_'+b:b+'_'+a;n.set(e,(n.get(e)||0)+1)}
- const rep=[];id.forEach((v,i)=>rep[v]??=i);const edge=[];for(const [e,c] of n)if(c===1)for(const v of e.split('_'))edge.push(rep[v])
- const p=V(),q=V(),out=new Float32Array(P.count*4)
- for(let i=0;i<P.count;i++){p.fromBufferAttribute(P,i);let m=9;for(const e of edge){const d=p.distanceToSquared(q.fromBufferAttribute(P,e));if(d<m)m=d}
-  out.set([C.getX(i),C.getY(i),C.getZ(i),ss(Math.sqrt(m),.002,width)*ss(Math.abs(Math.atan2(p.x,p.z)/D),50,90)*.94],i*4)}
- g.setAttribute('color',new T.BufferAttribute(out,4))
- const m=mesh.material;m.transparent=true;m.depthWrite=false;m.blending=T.CustomBlending;m.blendSrc=T.SrcAlphaFactor;m.blendDst=T.OneMinusSrcAlphaFactor;m.blendSrcAlpha=T.ZeroFactor;m.blendDstAlpha=T.OneFactor
- return edge.length
 }

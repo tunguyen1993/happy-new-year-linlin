@@ -220,6 +220,13 @@ export function setupAnimeLook(kit,physUniforms=null){
       uniform vec3 uKeyDir,uMood,uFwColor;
       uniform float uNight,uStyleMode,uFwFlash,uScale,uIsBoy,uNoseY,uBlushBoost;
       ${STYLE_GLSL}
+      float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float hv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+      // Where the hair starts on the skin, as a height for each direction round the head (degrees from the nose).
+      float hairline(float a){
+       if(uIsBoy>.5)return mix(mix(mix(mix(.492,.205,smoothstep(50.,64.,a)),.262,smoothstep(78.,85.,a)),.120,smoothstep(96.,112.,a)),.085,smoothstep(114.,165.,a));
+       return mix(mix(mix(.455,.275,smoothstep(44.,68.,a)),.292,smoothstep(80.,88.,a)),.03,smoothstep(97.,114.,a));
+      }
      `+s.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 N=normalize(normal);
       vec3 V=normalize(vViewPosition);
@@ -271,6 +278,16 @@ export function setupAnimeLook(kit,physUniforms=null){
       float chinAO=smoothstep(5.5,-1.5,fp.y)*smoothstep(-2.,16.,fp.z)*(1.-isAnime2D);
       vec3 softAO=mix(vec3(1.),vec3(.88,.76,.74),clamp(browAO*.42+chinAO*.48,0.,.55));
 
+      // Hair growing out of the skin: short strands, dense above and thinning towards the edge, and the shade the hair throws below it.
+      vec3 hp=fp*.01*uScale;float deg=degrees(atan(abs(hp.x),hp.z)),sidew=deg*.0045;
+      float onEar=smoothstep(.0,.012,length(hp.xz)-(uIsBoy>.5?.276:.259))*smoothstep(.285,.265,hp.y);
+      float grain=(uIsBoy>.5?hv(vec2(sidew*1050.,hp.y*430.)):hv(vec2(sidew*520.,hp.y*95.))),edge=hp.y-hairline(deg)+(hv(vec2(sidew*150.,hp.y*30.))-.5)*.022;
+      float dens=smoothstep(-.006,uIsBoy>.5?.055:.030,edge)*(uIsBoy>.5?mix(.55,1.,smoothstep(.08,.27,hp.y)):1.);
+      float px=length(fwidth(hp))*(uIsBoy>.5?1050.:520.),stub=mix(smoothstep(grain-.30,grain+.30,dens*1.25-.12),dens,smoothstep(.4,1.2,px));
+      stub*=smoothstep(.02,.05,hp.y+.02)*(1.-onEar);
+      softAO*=mix(vec3(1.),vec3(.80,.66,.62),smoothstep(-.050,.0,edge)*(1.-stub)*(1.-onEar)*(1.-smoothstep(96.,112.,deg)*.7));
+      vec3 root=uIsBoy>.5?vec3(.040,.031,.026):vec3(.056,.034,.027);base=base*pow(root/max(base,vec3(.02)),vec3(stub*.96)); // even to the eye, not to the light meter
+
       // Dual-lobe Pre-Integrated Pixar Subsurface Scattering (SSS) wrap lighting (NEVER flat cel, NEVER muddy gray!)
       float wrapDiff=smoothstep(-.52,.78,ndl);
       float sssBand=exp(-pow((ndl+.05)/.44,2.))*(1.-isAnime2D);
@@ -281,7 +298,7 @@ export function setupAnimeLook(kit,physUniforms=null){
       litSkin*=mix(vec3(.92,.85,.84),vec3(1.04,1.02,1.01),smoothstep(-.55,.65,N.y))*softAO;
       float skinRim=pow(1.-ndv,2.55)*smoothstep(-.15,.75,N.y);
       float skinSpec=pow(max(0.,dot(N,H)),24.)*.09*(1.-isAnime2D);
-      litSkin+=(vec3(.18,.12,.10)*skinRim+vec3(1.,.95,.90)*skinSpec);
+      litSkin+=(vec3(.18,.12,.10)*skinRim+vec3(1.,.95,.90)*skinSpec)*(1.-.85*stub);
 
       // Blend subtly with live Three.js shadowed outgoingLight (keeps real soft hair/helmet shadows on forehead without going gray!)
       float shLum=clamp(dot(outgoingLight,vec3(.299,.587,.114))/max(.08,dot(base,vec3(.299,.587,.114))),.72,1.12);
@@ -295,7 +312,7 @@ export function setupAnimeLook(kit,physUniforms=null){
       #include <opaque_fragment>
      `)
     }
-    mat.customProgramCacheKey=()=>'pixar_skin_v3_'+(isBoy?'b':'g')
+    mat.customProgramCacheKey=()=>'pixar_skin_v7_'+(isBoy?'b':'g')
     mat.needsUpdate=true
     return
    }
