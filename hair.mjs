@@ -1,12 +1,12 @@
 // Hair built lock by lock over each skull, in the Head bone's space (+z is the face, +x is on the right of the screen when she looks at us).
 // Every lock is a closed, lens-shaped ribbon that follows the skull, with the direction of its strands stored for the shading (anime-look.mjs).
-// The mesh names stay LongHair, ShortHair and Crown, so the wind, the helmet and the unfurling keep working on them.
+// The mesh names stay LongHair and ShortHair, so the wind, the helmet and the unfurling keep working on them.
 import * as T from 'three'
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),PI=Math.PI,D=PI/180,sin=Math.sin,cos=Math.cos
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,u)=>a+(b-a)*u,ss=(x,a,b)=>{const u=clamp((x-a)/(b-a));return u*u*(3-2*u)}
 const rnd=(i,k=0)=>{const s=sin(i*127.1+k*311.7+13.3)*43758.5453;return s-Math.floor(s)},r2=(i,k)=>rnd(i,k)*2-1
 // Skulls: half width, height of the widest ring, height above it, squareness.
-const EM={a:.252,c:.25,h:.325,p:2.3},ANH={a:.268,c:.28,h:.352,p:2.3}
+const EM={a:.252,c:.25,h:.325,p:2.3}
 const dir=(az,phi)=>V(sin(az*D)*sin(phi*D),cos(phi*D),cos(az*D)*sin(phi*D))
 // Where a direction from the middle of the head meets the skull, and the way out there.
 function skull(S,d){
@@ -90,32 +90,6 @@ export function shortHair(){
  return M.geometry()
 }
 
-// ---- Anh, after Tu's own hair: black and wavy, brushed up off the forehead into a loose quiff, clipped short at the sides
-// (the clipped part is painted on the skin). Big sculpted locks, each with a wave in it.
-const BLACK=[.0125,.0120,.0132]
-export function curls(){
- const M=new Mesher(),S=ANH;let id=200
- M.cap(S,.010,az=>{const a=Math.abs(az);return a<40?47:a<75?lerp(47,60,(a-40)/35):lerp(60,68,ss(a,75,140))},BLACK)
- // from, over, to: [azimuth, angle from the top]. curl: how far the tip hooks to the left of its own way; wave: the S on the way there.
- const leaf=([a0,p0],[a1,p1],[a2,p2],{w=.13,t=.050,d=.024,lift=.030,flip=0,curl=0,wave=0,from=.46,start=.55,grow=0})=>{ // grow: this much of it rises gently out of the skin
-  const pts=over(S,dir(a0,p0),dir(a1,p1),dir(a2,p2),u=>(d+lift*sin(PI*Math.min(1,u*1.04)))*(grow?lerp(.0,1,ss(u,.02,grow)):1)+flip*u*u*u,28,grow?-.004:.0125)
-  const P=pts.map(q=>q.p.clone());pts.forEach((q,i)=>{const u=i/28,f=P[Math.min(28,i+1)].clone().sub(P[Math.max(0,i-1)]).normalize();q.p.addScaledVector(f.cross(q.n).normalize(),curl*(u*u*u-.35*sin(PI*u))+wave*sin(u*2*PI)*(.4+.6*u))})
-  M.lock(pts,taper(w,start,from,1.55),u=>t*(1-.45*u)*(grow?lerp(.10,1,ss(u,0,grow)):1),{id:id++,tint:BLACK,bend:.11,ring:14})
- }
- const J=k=>r2(id,k),sgn=()=>rnd(id,11)>.5?1:-1
- // low row, close to the head, thinning into the clipped part
- for(let i=0;i<13;i++){const az=lerp(80,280,i/12),s=Math.sign(180-az)*Math.min(1,Math.abs(180-az)/40);leaf([az-s*18,34],[az-s*4,52],[az+s*12+J(1)*8,69+J(2)*6],{w:.104,t:.026,d:.012,lift:.012,flip:-.012,curl:J(3)*.034,wave:.016*sgn(),from:.38})}
- // middle row
- for(let i=0;i<12;i++){const az=lerp(66,294,i/11),s=Math.sign(180-az)*Math.min(1,Math.abs(180-az)/40);leaf([az-s*26,13],[az-s*8,30],[az+s*10+J(1)*9,51+J(2)*6],{w:.112,t:.030,d:.016,lift:.012,flip:.002,curl:J(3)*.040,wave:.022*sgn(),from:.40})}
- // the sides above the temples: rough, pushed up and back out of the clipped part
- for(const s of [-1,1])for(const [az,p,b,q] of [[74,62,106,46],[62,57,92,36],[51,51,76,28]])leaf([s*az,p],[s*(az+8),(p+q)/2-3],[s*b,q],{w:.100,t:.028,d:.010,lift:.010,flip:.008,curl:s*.030,wave:.016*s,start:.40,from:.36,grow:.45})
- // top, behind the quiff: loose waves running back
- for(const [a0,p0,a1,p1,a2,p2] of [[-30,30,-60,12,-140,30],[0,28,30,4,170,30],[32,30,64,14,132,32],[-58,34,-84,24,-112,42],[60,34,86,26,114,44]])leaf([a0,p0],[a1,p1],[a2,p2],{w:.128,t:.034,d:.022,lift:.016,flip:.008,curl:sgn()*.026,wave:.018*sgn(),from:.42})
- // the quiff: a back layer first, then the front one; both grow out of the hairline, stand up and roll over to the right of the picture
- for(const [az,b,q,c] of [[-42,-26,20,.036],[-24,0,14,-.036],[-4,30,13,.040],[16,56,16,-.036],[36,80,24,.034]])leaf([az,45],[az+4,30],[b,q],{w:.120,t:.036,d:.020,lift:.030,flip:.022,curl:c,wave:c*.8,from:.36,start:.45,grow:.5})
- for(const [az,b,q,c] of [[-40,-20,29,.036],[-26,-2,27,-.034],[-12,14,26,.038],[2,32,26,-.034],[16,46,28,.036],[29,60,31,-.032],[42,72,36,.030],[50,78,40,-.018]])leaf([az,49+J(1)*1.5],[az+3,38],[b,q],{w:.102,t:.034,d:.014,lift:.026,flip:.022,curl:c,wave:c*.8,from:.36,start:.40,grow:.55})
- return M.geometry()
-}
 // The puffed hood behind his shoulders, let down a little so that it no longer shows as a second shoulder.
 export function flattenHood(mesh){
  const P=mesh.geometry.attributes.position

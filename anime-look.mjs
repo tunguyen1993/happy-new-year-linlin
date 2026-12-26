@@ -224,7 +224,6 @@ export function setupAnimeLook(kit,physUniforms=null){
       float hv(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
       // Where the hair starts on the skin, as a height for each direction round the head (degrees from the nose).
       float hairline(float a){
-       if(uIsBoy>.5)return mix(mix(mix(mix(.468-.0006*a,.205,smoothstep(44.,68.,a)),.262,smoothstep(78.,85.,a)),.120,smoothstep(96.,112.,a)),.085,smoothstep(114.,165.,a));
        return mix(mix(mix(.448,.275,smoothstep(40.,68.,a)),.292,smoothstep(80.,88.,a)),.03,smoothstep(97.,114.,a));
       }
      `+s.fragmentShader.replace('#include <opaque_fragment>',`
@@ -281,12 +280,12 @@ export function setupAnimeLook(kit,physUniforms=null){
       // Hair growing out of the skin: short strands, dense above and thinning towards the edge, and the shade the hair throws below it.
       vec3 hp=fp*.01*uScale;float deg=degrees(atan(abs(hp.x),hp.z)),sidew=deg*.0045;
       float onEar=smoothstep(.0,.012,length(hp.xz)-(uIsBoy>.5?.276:.259))*smoothstep(.285,.265,hp.y);
-      float grain=(uIsBoy>.5?hv(vec2(sidew*1050.,hp.y*430.)):hv(vec2(sidew*520.,hp.y*95.))),edge=hp.y-hairline(deg)+(hv(vec2(sidew*150.,hp.y*30.))-.5)*(uIsBoy>.5?mix(.006,.018,smoothstep(100.,130.,deg)):.022);
-      float dens=smoothstep(-.004,uIsBoy>.5?mix(.016,.055,smoothstep(95.,120.,deg)):.030,edge)*(uIsBoy>.5?mix(.62,1.,smoothstep(.07,.20,hp.y)):1.);
-      float px=length(fwidth(hp))*(uIsBoy>.5?1050.:520.),stub=mix(smoothstep(grain-.30,grain+.30,dens*1.25-.12),dens,smoothstep(.4,1.2,px));
-      stub*=smoothstep(.02,.05,hp.y+.02)*(1.-onEar);
-      softAO*=mix(vec3(1.),vec3(.80,.66,.62),smoothstep(-.050,.0,edge)*(1.-stub)*(1.-onEar)*(1.-smoothstep(96.,112.,deg)*.7));
-      vec3 root=uIsBoy>.5?vec3(.0140,.0128,.0132):vec3(.0165,.0135,.0128);base=base*pow(root/max(base,vec3(.02)),vec3(stub*.96)); // even to the eye, not to the light meter
+      float grain=hv(vec2(sidew*520.,hp.y*95.)),edge=hp.y-hairline(deg)+(hv(vec2(sidew*150.,hp.y*30.))-.5)*.022;
+      float dens=smoothstep(-.004,.030,edge);
+      float px=length(fwidth(hp))*520.,stub=mix(smoothstep(grain-.30,grain+.30,dens*1.25-.12),dens,smoothstep(.4,1.2,px));
+      stub*=smoothstep(.02,.05,hp.y+.02)*(1.-onEar)*(1.-uIsBoy);
+      softAO*=mix(vec3(1.),vec3(.80,.66,.62),smoothstep(-.050,.0,edge)*(1.-uIsBoy)*(1.-stub)*(1.-onEar)*(1.-smoothstep(96.,112.,deg)*.7));
+      vec3 root=vec3(.0165,.0135,.0128);base=base*pow(root/max(base,vec3(.02)),vec3(stub*.96)); // even to the eye, not to the light meter
 
       // Dual-lobe Pre-Integrated Pixar Subsurface Scattering (SSS) wrap lighting (NEVER flat cel, NEVER muddy gray!)
       float wrapDiff=smoothstep(-.52,.78,ndl);
@@ -312,7 +311,7 @@ export function setupAnimeLook(kit,physUniforms=null){
       #include <opaque_fragment>
      `)
     }
-    mat.customProgramCacheKey=()=>'pixar_skin_v12_'+(isBoy?'b':'g')
+    mat.customProgramCacheKey=()=>'pixar_skin_v13_'+(isBoy?'b':'g')
     mat.needsUpdate=true
     return
    }
@@ -387,6 +386,7 @@ export function setupAnimeLook(kit,physUniforms=null){
     const isLong=/^LongHair$/.test(mName)||/^LongHair$/.test(oName)
     const isShort=/^ShortHair$/.test(mName)||/^ShortHair$/.test(oName)
     const physKind=isLong?1:(isShort?2:0)
+    const strands=!isBoy // Em's hair is built in hair.mjs and carries its strand directions; Anh keeps the hair of his model
     mat.onBeforeCompile=s=>{
      Object.assign(s.uniforms,{
       uKeyDir:shared.uKeyDir,uMood:shared.uMood,uStyleMode:shared.uStyleMode,uFwColor:shared.uFwColor,uFwFlash:shared.uFwFlash,
@@ -394,7 +394,7 @@ export function setupAnimeLook(kit,physUniforms=null){
       uHairL:pUni.uHairL,uHairB:pUni.uHairB,uHairR:pUni.uHairR,uHairCol:pUni.uHairCol,uHairState:pUni.uHairState,uHairWave:pUni.uHairWave
      })
      s.vertexShader=`
-      varying vec3 vHPos,vStrand;varying vec4 vLock;attribute vec3 aStrand;attribute vec4 aLock;
+      varying vec3 vHPos;${strands?'varying vec3 vStrand;varying vec4 vLock;attribute vec3 aStrand;attribute vec4 aLock;':''}
       uniform float uScale,uPhysKind;
       uniform vec3 uHairL[6],uHairB[6],uHairR[6];
       uniform vec4 uHairCol[3],uHairState,uHairWave;
@@ -418,7 +418,7 @@ export function setupAnimeLook(kit,physUniforms=null){
       }`)
      .replace('#include <begin_vertex>',`#include <begin_vertex>
       vec3 hp=position/uScale;
-      vHPos=hp;vLock=aLock;vStrand=normalize(normalMatrix*aStrand+vec3(0.,1e-5,0.));
+      vHPos=hp;${strands?'vLock=aLock;vStrand=normalize(normalMatrix*aStrand+vec3(0.,1e-5,0.));':''}
       if(uPhysKind>.5&&uHairState.w>.5){
        // 1) Scalp-Locked Unfurl (crown & forehead bangs NEVER move or squash — only hanging hair below y=0.16 unfurls cleanly!)
        if(uPhysKind<1.5&&uHairState.x<.999){
@@ -467,13 +467,13 @@ export function setupAnimeLook(kit,physUniforms=null){
        }
       }`)
      s.fragmentShader=`
-      varying vec3 vHPos,vStrand;varying vec4 vLock;
+      varying vec3 vHPos;${strands?'varying vec3 vStrand;varying vec4 vLock;':''}
       float hn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(fract(sin(i*127.1)*43758.5),fract(sin((i+1.)*127.1)*43758.5),f);}
       uniform vec3 uKeyDir,uMood,uFwColor;
       uniform float uScale,uIsBoy,uIsFade,uStyleMode,uFwFlash;
       ${STYLE_GLSL}
      `+s.fragmentShader.replace('#include <opaque_fragment>',`
-      vec3 N0=normalize(normal)*(gl_FrontFacing?1.:1.),V=normalize(vViewPosition);
+      ${strands?`vec3 N0=normalize(normal)*(gl_FrontFacing?1.:1.),V=normalize(vViewPosition);
       vec3 L=normalize((viewMatrix*vec4(uKeyDir,0.)).xyz);
       float isAnime2D=smoothstep(3.5,4.0,uStyleMode);
       vec3 N=N0,hairBody;float ndl=dot(N0,L),ndv=max(0.,dot(N0,V));
@@ -495,7 +495,45 @@ export function setupAnimeLook(kit,physUniforms=null){
        float rim=pow(1.-max(0.,dot(N0,V)),3.)*smoothstep(-.3,.8,N0.y);hairBody+=mix(vec3(.085,.062,.055),vec3(.070,.062,.066),uIsBoy)*rim*ao*uMood;
       }
 
-      vec3 col=mix(outgoingLight,hairBody,uIsFade>.5?.32:.88);
+      vec3 col=mix(outgoingLight,hairBody,uIsFade>.5?.32:.88);`:`vec3 N0=normalize(normal),V=normalize(vViewPosition);
+      vec3 L=normalize((viewMatrix*vec4(uKeyDir,0.)).xyz);
+      vec3 H=normalize(L+V);
+      float isAnime2D=smoothstep(3.5,4.0,uStyleMode);
+      float hy=vHPos.y;
+      float az=atan(vHPos.x,-vHPos.z);
+
+      // Sculpted fragment-level multi-strand micro-normal perturbation (makes Pixar locks catch crisp individual highlights!)
+      float sWave1=sin(az*22.+hy*5.2);
+      float sWave2=cos(az*48.-hy*9.5);
+      float sDeriv=(cos(az*22.+hy*5.2)*.14-sin(az*48.-hy*9.5)*.06)*(1.-uIsFade)*(1.-isAnime2D);
+      vec3 N=normalize(N0+vec3(sDeriv,0.,sDeriv*.45));
+      float ndl=dot(N,L),ndv=max(0.,dot(N,V));
+
+      // Rich dark-espresso chocolate base with volumetric strand-groove depth + inner-neck cavity AO
+      float groove=.84+.18*sWave1+.08*sWave2;
+      float rad=length(vHPos.xz);
+      float innerAO=mix(.74,1.06,smoothstep(.15,.30,rad))*(1.-uIsFade)+uIsFade;
+      vec3 base=diffuseColor.rgb*(uIsFade>.5?1.02:(uIsBoy>.5?1.18:1.28))*mix(1.,groove,1.-uIsFade)*innerAO;
+
+      // Soft volumetric Pixar Marschner/Kajiya-Kay shading (luminous chestnut even in night scenes — NEVER flat black slab!)
+      float wrapDiff=smoothstep(-.52,.64,ndl);
+      vec3 hairBody=base*mix(vec3(.66,.55,.58),vec3(1.24,1.14,1.04),wrapDiff)*uMood;
+
+      // Triple silky Kajiya-Kay anisotropic ribbons (crown + mid-back + tip curve — catches moonlight & fireworks!)
+      float band1Y=uIsBoy>.5?.49:.44;
+      float band1=exp(-pow((hy-band1Y)/.075,2.))*smoothstep(.10,.78,ndv)*smoothstep(-.25,.75,N.y)*(1.-uIsFade);
+      float band2=exp(-pow((hy-.14)/.14,2.))*pow(max(0.,dot(N,H)),8.)*(1.-uIsBoy)*(1.-uIsFade);
+      float band3=exp(-pow((hy+.08)/.16,2.))*smoothstep(.08,.70,ndv)*(1.-uIsBoy)*(1.-uIsFade);
+      float strandBreak=.60+.40*sin(az*28.+hy*6.5);
+      vec3 sheenCol=mix(vec3(.44,.29,.21),vec3(.26,.22,.20),uIsBoy);
+      hairBody+=sheenCol*band1*strandBreak*(uIsBoy>.5?.62:1.05)+vec3(.24,.16,.12)*(band2*.78+band3*.42)*strandBreak;
+
+      // Luminous backlit warm-chestnut & moonlight Pixar hair rim halo (separates dark hair cleanly against night sky!)
+      float hairRim=pow(1.-ndv,2.25)*smoothstep(-.35,.82,N.y)*(1.-uIsFade);
+      hairBody+=mix(vec3(.32,.21,.16),vec3(.19,.18,.22),uIsBoy)*hairRim*.82*uMood;
+
+      vec3 col=mix(outgoingLight,hairBody,uIsFade>.5?.32:.84);`}
+
       // ZERO comic ink outline in Pixar 3D mode (restored only in Mode 4 Anime 2D)
       float ink=(1.-smoothstep(.06,.18,ndv))*isAnime2D;
       vec3 hairOut=mix(col,vec3(.045,.025,.024),ink*(uIsFade>.5?.32:.48));
@@ -503,7 +541,7 @@ export function setupAnimeLook(kit,physUniforms=null){
       #include <opaque_fragment>
      `)
     }
-    mat.customProgramCacheKey=()=>'hair_v14_'+(isBoy?'b':'g')+'_'+mName+(isFade?'_f':'')+'_'+physKind
+    mat.customProgramCacheKey=()=>'hair_v15_'+(isBoy?'b':'g')+'_'+mName+(isFade?'_f':'')+'_'+physKind
     mat.needsUpdate=true
     return
    }
