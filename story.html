@@ -156,11 +156,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .env-render-greeting{position:absolute;z-index:2;left:18%;top:24%;font-family:'Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;font-style:italic;font-size:clamp(11px,3.4cqw,15px);color:#5a3828;text-shadow:0 1px 0 #fff5df88;transform:rotate(-4deg);pointer-events:none}
 .env-render-greeting::after{content:'PRIVATE WINTER LETTER';display:block;margin-top:4px;font-family:Georgia,serif;font-style:normal;font-size:clamp(4.8px,1.45cqw,6.5px);letter-spacing:.2em;color:#8f6748;opacity:.75}
 .env-render-date{position:absolute;z-index:2;right:23%;top:25%;font-family:Georgia,serif;font-size:clamp(5px,1.55cqw,7px);letter-spacing:.16em;color:#76513b;opacity:.72;transform:rotate(3deg);pointer-events:none}
-@media (max-height:760px) and (min-height:681px){.envelope-stage{width:min(246px,76cqw,calc(27cqh * 1.5))}}
-@media (max-height:680px){.envelope-stage{width:min(220px,74cqw,calc(27cqh * 1.5))}}
 
 
-@media (max-height:680px){.envelope-stage{width:min(220px,74cqw,calc(27cqh * 1.54))}}
 
 #gate .gdiv{display:flex;align-items:center;justify-content:center;gap:10px;width:min(148px,46%);margin:1px 0;color:#d6b779;font-size:10px;opacity:.85}
 #gate .gdiv::before,#gate .gdiv::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#e3c47f66)}
@@ -193,13 +190,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gate .memory-index{display:inline-grid;place-items:center;width:17px;height:17px;margin-right:4px;border:1px solid #f5d99a88;border-radius:50%;font-family:Georgia,serif;font-size:8px;color:#ffe5ad;vertical-align:middle}
 #gate .memory-footer{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:3px;color:#c7d2e8;font-size:clamp(9px,2.6cqw,10.5px);letter-spacing:.02em}
 #gate .memory-footer i{width:20px;height:1px;background:#f4d39888}
-@media (max-height:680px){
- #gate .memory-copy{font-size:10.5px;margin-top:2px}
- #gate .memory-collage{height:106px;margin-top:6px}
- #gate .memory-card:first-child{width:184px;height:103px}
- #gate .memory-card:last-child{width:136px;height:91px;top:11px}
- #gate .memory-footer{margin-top:1px;font-size:9px}
-}
 
 #gate button#gbtn{margin-top:clamp(3px,.9cqh,8px);padding:clamp(9px,2cqh,13px) clamp(22px,6.8cqw,32px);border-radius:999px;border:1px solid #fff3cf99;background:linear-gradient(92deg,#fbf0c9 0%,#f4d284 55%,#ecc069 100%);color:#2b1a0c;font-family:inherit;font-size:clamp(13.5px,4.1cqw,15.8px);font-weight:700;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 26px #04091888,0 0 22px #f2c86b3d;opacity:.42;filter:saturate(.45);pointer-events:none;transform:translateY(2px);transition:opacity .45s ease,transform .45s ease,filter .45s ease,box-shadow .45s ease}
 #gate.ready button#gbtn{opacity:1;filter:none;pointer-events:auto;transform:none;box-shadow:0 10px 28px #04091888,0 0 28px #f5cb705c;animation:gctaglow 2.8s ease-in-out infinite}
@@ -229,27 +219,22 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #gate .gtip{margin:0;font-size:clamp(9px,2.62cqw,11px);color:#8fa6cc;max-width:98%;line-height:1.35;white-space:nowrap;opacity:.82}
 
 
-@media (max-height:760px) and (min-height:681px){
- #gate{gap:4px;padding:12px 14px}
- #gate .ghead{font-size:9px}
- .envelope{width:min(246px,76cqw,calc(27cqh * 1.54))}
- #gate h1{font-size:18px}
- #gate .gsub{font-size:11.5px}
- #gate .memory-note{padding:6px 8px 7px}
- #gate .memory-copy{font-size:10.5px;margin-top:2px}
- #gate .memory-grid{margin-top:5px}
- #gate .memory-card{height:61px}
- #gate button#gbtn{margin-top:1px;padding:8px 20px}
- #gate .gnote{font-size:10px}
- #gate .gtip{font-size:9px}
-}
 
-@media (max-height:600px){
- #gate{gap:4px;padding:12px 14px}
- .envelope{width:min(220px,74cqw,calc(27cqh * 1.54))}
- #gate .gdiv{margin:0}
- #gate button#gbtn{margin-top:2px;padding:8px 20px}
- #gate .gstat{min-height:13px}
+
+/* The whole letter sits in one column that a small script below shrinks to fit inside the gold frame */
+#gate .gbody{display:flex;flex-direction:column;align-items:center;gap:inherit;width:100%;flex-shrink:0;transform:scale(var(--fit,1))}
+#gate .memory-collage{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;height:auto}
+#gate .memory-collage .memory-card{position:relative;inset:auto;width:auto;height:118px;transform:rotate(-1.6deg)}
+#gate .memory-collage .memory-card:last-child{transform:rotate(1.6deg);top:4px}
+#gate .memory-collage .memory-card .memory-index{position:absolute;z-index:3;left:10px;top:10px;display:grid;width:20px;height:20px;margin:0;font-size:9.5px;line-height:1;background:#0b142b8c}
+#gate .memory-collage .memory-card b{font-size:11.5px;text-wrap:balance}
+#gate .memory-collage .memory-card figcaption>span{font-size:10.5px;text-wrap:balance}
+#gate .gnote,#gate .memory-copy{text-wrap:balance}
+#gate .memory-footer{margin-top:9px}
+@container (max-height:800px){
+ #gate{gap:7px}
+ #gate.ready .gprog,#gate .memory-footer{display:none}
+ .envelope-stage{width:min(258px,70cqw)}
 }
 
 #veil{position:absolute;inset:0;z-index:3;background:#0b142b;pointer-events:none}
@@ -359,6 +344,7 @@ html,body{background:#0d1715}
    <i style="top:84%;left:18%"></i><i style="top:88%;left:62%"></i>
   </div>
 
+  <div class="gbody">
   <div class="ghead">THIỆP MÙA ĐÔNG · 2027</div>
 
   <div class="envelope-stage" aria-hidden="true">
@@ -419,11 +405,11 @@ html,body{background:#0d1715}
    <div class="memory-collage">
     <figure class="memory-card">
      <img src="assets/memory-first-look.jpg" alt="Ảnh Linh trên sườn tuyết, khoảnh khắc anh nhớ từ lần đầu nhìn thấy em" loading="eager">
-     <figcaption><b><span class="memory-index">01</span>Lần đầu anh nhìn thấy em</b><span>Khoảnh khắc anh vẫn nhớ.</span></figcaption>
+     <span class="memory-index">01</span><figcaption><b>Lần đầu anh nhìn thấy em</b><span>Khoảnh khắc anh vẫn nhớ.</span></figcaption>
     </figure>
     <figure class="memory-card">
      <img src="assets/memory-unfinished-plan.jpg" alt="Hai bàn tay nắm lấy nhau dưới ánh đèn mùa đông" loading="eager">
-     <figcaption><b><span class="memory-index">02</span>Điều hai đứa mình còn hẹn</b><span>Một ngày nào đó, mình sẽ cùng làm.</span></figcaption>
+     <span class="memory-index">02</span><figcaption><b>Điều hai đứa mình còn hẹn</b><span>Một ngày nào đó, mình sẽ cùng làm.</span></figcaption>
     </figure>
    </div>
    <div class="memory-footer" aria-hidden="true"><i></i><span>Hai điều anh muốn kể thật chậm</span><i></i></div>
@@ -447,9 +433,15 @@ html,body{background:#0d1715}
    <p class="gstat" id="gstat">Đang mở phong thư mùa đông… 0%</p>
   </div>
   <p class="gtip">Chạm giữ màn hình nếu em muốn dừng lại lâu hơn.</p>
+  </div>
  </div>
 </div>
 <script>
+{ // Keep the letter inside the gold frame on every screen height, also after the countdown appears
+ const g=document.querySelector('#gate'),b=g.querySelector('.gbody'),f=g.querySelector('.gframe')
+ const fit=()=>b.style.setProperty('--fit',Math.min(1,(f.clientHeight-28)/b.offsetHeight))
+ const o=new ResizeObserver(fit);o.observe(b);o.observe(g);fit()
+}
 (()=>{const q=new URLSearchParams(location.search);if(q.get('preview')==='1'||q.has('sheet')||q.has('t'))return;
 const t=Number(q.get('demo'))>0?Date.now()+Math.min(3600,Number(q.get('demo')))*1000:new Date('2026-12-31T00:00:00+07:00').getTime();
 const r=Math.max(0,t-Date.now());if(r<=0)return;
@@ -461,4 +453,4 @@ document.getElementById('gbtn').textContent='🔒 Hẹn Linh 00:00 · 31.12.2026
 document.getElementById('gnote').textContent='Đeo tai nghe nhé. Hẹn em ngày cuối cùng của 2026.';
 })();
 </script>
-<script type="module" src="./story.mjs?v=2027v33"></script></html>
+<script type="module" src="./story.mjs?v=2027v34"></script></html>

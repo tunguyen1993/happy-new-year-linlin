@@ -69,8 +69,8 @@ const emRest=skiRoot=>({
  }
 })
 
-// Stage 1 progress tracks Em-Ski.glb (11.40 MB) + Props.glb (2.12 MB) = 13.52 MB (vs 37.01 MB previously!)
-const s1Prog={'Em-Ski':0,Props:0},s1Weights={'Em-Ski':11.40,Props:2.12},s1TotW=13.52
+// Stage 1 progress tracks Em-Ski.glb (7.8 MB) + Props.glb (2.12 MB)
+const s1Prog={'Em-Ski':0,Props:0},s1Weights={'Em-Ski':7.8,Props:2.12},s1TotW=9.92
 const bumpProg=()=>{
  if(!gfill||!gstat)return
  const pct=Math.min(99,Math.round((s1Prog['Em-Ski']*s1Weights['Em-Ski']+s1Prog.Props*s1Weights.Props)/s1TotW*100))
@@ -79,8 +79,8 @@ const bumpProg=()=>{
 const load=(n,trackS1=false)=>async()=>{
  const l=new GLTFLoader()
  const onP=e=>{if(trackS1&&e.total){s1Prog[n]=Math.min(1,e.loaded/e.total);bumpProg()}}
- if(location.protocol!=='file:'){return (await l.loadAsync(n+'.glb',onP)).scene}
- const data=await new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('GET',n+'.glb');x.responseType='arraybuffer';x.onprogress=onP;x.onload=()=>ok(x.response);x.onerror=no;x.send()})
+ if(location.protocol!=='file:'){return (await l.loadAsync(n+'.glb?v=2027v34',onP)).scene}
+ const data=await new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('GET',n+'.glb?v=2027v34');x.responseType='arraybuffer';x.onprogress=onP;x.onload=()=>ok(x.response);x.onerror=no;x.send()})
  return (await l.parseAsync(data,'')).scene
 }
 const loadGlb=(n,trackS1=false)=>load(n,trackS1)().then(sc=>{upgradeTextures(sc);return sc})
@@ -132,8 +132,6 @@ const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski));addSleeve
 let boy=null
 scene.add(ski)
 const env=world(scene,camera,gl)
-if(isMob&&!headless)gl.shadowMap.autoUpdate=false
-let shadowTick=0,lastShadowT=-999
 
 // ---- props leave their bones and are placed every frame
 const free=(o,parent=scene)=>{o.updateWorldMatrix(true,false);const s=o.getWorldScale(V());parent.add(o);o.scale.copy(s);o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false}});return o}
@@ -641,11 +639,6 @@ function draw(t,liveTime=null){
   if(gap-off<.045){A.root.position.y-=gap-off+.014;A.root.updateMatrixWorld(true)}
  }
  env.snow.update({t,scroll:s,track:look.track,fork:look.fork||0,actors:[girl,boy]})
- if(isMob&&!headless){
-  const needSh=t<9.5||Math.abs(t-lastShadowT)>.2||(shadowTick++&1)===0
-  gl.shadowMap.needsUpdate=needSh
-  if(needSh)lastShadowT=t
- }
  post.render({girl,boy,dusk:look.dusk,night:look.night,styleMode:look.styleMode})
 }
 
@@ -656,12 +649,13 @@ const says=createBubbles(frame),crown=V()
 // Where the top of a head is on screen, for the bubble above it.
 const headTop=hers=>{const A=hers?girl:boy;if(!A)return [0,0];A.bones.Head.getWorldPosition(crown);crown.y+=.52;crown.project(camera);return [(crown.x*.5+.5)*frame.clientWidth,(.5-crown.y*.5)*frame.clientHeight]}
 function caption(t){says(t,headTop);const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)return;shown=i;line.classList.toggle('on',i>=0);if(i>=0)line.innerHTML=LINES[i][2]}
+let sharp=2 // drawn pixels per CSS pixel on phones; steps down while the phone cannot keep up
 function size(){
  const w=frame.clientWidth,h=frame.clientHeight
  const rawDpr=Math.max(1,devicePixelRatio||1)
  const lowMem=isMob&&((navigator.deviceMemory||8)<=3)
  // 2x DPR + 4x Hardware MSAA delivers razor-smooth zero-jaggies edges at 2.25x faster mobile TBDR fill rate than 3x MSAA
- const maxDpr=isMob?(lowMem?1.75:2):2
+ const maxDpr=isMob?Math.min(sharp,lowMem?1.75:2):2
  const maxPx=isMob?(lowMem?1_500_000:1_850_000):4_200_000
  const dpr=Math.min(rawDpr,maxDpr,Math.sqrt(maxPx/Math.max(1,w*h)))
  gl.setPixelRatio(dpr);gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)
@@ -904,12 +898,17 @@ else if(!query.has('sheet')){
  })
  // Render first frame smoothly behind the gate so GPU shaders warm up before tap!
  story.draw(0)
- let dtSmooth=1/60
+ // Phones draw a steady 30 pictures a second: at full speed they heat up within seconds and then fall to 12.
+ let seen=0,frames=0
  gl.setAnimationLoop(now=>{
+  if(isMob&&now-last<29)return
   const dtStep=(now-last)/1000;last=now
-  const dtClamped=Math.min(.04,Math.max(.001,dtStep))
-  dtSmooth=dtStep>.08?dtClamped:(dtSmooth*.72+dtClamped*.28)
-  const dtRaw=isMob?dtSmooth:Math.min(.05,dtStep)
+  // The film follows the real clock, so it stays with the music on a slow phone; only a long gap (loading, hidden tab) is cut.
+  const dtRaw=dtStep>.25?.05:dtStep
+  if(isMob&&started&&playing&&!buffering&&dtStep<=.25){
+   seen+=dtStep;frames++
+   if(seen>1.5){if(seen/frames>.0385&&sharp>1.5){sharp-=.25;size()}seen=frames=0}
+  }
   if(!started){veil.style.opacity='0';director.tickHUD(0);return}
   const dt=dtRaw*(director.state.timeScale||1)
   if(playing){
