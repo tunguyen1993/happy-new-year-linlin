@@ -479,7 +479,7 @@ function createAudio(){
   [40.65,'fwBoom',1.1],[40.82,'fwLaunch',.85],[41.38,'fwBoom',1.0],
   [41.88,'fwBoom',1.0],[42.05,'fwLaunch',.95],[42.58,'fwBoom',1.15],
   [43.35,'fwBoom',1.0],[43.60,'fwBoom',.95],[43.98,'fwLaunch',.85],[44.48,'fwBoom',1.05],
-  [48.70,'fwBoom',.85],[49.90,'fwBoom',.9],[51.10,'fwBoom',.82],[52.00,'fwBoom',.72],
+  [48.70,'fwBoom',.85],[49.90,'fwBoom',.9],[51.10,'fwBoom',.82],[52.00,'fwBoom',.72],[53.05,'fwBoom',.55],[54.05,'fwBoom',.45],[55.00,'fwBoom',.45],[55.95,'fwBoom',.42],[56.75,'fwBoom',.48],[57.70,'fwBoom',.52],
   [63.85,'clink',1],[73.90,'sparkle',.8],[79.40,'paper',.9],
   ...Array.from({length:12},(_,i)=>[+(STEP_T0+i*STEP_DT).toFixed(2),'monthStep',.45+.04*i]),
   [140.95,'fwBoom',1.1],[141.50,'fwBoom',1.0],[142.70,'fwBoom',1.15],[144.20,'fwBoom',1.1],
@@ -656,11 +656,17 @@ function buildFireworkSpecs(){
   {boom:43.35,pos:[-2.05,4.25,-24],type:'willow',pal:'gold',scale:1.65,n:128,seed:700},
   {boom:43.60,pos:[2.05,4.15,-24],type:'crown',pal:'peach',scale:1.54,n:116,seed:820},
   {boom:44.48,pos:[.48,4.35,-24.5],type:'willow',pal:'gold',scale:1.72,n:140,seed:940},
-  // === Scene 7 (z = +21, back view looking +Z!): 4 lush bursts in 48.7..52.0 s, leaving Scene 8 (53.0..57.8 s) calm & starry for "Anh ngắm em."! ===
+  // === Scene 7 (z = +21, back view looking +Z!): bursts all through; from 53 s the camera looks a little to the right (x = 4.7 is the middle of the frame out there), and they stay below the caption. ===
   {boom:48.70,pos:[-1.75,4.15,21],type:'willow',pal:'gold',scale:1.68,n:132,seed:1100},
   {boom:49.90,pos:[1.45,4.10,21],type:'heart',pal:'peach',scale:1.56,n:104,seed:1220},
   {boom:51.10,pos:[-.10,4.35,22],type:'grand',pal:'festive',scale:1.82,n:154,seed:1340},
   {boom:52.00,pos:[1.55,4.05,21],type:'crown',pal:'rose',scale:1.54,n:118,seed:1460},
+  {boom:53.05,pos:[3.30,3.75,21],type:'willow',pal:'gold',scale:1.50,n:120,seed:1480},
+  {boom:54.05,pos:[5.95,3.95,21],type:'crown',pal:'cyan',scale:1.38,n:108,seed:1510},
+  {boom:55.00,pos:[4.60,3.55,22],type:'heart',pal:'peach',scale:1.42,n:100,seed:1540},
+  {boom:55.95,pos:[3.20,3.90,21],type:'crown',pal:'rose',scale:1.40,n:110,seed:1570},
+  {boom:56.75,pos:[5.90,3.65,21],type:'willow',pal:'gold',scale:1.52,n:122,seed:1600},
+  {boom:57.70,pos:[4.40,3.95,22],type:'grand',pal:'festive',scale:1.55,n:140,seed:1630},
   // === Scene 18 Grand Finale 2027 (z = -24): Continuous Radiant Golden Willow & Festive Crowns (zero empty beats; hearts only in signature ♥!) ===
   {boom:140.95,pos:[-2.15,4.10,-24],type:'willow',pal:'gold',scale:1.74,n:134,seed:1700},
   {boom:141.50,pos:[2.15,4.25,-24],type:'crown',pal:'gold',scale:1.62,n:122,seed:1820},
