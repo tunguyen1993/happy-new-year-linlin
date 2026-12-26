@@ -2,12 +2,12 @@
 // Pure functions of absolute time t (no accumulated state, no Math.random), so scrubbing, shooting, and looping always match.
 import * as T from 'three'
 import {find,hold} from './rig.mjs'
-import {pose} from './story-actor.mjs'
+import {pose} from './story-actor.mjs?v=2027v33'
 import {setupAnimeLook} from './anime-look.mjs?v=2027v32'
-import {setupInteract} from './interact.mjs?v=2027v32'
-import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v32'
-import {createOutdoorActs} from './set-acts.mjs?v=2027v19'
-import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v19'
+import {setupInteract} from './interact.mjs?v=2027v33'
+import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v33'
+import {createOutdoorActs} from './set-acts.mjs?v=2027v33'
+import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v33'
 import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v19'
 import {HUG,BUBBLES} from './bubbles.mjs?v=2027v31'
 import {createWorldFoley} from './world-audio.mjs'
@@ -486,9 +486,10 @@ function createAudio(){
   [146.50,'fwBoom',1.05],[148.10,'fwBoom',1.1],[150.10,'fwBoom',1.05],[152.20,'fwBoom',1.1],
   [155.30,'fwBoom',1.0],[157.40,'fwBoom',1.0]
  ].map(([at,name,k])=>[+toNewT(at).toFixed(2),name,k]).concat(BUBBLES.map(([a])=>[a,'boop',.55]))
+ const isMobBtn=typeof matchMedia!=='undefined'&&(matchMedia('(pointer:coarse)').matches||innerWidth<600)
  const btn=document.createElement('button')
  btn.type='button';btn.title='Bật / tắt nhạc nền'
- btn.style.cssText='position:absolute;z-index:4;right:12px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:#13234dcc;color:#fff6e8;font-size:15px;display:grid;place-items:center;cursor:pointer;padding:0;backdrop-filter:blur(6px);transition:opacity .25s,transform .2s'
+ btn.style.cssText=`position:absolute;z-index:4;right:12px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:${isMobBtn?'#13234de6':'#13234dcc'};color:#fff6e8;font-size:15px;display:grid;place-items:center;cursor:pointer;padding:0;${isMobBtn?'':'backdrop-filter:blur(6px);'}transition:opacity .25s,transform .2s`
  const refreshBtn=()=>{btn.textContent=muted||!unlocked?'🔇':'🔊';btn.style.opacity=unlocked&&!muted?'.55':'.92'}
  refreshBtn()
  document.querySelector('#frame')?.appendChild(btn)
@@ -717,12 +718,12 @@ function buildFireworkSpecs(){
  })
 }
 
-function attachPopper(id,actor,grip,idx,props){
+function attachPopper(id,actor,grip,idx,props,isMob=false){
  if(!props||!actor||poppers[idx])return
  const p=find(props,'Popper_'+id)
  hold(p,actor.bones[grip])
  p.rotation.x=PI/2
- p.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}})
+ p.traverse(m=>{if(m.isMesh){m.castShadow=!isMob;m.frustumCulled=false}})
  p.visible=false
  poppers[idx]=[p,find(p,'Burst_'+id)]
 }
@@ -731,17 +732,19 @@ export function initStage2(kit){
  if(stage2Done||!kit.boy)return Promise.resolve()
  stage2Done=true
  anhTail=find(kit.boy.root,'Tail')
- attachPopper('R',kit.girl,'Grip_R',0,kit.props)
- attachPopper('L',kit.boy,'Grip_L',1,kit.props)
+ attachPopper('R',kit.girl,'Grip_R',0,kit.props,kit.isMob)
+ attachPopper('L',kit.boy,'Grip_L',1,kit.props,kit.isMob)
  animeLook?.patchBoy?.(kit.anh)
  animeLook?.patchHair?.(kit.outfit?.hair)
  interact=setupInteract(kit,animeLook,audio)
 
- const warmGroup=g=>{
-  if(!g||!kit.gl)return
-  const prev=g.visible;g.visible=true
-  try{kit.gl.compile(kit.scene,kit.camera)}catch{}
-  g.visible=prev
+ const warmList=async list=>{
+  if(!kit.gl)return
+  if(kit.prewarmObjs){await kit.prewarmObjs(list);return}
+  for(const g of list){
+   if(!g)continue
+   try{if(kit.gl.compileAsync)await kit.gl.compileAsync(g,kit.camera,kit.scene);else kit.gl.compile(g,kit.camera,kit.scene)}catch{}
+  }
  }
 
  if(kit.headless){
@@ -750,22 +753,19 @@ export function initStage2(kit){
   outdoorActs=createOutdoorActs(kit,bokehTex)
   return Promise.resolve()
  }
- // Yield between procedural sets in live browser mode so Scene 1 skiing stays 60fps & GPU shaders pre-warm silently before Scene 9 / Scene 16!
+ // Build & asynchronously pre-compile every hidden scene/effect AFTER its textures & hill.bin finish loading so camera transitions have ZERO shader-compile freezes!
  const yieldFrame=ms=>new Promise(r=>setTimeout(r,ms))
  return (async()=>{
-  await yieldFrame(90)
-  warmGroup(kit.outfit?.hair)
-  await yieldFrame(70)
+  await yieldFrame(40)
+  await warmList([kit.outfit?.hair,kit.anh,stringGroup,villageGroup,pineLights,confettiMesh,confettiSpark,...streamers.map(s=>s.mesh),fwPoints,fwLines,fwFlashes[0],breathSprites[0]?.sp,hugHearts[0]?.sp])
+  await yieldFrame(50)
   cafe=createCafe(kit,bokehTex)
   kit.cafe=cafe
-  await yieldFrame(70)
-  warmGroup(cafe.group)
-  await yieldFrame(90)
+  await yieldFrame(50)
   outdoorActs=createOutdoorActs(kit,bokehTex)
-  await yieldFrame(70)
-  warmGroup(outdoorActs.mtnGroup)
-  await yieldFrame(60)
-  warmGroup(outdoorActs.finaleGroup)
+  // Pre-compile cafe, mountain (including hill.bin mesh!), honest pause, and finale once their async assets finish loading
+  Promise.resolve(cafe.cocoaReady).catch(()=>{}).then(()=>yieldFrame(60)).then(()=>warmList([cafe.group,cafe.cupEm,cafe.cupAnh,cafe.note]))
+  Promise.resolve(outdoorActs.hillReady).catch(()=>{}).then(()=>yieldFrame(90)).then(()=>warmList([outdoorActs.mtnGroup,outdoorActs.honestGroup,outdoorActs.finaleGroup]))
  })()
 }
 
@@ -779,7 +779,7 @@ export function init(kit){
  kit.updateFoley=data=>audio?.updateFoley?.(data)
 
  // 1. Party poppers mounted to outer fists (Em's Popper_R in Stage 1 if props loaded; Anh's Popper_L in initStage2)
- attachPopper('R',girl,'Grip_R',0,props)
+ attachPopper('R',girl,'Grip_R',0,props,kit.isMob)
 
  // 2. Organic asymmetric golden bokeh string lights (Scene 5 backdrop)
  stringGroup=new T.Group();stringGroup.visible=false;scene.add(stringGroup)

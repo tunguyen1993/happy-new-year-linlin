@@ -35,7 +35,7 @@ const H=[Math.sin(.62),Math.cos(.62)],PERIOD=9.71 // the ride passes the same mo
 
 export function createSnow({scene,atmo}){
  const uni={
-  uM:{value:Array.from({length:MAX},()=>new T.Vector4())},uA:{value:new Array(MAX).fill(0)},
+  uM:{value:Array.from({length:MAX},()=>new T.Vector4())},uA:{value:new Array(MAX).fill(0)},uMn:{value:0},
   uP:{value:Array.from({length:PRINTS},()=>new T.Vector4(0,-99,0,1))},uPn:{value:0},
   uB:{value:Array.from({length:4},()=>new T.Vector4(0,-99,0,1))},uBw:{value:new T.Vector4()},
   uGFade:{value:new T.Vector4(1e3,2e3,1,0)},uSector:{value:new T.Vector2()},uScroll:{value:new T.Vector2()},uTrack:{value:0},uFork:{value:0},uCrest:{value:new T.Vector2()},
@@ -92,7 +92,7 @@ export function createSnow({scene,atmo}){
    for(int i=0;i<${MAX};i++)if(uA[i]>0.)transformed.y+=uA[i]*bell(transformed.xz-uM[i].xy,uM[i].zw);
    vW=transformed;`)
   s.fragmentShader='varying vec3 vW;\n'+MOUND+`
-   uniform vec2 uCrest,uSector;uniform vec4 uP[${PRINTS}],uB[4],uBw,uGFade;uniform int uPn;uniform vec2 uScroll;uniform float uTrack,uFork,uFwFlash,uTime;uniform vec3 uLit,uMid,uShade,uFwCol,uMist;
+   uniform vec2 uCrest,uSector;uniform vec4 uP[${PRINTS}],uB[4],uBw,uGFade;uniform int uPn,uMn;uniform vec2 uScroll;uniform float uTrack,uFork,uFwFlash,uTime;uniform vec3 uLit,uMid,uShade,uFwCol,uMist;
    const vec2 HEAD=vec2(${H[0].toFixed(5)},${H[1].toFixed(5)}),SUN=vec2(${LIGHT[0]},${LIGHT[1]});
    const vec3 F_STEM[${FORK_STEM.length}]=vec3[${FORK_STEM.length}](${glslPts(FORK_STEM)});
    const vec3 F_LEFT[${FORK_LEFT.length}]=vec3[${FORK_LEFT.length}](${glslPts(FORK_LEFT)});
@@ -106,9 +106,9 @@ export function createSnow({scene,atmo}){
    // Signed distance to the carved Y-fork road (<0 inside roadbed, 0 at snowbank rim, >0 outside). Independent of camera soft-fade.
    float forkSD(vec2 p){
     float ds=1e4,dl=1e4,dr=1e4;
-    for(int i=0;i<${FORK_STEM.length-1};i++)ds=min(ds,segSD(p,F_STEM[i],F_STEM[i+1]));
-    for(int i=0;i<${FORK_LEFT.length-1};i++)dl=min(dl,segSD(p,F_LEFT[i],F_LEFT[i+1]));
-    for(int i=0;i<${FORK_RIGHT.length-1};i++)dr=min(dr,segSD(p,F_RIGHT[i],F_RIGHT[i+1]));
+    if(p.y>-18.5)for(int i=0;i<${FORK_STEM.length-1};i++)ds=min(ds,segSD(p,F_STEM[i],F_STEM[i+1]));
+    if(p.y<-12.0&&p.x<2.2)for(int i=0;i<${FORK_LEFT.length-1};i++)dl=min(dl,segSD(p,F_LEFT[i],F_LEFT[i+1]));
+    if(p.y<-12.0&&p.x>-2.2)for(int i=0;i<${FORK_RIGHT.length-1};i++)dr=min(dr,segSD(p,F_RIGHT[i],F_RIGHT[i+1]));
     float d=smin(ds,smin(dl,dr,.26),.18);
     // Multi-octave wind-drifted snow breakup along the bank edges so the paths read as real packed winter snow, not rigid rails.
     return d+(vn(p*.42+4.2)-.5)*.14+(vn(p*1.35+11.7)-.5)*.055+(vn(p*3.4+23.1)-.5)*.022;
@@ -132,7 +132,7 @@ export function createSnow({scene,atmo}){
    float boot(vec2 p,vec4 b){vec2 d=p-b.xy;if(dot(d,d)>.07)return 0.;float f=dot(d,b.zw),s=d.x*b.w-d.y*b.z,r=length(vec2(s/(.056+.10*clamp(f,-.12,.12)),f/.105));float n=vn(p*34.+b.xy*5.);r+=.34*(n-.5);
     return -.024*(1.-smoothstep(.55,1.15,r))*(.8+.4*n)+.0045*exp(-pow((r-1.35)/.24,2.))*smoothstep(.35,.75,vn(p*17.+b.yx*9.));}
    // Everything finer than the mounds: lumps, wind crust, hollows, ski tracks, footprints.
-   float fine(vec2 p,float soft,float pack){
+   float fine(vec2 p,float soft,float pack,float dist){
     vec2 q=p+uScroll,w=vec2(q.x*.92+q.y*.39,-q.x*.39+q.y*.92);
     float ps=soft*(1.-.72*pack);
     float h=(.022*vn(w*vec2(1.5,2.2)+3.1)+.009*vn(w*vec2(3.6,4.6)+9.7)+.0022*vn(w*vec2(8.5,10.)))*ps;
@@ -141,22 +141,36 @@ export function createSnow({scene,atmo}){
     h+=(.0014*vn(q*24.)+.0007*vn(q*55.))*ps;
     if(uTrack>.01){float s=dot(p,HEAD),d=dot(p,vec2(HEAD.y,-HEAD.x)),sw=dot(q,HEAD),c=lane(sw)-lane(dot(uScroll,HEAD)),on=uTrack*(1.-smoothstep(-.18,.34,s))*exp(-max(0.,-s-.8)*.085);
      for(int i=0;i<2;i++){float e=d-c-(float(i)-.5)*.225;h+=on*(-.026*exp(-e*e/.0022)+.012*exp(-pow(abs(e)-.085,2.)/.0012));}}
-    for(int i=0;i<${PRINTS};i++){if(i>=uPn)break;h+=boot(p,uP[i]);}
-    h+=boot(p,uB[0])*uBw.x+boot(p,uB[1])*uBw.y+boot(p,uB[2])*uBw.z+boot(p,uB[3])*uBw.w;
+    if(dist<14.5){
+     for(int i=0;i<${PRINTS};i++){if(i>=uPn)break;h+=boot(p,uP[i]);}
+     h+=boot(p,uB[0])*uBw.x+boot(p,uB[1])*uBw.y+boot(p,uB[2])*uBw.z+boot(p,uB[3])*uBw.w;
+    }
     return h;}
   `+s.fragmentShader.replace(/gl_FragColor = vec4\([^;]*;/,`
-   vec2 p=vW.xz;float dist=length(cameraPosition-vW),h=0.,top=-1.;vec2 g=vec2(0.);
+   vec2 p=vW.xz;float dist=length(cameraPosition-vW);
+   // Early-out before heavy loops when the snow fades completely into a painted plate or beyond the hilltop crest!
+   float north=uSector.y>0.?1.-smoothstep(uSector.x,uSector.y,abs(atan(vW.x-cameraPosition.x,cameraPosition.z-vW.z))):1.;
+   float gAlpha=uGFade.z*(1.-north*uGFade.w*smoothstep(uGFade.x,uGFade.y,dist));
+   if(gAlpha<.004)discard;
+   float top0=1.,crestR=0.,crestLim=0.;
+   if(uCrest.x>0.){
+    vec2 k=p-vec2(0.,uCrest.y);float an=atan(k.x,k.y);crestR=length(k);
+    crestLim=uCrest.x+2.6*sin(an*3.+.8)+1.5*sin(an*7.+2.)+.6*sin(an*17.)+uFork*(2.2*sin(p.x*.52+.9)+1.15*sin(p.x*1.15-.8));
+    top0=1.-smoothstep(crestLim-mix(.5,2.2,uFork),crestLim+mix(.5,1.0,uFork),crestR);
+    if(top0<.004)discard;
+   }
+   float h=0.,top=-1.;vec2 g=vec2(0.);
    float roadSD=10.,inRoad=0.,bankRim=0.,fh0=0.,bankShade=0.;
    if(uFork>.001){
     fh0=forkH(p,dist,roadSD);
     inRoad=(1.-smoothstep(-.20,.08,roadSD))*uFork;
     bankRim=exp(-pow((roadSD-.24)/.28,2.))*uFork;
    }
-   for(int i=0;i<${MAX};i++){float a=uA[i];if(a<=0.)continue;vec2 c=uM[i].xy,r=uM[i].zw,d=p-c;
+   for(int i=0;i<${MAX};i++){if(i>=uMn)break;float a=uA[i];if(a<=0.)continue;vec2 c=uM[i].xy,r=uM[i].zw,d=p-c;
     float rx=r.x*(d.x>0.?1.3:.8),k=a*bell(d,r);h+=k;g+=-2.5*k*d/vec2(rx*rx,r.y*r.y);
     float s=max(0.,dot(c-p,SUN));top=max(top,a*bell(d+SUN*s,r)-s*${LOW});}
-   float soft=1.-smoothstep(9.,26.,dist),e=.012+dist*.0016,f0=fine(p,soft,inRoad);
-   g+=vec2(fine(p+vec2(e,0.),soft,inRoad)-f0,fine(p+vec2(0.,e),soft,inRoad)-f0)/e;
+   float soft=1.-smoothstep(9.,26.,dist),e=.012+dist*.0016,f0=fine(p,soft,inRoad,dist);
+   g+=vec2(fine(p+vec2(e,0.),soft,inRoad,dist)-f0,fine(p+vec2(0.,e),soft,inRoad,dist)-f0)/e;
    if(uFork>.001){
     // Road relief & soft bank cast-shadow evaluated independently of 'soft' so the split at 24 m and both branches stay readable!
     float er=.026+dist*.0018,sdTmp;
@@ -220,20 +234,18 @@ export function createSnow({scene,atmo}){
    vec3 mistCol=mix(uMist,mix(fShade,fMid,.45),uFork);
    float mistAmt=mix(smoothstep(18.,46.,dist)*.9,smoothstep(24.,54.,dist)*.45,uFork);
    col=mix(col,mistCol,mistAmt);
-   // On the hilltop (or Y-fork horizon), the field ends in a gentle rolling snow crest melting softly into the distant spruce treeline.
-   float top0=1.;if(uCrest.x>0.){vec2 k=p-vec2(0.,uCrest.y);float an=atan(k.x,k.y),r=length(k),R=uCrest.x+2.6*sin(an*3.+.8)+1.5*sin(an*7.+2.)+.6*sin(an*17.)+uFork*(2.2*sin(p.x*.52+.9)+1.15*sin(p.x*1.15-.8));top0=1.-smoothstep(R-mix(.5,2.2,uFork),R+mix(.5,1.0,uFork),r);col=mix(col,mix(uLit,mix(fShade,fMid,.22),uFork),.45*smoothstep(R-5.0,R-.4,r));}
-   // uSector: only this much to either side of north does the snow give way to a picture.
-   float north=uSector.y>0.?1.-smoothstep(uSector.x,uSector.y,abs(atan(vW.x-cameraPosition.x,cameraPosition.z-vW.z))):1.;
-   gl_FragColor=vec4(col,top0*uGFade.z*(1.-north*uGFade.w*smoothstep(uGFade.x,uGFade.y,dist)));`)
+   // On the hilltop (or Y-fork horizon), tint the crest softly into the treeline.
+   if(uCrest.x>0.){col=mix(col,mix(uLit,mix(fShade,fMid,.22),uFork),.45*smoothstep(crestLim-5.0,crestLim-.4,crestR));}
+   gl_FragColor=vec4(col,top0*gAlpha);`)
  }
- mat.customProgramCacheKey=()=>'powder-5'
+ mat.customProgramCacheKey=()=>'powder-6'
  const mesh=new T.Mesh(geo,mat);mesh.name='SnowSurface3D';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.userData.noAO=true;scene.add(mesh)
 
  const v=new T.Vector3(),q=new T.Quaternion()
  return {mesh,crest:uni.uCrest,fade:uni.uGFade,sector:uni.uSector,colors:[uni.uLit.value,uni.uMid.value,uni.uShade.value],fork:FORK_ROAD,base,height,prints,setTracks,
   setRide(left){scrollLeft=left},
   update({t,scroll,track,fork=0,actors}){
-   const list=placed(t);for(let i=0;i<MAX;i++){const m=list[i];uni.uA.value[i]=m?m[4]:0;if(m)uni.uM.value[i].set(m[0],m[1],m[2],m[3])}
+   const list=placed(t);uni.uMn.value=Math.min(MAX,list.length);for(let i=0;i<MAX;i++){const m=list[i];uni.uA.value[i]=m?m[4]:0;if(m)uni.uM.value[i].set(m[0],m[1],m[2],m[3])}
    uni.uScroll.value.set(H[0]*scroll,H[1]*scroll);uni.uTrack.value=track;uni.uFork.value=fork
    const ps=prints(t);uni.uPn.value=ps.length;ps.forEach((p,i)=>uni.uP.value[i].set(p.x,p.z,p.fx,p.fz))
    const w=[0,0,0,0];let i=0

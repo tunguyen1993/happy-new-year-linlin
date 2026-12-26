@@ -59,7 +59,7 @@ class VerletChain{
  reset(){
   for(let i=0;i<this.n;i++){this.pos[i].copy(this.restPos(i));this.prev[i].copy(this.pos[i]);this.disp[i].set(0,0,0)}
  }
- subStep(dt,localWind,localAccel,localGrav,turbT,phaseOffset=0,colliders=null,rootOffset=null){
+ subStep(dt,localWind,localAccel,localGrav,turbT,phaseOffset=0,colliders=null,rootOffset=null,iters=3){
   const dt2=dt*dt,damp=Math.exp(-this.dampRate*dt),wMag=localWind.length()
   const dgX=localGrav.x-this.restDown.x,dgY=localGrav.y-this.restDown.y,dgZ=localGrav.z-this.restDown.z
   this.pos[0].set(0,0,0);this.prev[0].set(0,0,0)
@@ -77,7 +77,7 @@ class VerletChain{
    const fz=(rp.z-p.z)*kNode+localWind.z*dragU+localAccel.z*(1.35+1.85*u)+dgZ*this.grav-wv*flt*.70
    p.x+=vx+fx*dt2;p.y+=vy+fy*dt2;p.z+=vz+fz*dt2
   }
-  for(let iter=0;iter<3;iter++){
+  for(let iter=0;iter<iters;iter++){
    this.pos[0].set(0,0,0)
    for(let i=1;i<this.n;i++){
     const a=this.pos[i-1],b=this.pos[i]
@@ -112,7 +112,7 @@ class VerletChain{
  }
 }
 
-export function createWorldPhysics({height=snowHeight}={}){
+export function createWorldPhysics({height=snowHeight,isMob=false}={}){
  // 3 independent 6-node Hair strand chains (Left cheek/side, Back cascade, Right cheek/side — natural clump lag & centrifugal fan!)
  const hairL=new VerletChain(
   [V(.08,-1,-.06),V(.06,-1,-.08),V(.04,-1,-.10),V(.02,-1,-.10),V(0,-1,-.08),V(0,-1,-.06)],
@@ -291,8 +291,10 @@ export function createWorldPhysics({height=snowHeight}={}){
   const skiRes=solveSkiAndCamera(t,tb,scroll,heading,turnVal,windMult)
 
   const dtWall=animT-lastAnimT
-  const jumped=Math.abs(t-lastClock)>.22||dtWall<=0||dtWall>.20
-  const subDt=1/240
+  const jumped=Math.abs(t-lastClock)>.22||dtWall<=0||dtWall>.80
+  const subDt=isMob?(1/120):(1/240)
+  const maxSteps=isMob?6:16
+  const iters=isMob?2:3
 
   // 1. Update 3 Head-local body collision spheres (Chest, Arm_L, Arm_R) so Em's hair glides OVER shoulders & jacket!
   if(girl?.bones?.Head){
@@ -319,28 +321,29 @@ export function createWorldPhysics({height=snowHeight}={}){
    }else if(jumped){
     // Deterministic 0.50s warm-up evaluating TRUE time-varying head motion sampleEmPose(tk) every 4 sub-steps (fixes A6!)
     hairL.reset();hairB.reset();hairR.reset()
-    const steps=120
+    const steps=isMob?48:120
+    const wDt=isMob?(1/120):(1/240)
     for(let k=0;k<steps;k++){
-     const tk=Math.max(0,t-(steps-1-k)*subDt)
-     const atk=animT-(steps-1-k)*subDt
+     const tk=Math.max(0,t-(steps-1-k)*wDt)
+     const atk=animT-(steps-1-k)*wDt
      if(k%4===0){
       const res=computeHairForcingAt(tk,sampleEmPose,tmpAccL,tmpAccB,tmpAccR)
       splay=res.splay;shake=res.shake
      }
      const wk=sampleWind(tmpP.x,tmpP.y,tmpP.z,atk,finalWind,windDir).applyQuaternion(tmpInvQ)
-     hairL.subStep(subDt,wk,tmpAccL,localGrav,atk,.3,uniforms.uHairCol.value,rootOffL)
-     hairB.subStep(subDt,wk,tmpAccB,localGrav,atk,1.1,uniforms.uHairCol.value,rootOffB)
-     hairR.subStep(subDt,wk,tmpAccR,localGrav,atk,2.0,uniforms.uHairCol.value,rootOffR)
+     hairL.subStep(wDt,wk,tmpAccL,localGrav,atk,.3,uniforms.uHairCol.value,rootOffL,iters)
+     hairB.subStep(wDt,wk,tmpAccB,localGrav,atk,1.1,uniforms.uHairCol.value,rootOffB,iters)
+     hairR.subStep(wDt,wk,tmpAccR,localGrav,atk,2.0,uniforms.uHairCol.value,rootOffR,iters)
     }
    }else{
-    const steps=Math.max(1,Math.min(16,Math.round(dtWall/subDt)))
+    const steps=Math.max(1,Math.min(maxSteps,Math.round(dtWall/subDt)))
     const res=computeHairForcingAt(t,sampleEmPose,tmpAccL,tmpAccB,tmpAccR)
     splay=res.splay;shake=res.shake
     for(let k=0;k<steps;k++){
      const atk=animT+k*subDt
-     hairL.subStep(subDt,localWind,tmpAccL,localGrav,atk,.3,uniforms.uHairCol.value,rootOffL)
-     hairB.subStep(subDt,localWind,tmpAccB,localGrav,atk,1.1,uniforms.uHairCol.value,rootOffB)
-     hairR.subStep(subDt,localWind,tmpAccR,localGrav,atk,2.0,uniforms.uHairCol.value,rootOffR)
+     hairL.subStep(subDt,localWind,tmpAccL,localGrav,atk,.3,uniforms.uHairCol.value,rootOffL,iters)
+     hairB.subStep(subDt,localWind,tmpAccB,localGrav,atk,1.1,uniforms.uHairCol.value,rootOffB,iters)
+     hairR.subStep(subDt,localWind,tmpAccR,localGrav,atk,2.0,uniforms.uHairCol.value,rootOffR,iters)
     }
    }
 
@@ -375,15 +378,16 @@ export function createWorldPhysics({height=snowHeight}={}){
     scarfChain.reset()
    }else if(jumped){
     scarfChain.reset()
-    const steps=110
+    const steps=isMob?48:110
+    const wDt=isMob?(1/120):(1/240)
     for(let k=0;k<steps;k++){
-     const tk=animT-(steps-1-k)*subDt
+     const tk=animT-(steps-1-k)*wDt
      const wk=sampleWind(tmpP.x,tmpP.y,tmpP.z,tk,finalWind,windDir).applyQuaternion(tmpInvQ)
-     scarfChain.subStep(subDt,wk,localAcc,localGrav,tk,1.7)
+     scarfChain.subStep(wDt,wk,localAcc,localGrav,tk,1.7,null,null,iters)
     }
    }else{
-    const steps=Math.max(1,Math.min(16,Math.round(dtWall/subDt)))
-    for(let k=0;k<steps;k++)scarfChain.subStep(subDt,localWind,localAcc,localGrav,animT+k*subDt,1.7)
+    const steps=Math.max(1,Math.min(maxSteps,Math.round(dtWall/subDt)))
+    for(let k=0;k<steps;k++)scarfChain.subStep(subDt,localWind,localAcc,localGrav,animT+k*subDt,1.7,null,null,iters)
    }
    for(let i=0;i<6;i++)uniforms.uScarfDisp.value[i].copy(scarfChain.disp[i])
    telemetry.scarfTipCm=scarfChain.disp[5].length()*100

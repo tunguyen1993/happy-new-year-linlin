@@ -3,8 +3,8 @@
 // and Scene 18 (Grand Finale 2027 gifts + "YAY 2027!" sign). All pure functions of time t; hidden when t <= 34.
 import * as T from 'three'
 import {find} from './rig.mjs'
-import {PLATES_ON} from './scene-plates.mjs?v=2027v19'
-import {createMountainAct,MAN_BASE} from './set-mountain.mjs?v=2027v19'
+import {PLATES_ON} from './scene-plates.mjs?v=2027v33'
+import {createMountainAct,MAN_BASE} from './set-mountain.mjs?v=2027v33'
 import {createArtisanWoodSign} from './artisan-props.mjs'
 
 const V=(...a)=>new T.Vector3(...a),C=c=>new T.Color(c),sin=Math.sin,cos=Math.cos,PI=Math.PI
@@ -183,5 +183,5 @@ export function createOutdoorActs(kit,glowTex){
   }
  }
 
- return {update,honestGroup,finaleGroup,hillReady:mountainAct.ready}
+ return {update,honestGroup,finaleGroup,mtnGroup:mountainAct.group,hillReady:mountainAct.ready}
 }

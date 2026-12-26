@@ -112,14 +112,15 @@ function makeStarFlareTex(){
  return new T.CanvasTexture(c)
 }
 
-function buildClothFlag2026(){
+function buildClothFlag2026(gl,isMob=false){
  const g=new T.Group(),lam=(color,o={})=>new T.MeshStandardMaterial({color,roughness:.75,...o})
  const pole=new T.Mesh(new T.CylinderGeometry(.0115,.016,1.30,12),lam('#7a5233'));pole.position.y=.64;g.add(pole)
  const knob=new T.Mesh(new T.SphereGeometry(.024,14,12),lam('#c9a24a',{roughness:.35,metalness:.6}));knob.position.y=1.305;g.add(knob)
  const drift=new T.Mesh(new T.SphereGeometry(.075,14,8),lam('#dfe8f6',{roughness:.95}));drift.scale.set(1.2,.42,1);drift.position.y=.012;g.add(drift)
  const W=.70,H=.44,NX=44,NY=14,geo=new T.PlaneGeometry(W,H,NX,NY),p=geo.attributes.position,n=geo.attributes.normal,shade=new Float32Array(p.count*3).fill(1)
  geo.setAttribute('color',new T.BufferAttribute(shade,3))
- const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({map:makeFlagTex(),vertexColors:true,side:T.DoubleSide,roughness:.88,emissive:'#5a1512',emissiveIntensity:.16}));cloth.frustumCulled=false;cloth.castShadow=true
+ const flagTex=makeFlagTex();try{gl?.initTexture?.(flagTex)}catch{}
+ const cloth=new T.Mesh(geo,new T.MeshStandardMaterial({map:flagTex,vertexColors:true,side:T.DoubleSide,roughness:.88,emissive:'#5a1512',emissiveIntensity:.16}));cloth.frustumCulled=false;cloth.castShadow=!isMob
  cloth.position.set(.012,1.04,0);g.add(cloth)
  // the two lashings that hold it
  for(const y of [1.04+H/2-.028,1.04-H/2+.028]){const r=new T.Mesh(new T.TorusGeometry(.0165,.0036,6,14),lam('#e8dcc0',{roughness:.95}));r.rotation.x=PI/2;r.position.y=y;g.add(r)}
@@ -184,15 +185,15 @@ function buildWindFarm(steps){
 }
 
 export function createMountainAct(kit,glowTex){
- const {scene,env}=kit
+ const {scene,env,gl,isMob}=kit
  const group=new T.Group();group.visible=false;scene.add(group)
  const steps=getMountainSteps(),starCoords=steps.map(s=>s.star),hill=buildHill(env.atmo);group.add(hill.mesh)
 
- const flag2026=buildClothFlag2026();flag2026.group.position.set(...FLAG);flag2026.group.rotation.set(0,-.10,-.04);group.add(flag2026.group)
+ const flag2026=buildClothFlag2026(gl,isMob);flag2026.group.position.set(...FLAG);flag2026.group.rotation.set(0,-.10,-.04);group.add(flag2026.group)
  const farm=buildWindFarm(steps);group.add(farm.group)
 
  // 12 Golden stars (Tháng 1 -> Tháng 12) with 4-point diamond cross-flares ✨ + progressive glowing golden ribbon!
- const starFlareTex=makeStarFlareTex()
+ const starFlareTex=makeStarFlareTex();try{gl?.initTexture?.(starFlareTex)}catch{}
  const starShape=(()=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5+PI/2,r=i%2?.025:.059;s[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)}s.closePath();return new T.ExtrudeGeometry(s,{depth:.010,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2}).center()})()
  const starEdgeShape=(()=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=i*PI/5+PI/2,r=i%2?.036:.075;s[i?'lineTo':'moveTo'](cos(a)*r,sin(a)*r)}s.closePath();return new T.ShapeGeometry(s)})()
  const trailCurve=new T.CatmullRomCurve3(starCoords.map(p=>V(...p)))

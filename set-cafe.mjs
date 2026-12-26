@@ -106,9 +106,9 @@ function sheet(as,bs,put,mat){
 }
 const span=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n)
 
-function buildStall(group,glowTex){
+function buildStall(group,glowTex,gl,isMob=false){
  const loader=new T.TextureLoader(),files=[]
- const load=(file,...mats)=>files.push(loader.loadAsync('./backdrops/'+file).then(x=>{x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;for(const m of mats){if(m.uniforms)m.uniforms.map.value=x;else m.map=x;m.needsUpdate=true}return x}).catch(e=>console.warn('cafe',file,e)))
+ const load=(file,...mats)=>files.push(loader.loadAsync('./backdrops/'+file).then(x=>{x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;for(const m of mats){if(m.uniforms)m.uniforms.map.value=x;else m.map=x;m.needsUpdate=true}try{gl?.initTexture?.(x)}catch{}return x}).catch(e=>console.warn('cafe',file,e)))
  const paint=o=>new T.MeshBasicMaterial({toneMapped:false,fog:false,side:T.DoubleSide,...o})
  // Cut-outs keep soft edges, write depth where they are solid, and leave the canvas alpha alone.
  const cutout=o=>paint({transparent:true,alphaTest:.02,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,...o})
@@ -165,7 +165,7 @@ function buildStall(group,glowTex){
  const lit=new T.Color('#c9d7ee'),dim=new T.Color('#6f8fc0'),under=new T.Color('#2b190e'),col=[]
  const ring=i=>{const [a,b]=SHAPE.snow[i],m=(b-a);return [a+m*.10,a+m*.45,b-m*.10]}
  const back=sheet(cols,[0,1,2,3,4,5],(i,j)=>{const v=ring(i),e=Math.min(1,Math.min(i,N-i)/13),r=Math.sqrt(e*(2-e)),m=v[1],p=at(uOf(i),m+(v[j<3?2-j:j-3]-m)*(j<3?.35+.65*r:r),Z0);p.z=j<3?Z0:Z0-1.22*(.12+.88*r);const c=j===0||j===5?under:j===1||j===4?dim:lit;col.push(c.r,c.g,c.b);return [p,0,0]},paint({vertexColors:true}))
- back.geometry.setAttribute('color',new T.Float32BufferAttribute(col,3));back.castShadow=true;add(back)
+ back.geometry.setAttribute('color',new T.Float32BufferAttribute(col,3));back.castShadow=!isMob;add(back)
 
  // Lantern on its ring, and the wreaths, each rounded towards the camera.
  const piece=(key,mat,z,bulge,pivot,order)=>{const [u0,v0,u1,v1]=SHAPE[key],[x,y,w,h]=SHAPE.box[key],o=at(...pivot,z);const m=sheet(span(0,1,18),span(0,1,18),(a,b)=>[at(u0+(u1-u0)*a,v0+(v1-v0)*b,z+bulge(a*2-1,b*2-1)).sub(o),(x+a*w)/AW,(y+b*h)/AH],mat);m.position.copy(o);return add(m,order)}
@@ -183,10 +183,10 @@ function buildStall(group,glowTex){
 }
 
 export function createCafe(kit,glowTex){
- const {scene,props,girl,boy}=kit
- const steamTex=makeSteamTex()
+ const {scene,props,girl,boy,gl,isMob}=kit
+ const steamTex=makeSteamTex();try{gl?.initTexture?.(steamTex)}catch{}
  const group=new T.Group();group.position.set(CAFE_X,0,CAFE_Z);group.visible=false;scene.add(group)
- const stall=buildStall(group,glowTex)
+ const stall=buildStall(group,glowTex,gl,isMob)
  // Reuse pre-registered scene PointLights (constant NUM_POINT_LIGHTS=5 from Frame 0 -> eliminates the 2.7s mid-film shader recompile freeze!)
  const warmLight=kit.cafeLights?.warmLight||new T.PointLight('#fff0d8',0,5.6,1.5)
  const bounceLight=kit.cafeLights?.bounceLight||new T.PointLight('#ffddb0',0,3.0,1.6)
@@ -201,7 +201,7 @@ export function createCafe(kit,glowTex){
  origNote.visible=false
  const foamAnh=foamEm.clone();foamAnh.name='Foam_Anh'
  for(const o of [cupEm,cupAnh,foamEm,foamAnh]){
-  o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false}})
+  o.traverse(m=>{if(m.isMesh){m.castShadow=!isMob;m.receiveShadow=true;m.frustumCulled=false}})
   o.visible=false
  }
  const msEm=find(girl.root,'MouthSocket'),msAnh=find(boy.root,'MouthSocket')
@@ -210,8 +210,9 @@ export function createCafe(kit,glowTex){
  scene.add(cupEm,cupAnh)
 
  const note=new T.Group()
+ const noteTex=makeNoteTex();try{gl?.initTexture?.(noteTex)}catch{}
  const noteCard=new T.Mesh(new T.BoxGeometry(.36,.175,.006),new T.MeshStandardMaterial({color:'#f4e3bc',roughness:.85}))
- const noteFace=new T.Mesh(new T.PlaneGeometry(.345,.162),new T.MeshBasicMaterial({map:makeNoteTex()}))
+ const noteFace=new T.Mesh(new T.PlaneGeometry(.345,.162),new T.MeshBasicMaterial({map:noteTex}))
  noteFace.position.z=.004;note.add(noteCard,noteFace)
  note.visible=false;scene.add(note)
 

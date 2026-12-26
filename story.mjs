@@ -3,16 +3,16 @@ import * as contact from './hands-gpt.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
-import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
+import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs?v=2027v33'
 import {addSleeves,updateSleeves,flattenHood} from './sleeves.mjs?v=2027v28'
-import {world} from './story-world.mjs?v=2027v32'
-import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
+import {world} from './story-world.mjs?v=2027v33'
+import {createWorldPhysics} from './world-physics.mjs?v=2027v33'
 import {createWorldDirector} from './world-director.mjs'
 import {createWorldPost} from './world-post.mjs?v=2027v32'
 import {createArtisanSnowman} from './artisan-props.mjs'
 import {createAiActors} from './ai-actors.mjs?v=2027v32'
-import * as next from './story-next.mjs?v=2027v32'
-import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v19'
+import * as next from './story-next.mjs?v=2027v33'
+import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v33'
 import {createValley} from './set-valley.mjs?v=2027v19'
 import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v31'
 import {hopping,LANDINGS} from './hop.mjs?v=2027v19'
@@ -34,15 +34,17 @@ if(headless){
 }
 const isMob=matchMedia('(pointer:coarse)').matches||innerWidth<600
 const forceNoMsaa=query.get('aa')==='fxaa'
-const gl=new T.WebGLRenderer({canvas,antialias:!forceNoMsaa,powerPreference:'high-performance',preserveDrawingBuffer:headless})
+const gl=new T.WebGLRenderer({canvas,alpha:false,stencil:false,antialias:!forceNoMsaa,powerPreference:'high-performance',preserveDrawingBuffer:headless})
 gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.12
 const maxAniso=Math.min(8,gl.capabilities.getMaxAnisotropy?.()||1)
+const NO_MOB_SHADOW=new Set(['Trim','Scarf','Tail','Rubber','AuroraLens','Hair','Frames','Eyes','Mouth','Alloy','ShortHair','Crown','LongHair'])
 const upgradeTextures=root=>{
- if(!root||maxAniso<=1)return
+ if(!root)return
  const slots=['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap','bumpMap']
  root.traverse(o=>{
   if(!o.isMesh||!o.material)return
-  for(const m of [o.material].flat())for(const k of slots){
+  if(isMob&&(NO_MOB_SHADOW.has(o.name)||NO_MOB_SHADOW.has(o.material.name)))o.castShadow=false
+  if(maxAniso>1)for(const m of [o.material].flat())for(const k of slots){
    const tx=m?.[k]
    if(tx?.isTexture&&tx.anisotropy<maxAniso){tx.anisotropy=maxAniso;tx.needsUpdate=true}
   }
@@ -126,10 +128,12 @@ try{
  throw err
 }
 
-const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski));addSleeves(girl)
+const outfit=initOutfit(ski,hairDonor),girl=new Actor(ski,emRest(ski));addSleeves(girl);upgradeTextures(ski)
 let boy=null
 scene.add(ski)
 const env=world(scene,camera,gl)
+if(isMob&&!headless)gl.shadowMap.autoUpdate=false
+let shadowTick=0,lastShadowT=-999
 
 // ---- props leave their bones and are placed every frame
 const free=(o,parent=scene)=>{o.updateWorldMatrix(true,false);const s=o.getWorldScale(V());parent.add(o);o.scale.copy(s);o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;m.frustumCulled=false}});return o}
@@ -149,6 +153,7 @@ const attachBoyScene=anhScene=>{
  anh=anhScene
  boy=new Actor(anh,anh,true);addSleeves(boy)
  flattenHood(find(anh,'Anh_Jacket'))
+ upgradeTextures(anh)
  scene.add(anh)
  splat=cluster(boy.bones.Head,[[-.2,.125,.2,.062],[-.245,.16,.165,.05],[-.17,.17,.235,.04],[-.235,.085,.18,.046],[-.16,.085,.24,.038],[-.27,.125,.12,.04],[-.2,.2,.19,.032]])
  splat.visible=false
@@ -403,20 +408,35 @@ const place=(o,p,q,s=one)=>{o.position.copy(p);o.quaternion.copy(q);o.scale.copy
 const euler=(x,y,z)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'YXZ'))
 const blendTo=(o,fromM,toP,toQ,w,arc,spin=0)=>{const p=V(),q=new T.Quaternion(),s=V();fromM.decompose(p,q,s);p.lerp(toP,w);p.y+=arc*4*w*(1-w);q.slerp(toQ,w);if(spin)q.multiply(euler(spin*w*(1-w)*4,0,0));place(o,p,q,s)}
 
-const physics=createWorldPhysics({height:()=>0}),director=createWorldDirector(),post=createWorldPost(scene,camera,gl,env)
+const physics=createWorldPhysics({height:()=>0,isMob}),director=createWorldDirector(),post=createWorldPost(scene,camera,gl,env)
 const aiActors=createAiActors(scene,{autoLoad:query.get('ai')==='1'})
 if(query.get('ai')==='1')await aiActors.ready
 const kit={scene,camera,gl,isMob,headless,props,free,girl,boy,env,em:null,ski,anh,outfit,old:{skis,poles,helmet,ball,man,sign,dust,splat,swirl,stars},step,during,rnd,place,euler,burst:null,physics,director,fwBounce:{color:new T.Color('#ffd99a'),flash:0}}
 next.init(kit)
 // Painted plates replace the procedural mountains, pines and snowfield in the composed shots (?nobackdrop=1 compares without them).
-const plates=createScenePlates({scene,camera,env}),valley=createValley({scene,camera,env}),forkSet=createForkSet({scene,camera,env})
+const plates=createScenePlates({scene,camera,env,isMob}),valley=createValley({scene,camera,env}),forkSet=createForkSet({scene,camera,env})
 let sets
 const markSets=()=>{sets=next.sets();plates.setBelow([env.sky,...env.mountains.map(m=>m[0]),...env.trees.map(t=>t[0]),...['village','honest'].flatMap(k=>sets[k])])}
 markSets();plates.warm(gl);valley.warm(gl);forkSet.warm(gl)
+const prewarmObjs=async list=>{
+ for(const o of list){
+  if(!o)continue
+  try{if(gl.compileAsync)await gl.compileAsync(o,camera,scene);else gl.compile(o,camera,scene)}catch{}
+  await new Promise(r=>setTimeout(r,16))
+ }
+}
+kit.prewarmObjs=prewarmObjs
+if(!headless){
+ Promise.allSettled([plates.ready(),valley.ready,forkSet.ready]).then(async()=>{
+  await new Promise(r=>setTimeout(r,30))
+  await prewarmObjs([...plates.items.map(i=>i.m),valley.group,forkSet.group])
+ })
+}
 if(headless)await Promise.all([plates.ready(),next.ready(),valley.ready,forkSet.ready])
 function updatePlates(tb,t,travel,reach,fork=0){
  const {covered,spec}=plates.update(tb,travel,reach)
- if(valley.update(tb))for(const [m] of [...env.mountains,...env.trees])m.visible=false
+ const valleyOn=valley.update(tb)
+ if(valleyOn)for(const [m] of [...env.mountains,...env.trees])m.visible=false
  else{
   // set-valley.mjs resets crest to 0 whenever the valley is off; apply the Y-fork snow horizon right after.
   if(fork>.001)env.snow.crest.value.set(33.2,0)
@@ -425,6 +445,9 @@ function updatePlates(tb,t,travel,reach,fork=0){
  forkSet.update(t,fork)
  if(PLATES_ON)for(const b of env.boughs)b.visible=false
  if(covered){for(const [m] of env.trees)m.visible=false;for(const k of spec.hides||[])for(const o of [sets[k]].flat())if(o)o.visible=false}
+ // Avoid mid-frame gl.clearDepth() TBDR MSAA flushes whenever -60 scenery is already hidden
+ const belowVisible=!valleyOn&&!covered
+ plates.setClearDepth(!belowVisible?false:true)
 }
 
 // ---- Stage 2 background progressive loading (Anh.glb + Em-LongHair.glb) in live browser mode
@@ -618,6 +641,11 @@ function draw(t,liveTime=null){
   if(gap-off<.045){A.root.position.y-=gap-off+.014;A.root.updateMatrixWorld(true)}
  }
  env.snow.update({t,scroll:s,track:look.track,fork:look.fork||0,actors:[girl,boy]})
+ if(isMob&&!headless){
+  const needSh=t<9.5||Math.abs(t-lastShadowT)>.2||(shadowTick++&1)===0
+  gl.shadowMap.needsUpdate=needSh
+  if(needSh)lastShadowT=t
+ }
  post.render({girl,boy,dusk:look.dusk,night:look.night,styleMode:look.styleMode})
 }
 
@@ -632,8 +660,9 @@ function size(){
  const w=frame.clientWidth,h=frame.clientHeight
  const rawDpr=Math.max(1,devicePixelRatio||1)
  const lowMem=isMob&&((navigator.deviceMemory||8)<=3)
- const maxDpr=isMob?(lowMem?2:3):2
- const maxPx=isMob?(lowMem?2_100_000:3_700_000):4_200_000
+ // 2x DPR + 4x Hardware MSAA delivers razor-smooth zero-jaggies edges at 2.25x faster mobile TBDR fill rate than 3x MSAA
+ const maxDpr=isMob?(lowMem?1.75:2):2
+ const maxPx=isMob?(lowMem?1_500_000:1_850_000):4_200_000
  const dpr=Math.min(rawDpr,maxDpr,Math.sqrt(maxPx/Math.max(1,w*h)))
  gl.setPixelRatio(dpr);gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)
 }
@@ -875,8 +904,12 @@ else if(!query.has('sheet')){
  })
  // Render first frame smoothly behind the gate so GPU shaders warm up before tap!
  story.draw(0)
+ let dtSmooth=1/60
  gl.setAnimationLoop(now=>{
-  const dtRaw=Math.min(.05,(now-last)/1000);last=now
+  const dtStep=(now-last)/1000;last=now
+  const dtClamped=Math.min(.04,Math.max(.001,dtStep))
+  dtSmooth=dtStep>.08?dtClamped:(dtSmooth*.72+dtClamped*.28)
+  const dtRaw=isMob?dtSmooth:Math.min(.05,dtStep)
   if(!started){veil.style.opacity='0';director.tickHUD(0);return}
   const dt=dtRaw*(director.state.timeScale||1)
   if(playing){

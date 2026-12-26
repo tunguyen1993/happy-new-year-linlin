@@ -163,7 +163,7 @@ export function setupInteract(kit,animeLook,audio){
  if(!headless&&frameEl){
   const pBtn=document.createElement('button')
   pBtn.type='button';pBtn.title='Tạm dừng / chạy tiếp'
-  pBtn.style.cssText='position:absolute;z-index:4;right:56px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:#13234dcc;color:#fff6e8;font-size:14px;display:grid;place-items:center;cursor:pointer;padding:0;backdrop-filter:blur(6px);opacity:.62;transition:opacity .25s'
+  pBtn.style.cssText=`position:absolute;z-index:4;right:56px;bottom:14px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:${kit.isMob?'#13234de6':'#13234dcc'};color:#fff6e8;font-size:14px;display:grid;place-items:center;cursor:pointer;padding:0;${kit.isMob?'':'backdrop-filter:blur(6px);'}opacity:.62;transition:opacity .25s`
   const syncPauseIcon=()=>{pBtn.textContent=frameEl.classList.contains('paused')?'▶':'⏸'}
   syncPauseIcon()
   pBtn.addEventListener('click',e=>{

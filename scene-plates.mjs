@@ -3,7 +3,7 @@
 // fall on it and the camera sees true parallax (the 2026 hill). Without `depth` it is a flat far sheet (the scenes still to be rebuilt in 3D are listed in ../webgl-task/TASKS.md).
 // Pictures hold no characters and no text. They are layered in the order listed: a later one fades in over an earlier one.
 import * as T from 'three'
-import {CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v19'
+import {CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v33'
 
 // Pictures twice as wide as the frame.
 const WIDE=2
@@ -47,11 +47,14 @@ function terrain(name){
 
 // Out of focus while the camera is close on the hands: the evening turns to night back there without two landscapes showing at once.
 const softness=tb=>.022*ss(tb,34.0,35.5)*(1-ss(tb,36.9,38.9))
-export function createScenePlates({scene,camera,env}){
+export function createScenePlates({scene,camera,env,isMob=false}){
  const uBlur={value:0}
+ const blurTaps=isMob?8:20
  const loader=new T.TextureLoader(),files={},plane=new T.PlaneGeometry(1,1),items=[],look=new T.Vector3(),tmp=new T.Color(),NIGHT=['#cfdef5','#92abd8','#486499']
  const shade=new T.ShadowMaterial({color:'#1b3466',opacity:0})
  const catcher=new T.Mesh(new T.PlaneGeometry(26,26).rotateX(-Math.PI/2),shade);catcher.position.y=.003;catcher.receiveShadow=true;catcher.renderOrder=1;catcher.visible=false;catcher.userData.noAO=true;scene.add(catcher)
+ let clearDepthNeeded=false,clearDepthTarget=null
+ const onAfterPlate=function(gl){if(clearDepthNeeded&&this===clearDepthTarget)gl.clearDepth()}
  if(PLATES_ON)Object.entries(PLATES).forEach(([name,spec],i)=>{
   // CustomBlending with transparent=false keeps the sheet in the opaque queue: old set first, paintings second, actors last.
   const mat=new T.MeshBasicMaterial({toneMapped:false,fog:false,side:T.DoubleSide,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}),fade={value:0}
@@ -63,13 +66,13 @@ export function createScenePlates({scene,camera,env}){
     :`*smoothstep(1.,${tf.toFixed(2)},vMapUv.y)`
    s.vertexShader='varying vec3 vP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xyz;')
    s.fragmentShader='uniform float uFade,uBlur;varying vec3 vP;\n'+s.fragmentShader.replace('#include <map_fragment>',`vec4 texel=texture2D(map,vMapUv);
-    if(uBlur>.0004){texel=vec4(0.);float lod=max(0.,log2(uBlur*2048.*.42));for(int i=0;i<20;i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/20.)*uBlur;texel+=texture2D(map,vMapUv+vec2(cos(a)*r*${spec.file.includes('wide')?'.889':'1.778'},sin(a)*r),lod);}texel/=20.;}
+    if(uBlur>.0004){texel=vec4(0.);float lod=max(0.,log2(uBlur*2048.*.42));for(int i=0;i<${blurTaps};i++){float a=float(i)*2.39996,r=sqrt((float(i)+.5)/${blurTaps}.)*uBlur;texel+=texture2D(map,vMapUv+vec2(cos(a)*r*${spec.file.includes('wide')?'.889':'1.778'},sin(a)*r),lod);}texel/=${blurTaps}.;}
     diffuseColor*=texel;`).replace('#include <dithering_fragment>',`#include <dithering_fragment>
     gl_FragColor.a=diffuseColor.a*uFade${topExpr};`)
   }
-  mat.customProgramCacheKey=()=>'plate2'+(spec.file.includes('wide')?'w':'')+(spec.front?1:0)+(spec.ridgeFade?'r':'')+(spec.topFade||'')
+  mat.customProgramCacheKey=()=>'plate2'+(spec.file.includes('wide')?'w':'')+(spec.front?1:0)+(spec.ridgeFade?'r':'')+(spec.topFade||'')+'t'+blurTaps
   const m=new T.Mesh(spec.depth?terrain(name):plane,mat);m.name='Plate_'+name;m.renderOrder=spec.front?50:-50+i*.1;m.frustumCulled=false;m.visible=false;m.userData.noAO=true
-  if(!spec.front)m.onAfterRender=gl=>gl.clearDepth()
+  if(!spec.front)m.onAfterRender=onAfterPlate
   scene.add(m)
   const it={name,spec,m,mat,fade,ready:false}
   if(spec.shadow&&spec.depth){it.sh=new T.Mesh(m.geometry,shade);it.sh.receiveShadow=true;it.sh.renderOrder=1;it.sh.visible=false;it.sh.frustumCulled=false;it.sh.userData.noAO=true;scene.add(it.sh)}
@@ -79,6 +82,7 @@ export function createScenePlates({scene,camera,env}){
  })
  return {
   items,ready:()=>Promise.all(items.map(i=>i.load)),
+  setClearDepth(need){clearDepthNeeded=!!need},
   // Upload the pictures early so no scene change has to wait for the GPU.
   warm:gl=>items.forEach(i=>i.load.then(()=>i.mat.map&&gl.initTexture(i.mat.map))),
   // Everything the paintings replace is drawn before them (groups keep order 0: three.js sorts by group first).
@@ -87,10 +91,19 @@ export function createScenePlates({scene,camera,env}){
    let top=0,cur=null,ground=1,cut=0,near=1e3,far=2e3
    uBlur.value=softness(tb);env.snow.sector.value.set(0,0)
    const wide=Math.max(1,.5/camera.aspect),tint=env.snow.colors;tint.forEach((c,i)=>c.set(NIGHT[i]))
-   for(const it of items){
-    const s=it.spec,w=it.ready?ss(tb,s.from,s.from+s.fi)*(1-ss(tb,s.to-(s.fo||0),s.to)):0
+   const ws=items.map(it=>{const s=it.spec;return it.ready?ss(tb,s.from,s.from+s.fi)*(1-ss(tb,s.to-(s.fo||0),s.to)):0})
+   // Cull earlier full-screen plates completely occluded by a later 100%-opaque plate (prevents 3x full-screen 20-tap blur overdraw at 35.5s!)
+   let occluderIdx=-1
+   for(let idx=items.length-1;idx>=0;idx--){
+    const s=items[idx].spec
+    if(!s.front&&!s.ridgeFade&&ws[idx]>=.995){occluderIdx=idx;break}
+   }
+   clearDepthTarget=null
+   for(let idx=0;idx<items.length;idx++){
+    const it=items[idx],s=it.spec,w=idx<occluderIdx&&!s.front?0:ws[idx]
     it.m.visible=w>.003;it.fade.value=w;if(it.sh)it.sh.visible=false
     if(!it.m.visible)continue
+    if(!s.front)clearDepthTarget=it.m
     let dy=0
     if(!s.depth){
      const near0=s.morph?1-ss(tb,s.morph[0],s.morph[1]):0,at=(a,b)=>a+(b-a)*near0,c=s.close,k=s.file.includes('wide')?WIDE:1

@@ -15,20 +15,28 @@ export const STAND={
  face:[0,1,0,0,0,0,0,0,0]
 }
 export const pose=(base,over)=>({...base,...over})
-export const add=(p,over)=>{const o={...p};for(const k in over)o[k]=p[k].map((v,i)=>v+(over[k][i]??0));return o}
-const each=(a,f)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k].map((v,i)=>f(k,i,v))]))
-export const mix=(a,b,w)=>each(a,(k,i,v)=>v+(b[k][i]-v)*w)
+export const add=(p,over)=>{const o={...p};for(const k in over){const a=p[k],b=over[k],n=a.length,r=new Array(n);for(let i=0;i<n;i++)r[i]=a[i]+(b[i]??0);o[k]=r}return o}
+export const mix=(a,b,w)=>{const o={};for(const k in a){const pa=a[k],pb=b[k],n=pa.length,r=new Array(n);for(let i=0;i<n;i++)r[i]=pa[i]+(pb[i]-pa[i])*w;o[k]=r}return o}
+const flatSlope=(u,v)=>u*v<=0?0:Math.sign(u)*Math.min(Math.abs(u+v)*.5,3*Math.min(Math.abs(u),Math.abs(v)))
 // Smooth path through timed poses. Speed carries through the middle keys instead of stopping on each.
 export function through(t,keys){
  if(t<=keys[0][0])return keys[0][1]
  const n=keys.length-1;if(t>=keys[n][0])return keys[n][1]
- let i=0;while(t>=keys[i+1][0])i++
- const [t0,a]=keys[i],[t1,b]=keys[i+1],h=t1-t0,s=(t-t0)/h,pre=keys[i-1],post=keys[i+2]
- return each(a,(k,c,p)=>{
-  const q=b[k][c],flat=(u,v)=>u*v<=0?0:Math.sign(u)*Math.min(Math.abs(u+v)/2,3*Math.min(Math.abs(u),Math.abs(v)))
-  const d=(q-p)/h,m0=pre?flat((p-pre[1][k][c])/(t0-pre[0]),d):0,m1=post?flat(d,(post[1][k][c]-q)/(post[0]-t1)):0
-  return p+s*(h*m0+s*(3*(q-p)-h*(2*m0+m1)+s*(2*(p-q)+h*(m0+m1))))
- })
+ let lo=0,hi=n
+ while(lo+1<hi){const mid=(lo+hi)>>1;if(keys[mid][0]<=t)lo=mid;else hi=mid}
+ const i=lo,[t0,a]=keys[i],[t1,b]=keys[i+1],h=t1-t0,s=(t-t0)/h,pre=keys[i-1],post=keys[i+2]
+ const preDt=pre?t0-pre[0]:0,postDt=post?post[0]-t1:0
+ const o={}
+ for(const k in a){
+  const av=a[k],bv=b[k],pv=pre?pre[1][k]:null,nv=post?post[1][k]:null,len=av.length,r=new Array(len)
+  for(let c=0;c<len;c++){
+   const p=av[c],q=bv[c],d=(q-p)/h
+   const m0=pv?flatSlope((p-pv[c])/preDt,d):0,m1=nv?flatSlope(d,(nv[c]-q)/postDt):0
+   r[c]=p+s*(h*m0+s*(3*(q-p)-h*(2*m0+m1)+s*(2*(p-q)+h*(m0+m1))))
+  }
+  o[k]=r
+ }
+ return o
 }
 export class Actor{
  constructor(root,rest,boy=false){

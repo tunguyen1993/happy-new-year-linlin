@@ -1,7 +1,7 @@
 // Snowy mountain set: sky, ridges, pines with string lights, drifting snow. `update` takes dusk 0..1 and the ground scroll.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {createSnow} from './set-snow.mjs?v=2027v19'
+import {createSnow} from './set-snow.mjs?v=2027v33'
 const rnd=(()=>{let s=7;return ()=>(s=(s*16807)%2147483647)/2147483647})()
 const C=c=>new T.Color(c),lerp=T.MathUtils.lerp
 const NOISE=`
@@ -17,9 +17,8 @@ export function world(scene,camera,gl){
  const hemi=new T.HemisphereLight('#fff','#fff',1);scene.add(hemi)
  const sun=new T.DirectionalLight('#fff',2);sun.position.set(-3.2,5.2,4.6);sun.castShadow=true;scene.add(sun,sun.target)
  const isMob=typeof window!=='undefined'&&(matchMedia('(pointer:coarse)').matches||innerWidth<600)
- const lowMem=isMob&&((navigator.deviceMemory||8)<=3)
- const sm=lowMem?1024:2048
- sun.shadow.mapSize.set(sm,sm);Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6,near:1,far:16});sun.shadow.normalBias=.0115;sun.shadow.bias=-.0004;sun.shadow.radius=isMob?4:5.5
+ const sm=isMob?1024:2048
+ sun.shadow.mapSize.set(sm,sm);Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6,near:1,far:16});sun.shadow.normalBias=.0115;sun.shadow.bias=-.0004;sun.shadow.radius=isMob?3.5:5.5
  const back=new T.DirectionalLight('#fff',1.6);back.position.set(3.4,3.4,-4.5);scene.add(back)
  gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap
  // Painted sky, drawn behind everything in screen space (tracks upward camera pitch so sky-tilt transitions stay starry & aurora-lit!).
@@ -43,6 +42,8 @@ export function world(scene,camera,gl){
    vec3 eve=ramp(syC,vec3(1.,.80,.60),vec3(.96,.60,.60),vec3(.56,.40,.63),vec3(.16,.19,.41));
    vec3 nite=ramp(syC,vec3(.15,.25,.42),vec3(.09,.18,.36),vec3(.05,.12,.25),vec3(.02,.05,.12));
    vec3 col=mix(mix(day,eve,dusk),nite,night);
+   // Bottom 30% is always covered by snowfield/plates/cafe; skip expensive 10-octave cloud FBM & stars there!
+   if(sy<.30){gl_FragColor=vec4(col,1.);return;}
    vec2 q=vec2(v.x*aspect*5.2+pan*.25+time*.008+3.7,sy*11.);
    float f=fbm(q+vec2(0.,.4*fbm(q*1.7)));
    float band=smoothstep(.42,.6,sy)*(1.-smoothstep(.8,.97,sy));
@@ -769,28 +770,32 @@ export function world(scene,camera,gl){
   atmo.fwFlash.value=fwFlash
   atmo.styleMode.value=styleMode
   for(const [m,near] of mountains){m.position.x=-scroll*.02*near}
-  // Animate wind-blown summit spindrift snow banners off the tallest peaks
-  const spDirX=wMag>.05?wx/wMag:1,spReach=1.6+Math.min(4.8,wMag*1.85),spRate=.18+Math.min(.55,wMag*.20)
-  let si=0
-  for(const anc of summitAnchors){
-   const baseX=anc.x-scroll*.02*anc.near
-   for(let j=0;j<spinPerPeak;j++){
-    const f=((time*spRate+anc.seed+j/spinPerPeak)%1)
-    const rise=Math.sin(f*Math.PI)*.42+.18*f+Math.sin(time*1.6+anc.seed*7+j)*.14*f
-    spinPos[si*3]=baseX+spDirX*f*spReach
-    spinPos[si*3+1]=anc.y+rise-.12*f*f
-    spinPos[si*3+2]=anc.z+f*.6
-    spinSize[si]=(.95+f*2.65)*(1+Math.min(.55,wMag*.2))
-    spinAlpha[si]=Math.sin(f*Math.PI)*(1-f*.35)
-    si++
+  // Animate wind-blown summit spindrift snow banners ONLY when procedural mountains are actually visible!
+  const mtVis=mountains.some(([m])=>m.visible)
+  spindrift.visible=mtVis
+  if(mtVis){
+   const spDirX=wMag>.05?wx/wMag:1,spReach=1.6+Math.min(4.8,wMag*1.85),spRate=.18+Math.min(.55,wMag*.20)
+   let si=0
+   for(const anc of summitAnchors){
+    const baseX=anc.x-scroll*.02*anc.near
+    for(let j=0;j<spinPerPeak;j++){
+     const f=((time*spRate+anc.seed+j/spinPerPeak)%1)
+     const rise=Math.sin(f*Math.PI)*.42+.18*f+Math.sin(time*1.6+anc.seed*7+j)*.14*f
+     spinPos[si*3]=baseX+spDirX*f*spReach
+     spinPos[si*3+1]=anc.y+rise-.12*f*f
+     spinPos[si*3+2]=anc.z+f*.6
+     spinSize[si]=(.95+f*2.65)*(1+Math.min(.55,wMag*.2))
+     spinAlpha[si]=Math.sin(f*Math.PI)*(1-f*.35)
+     si++
+    }
    }
+   spinGeo.attributes.position.needsUpdate=true
+   spinGeo.attributes.aSize.needsUpdate=true
+   spinGeo.attributes.aAlpha.needsUpdate=true
+   spinMat.uniforms.uCol.value.copy(mixc('#f6fbff','#ffd4be',dusk)).lerp(C('#7ca2d6'),night)
+   spinMat.uniforms.uOp.value=Math.min(.42,(.12+wMag*.10)*(1-night*.35))
+   spinMat.uniforms.uScale.value=.22*gl.domElement.height
   }
-  spinGeo.attributes.position.needsUpdate=true
-  spinGeo.attributes.aSize.needsUpdate=true
-  spinGeo.attributes.aAlpha.needsUpdate=true
-  spinMat.uniforms.uCol.value.copy(mixc('#f6fbff','#ffd4be',dusk)).lerp(C('#7ca2d6'),night)
-  spinMat.uniforms.uOp.value=Math.min(.42,(.12+wMag*.10)*(1-night*.35))
-  spinMat.uniforms.uScale.value=.22*gl.domElement.height
   for(const [t,x,z] of trees){
    const w=z<-13?24:11,far=z<-13?.35:1
    const px=((x-(scroll-end)*heading.x*far+w/2)%w+w*9)%w-w/2
@@ -801,9 +806,9 @@ export function world(scene,camera,gl){
   const h=2*Math.tan(camera.fov*Math.PI/360)*2.2,w=h*camera.aspect
   const boughWind=1+Math.min(2.8,wMag*.85)
   boughs.forEach((g,i)=>{const [x,y,r,s,on]=frame[i];g.position.set(x*w/2,y*h/2,-2.2);g.scale.set(i%2?-s:s,s,s);g.rotation.z=r+.02*boughWind*Math.sin(time*(.9+wMag*.4)+i);g.visible=on!==0})
-  const activeFlakes=Math.max(0,Math.min(flakes,Math.round(900*snowDensity)))
+  const activeFlakes=Math.max(0,Math.min(flakes,Math.round((isMob?520:900)*snowDensity)))
   const fallSpd=1+Math.min(2.2,wMag*.52),driftX=wx*.16
-  const sizeBoost=1+Math.min(.55,Math.max(0,snowDensity-1)*.42)
+  const sizeBoost=(isMob?1.10:1.0)*(1+Math.min(.55,Math.max(0,snowDensity-1)*.42))
   for(let i=0;i<activeFlakes;i++){
    const [a,b,c,d,kind,spin,isBokeh]=seeds[i]
    const y=1-((b+time*(.040+.046*d)*fallSpd)%1)
