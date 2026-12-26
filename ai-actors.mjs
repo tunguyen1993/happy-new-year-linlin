@@ -127,6 +127,9 @@ export function createAiActors(scene,{autoLoad=false}={}){
   mat.metalness=1.0
   mat.envMapIntensity=0.72
   if(mat.normalMap)mat.normalScale=new T.Vector2(1.12,1.12)
+  for(const k of ['map','normalMap','roughnessMap','metalnessMap']){
+   if(mat[k]?.isTexture&&mat[k].anisotropy<8){mat[k].anisotropy=8;mat[k].needsUpdate=true}
+  }
   mat.side=T.DoubleSide
   mat.customProgramCacheKey=()=>isGirl?'ai-dqs-pbr-em-v5':'ai-dqs-pbr-anh-v5'
   mat.onBeforeCompile=shader=>{

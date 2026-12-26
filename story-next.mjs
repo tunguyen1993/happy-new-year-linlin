@@ -3,9 +3,9 @@
 import * as T from 'three'
 import {find,hold} from './rig.mjs'
 import {pose} from './story-actor.mjs'
-import {setupAnimeLook} from './anime-look.mjs?v=2027v28'
-import {setupInteract} from './interact.mjs'
-import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v19'
+import {setupAnimeLook} from './anime-look.mjs?v=2027v32'
+import {setupInteract} from './interact.mjs?v=2027v32'
+import {createCafe,CAFE_X,CAFE_Z} from './set-cafe.mjs?v=2027v32'
 import {createOutdoorActs} from './set-acts.mjs?v=2027v19'
 import {getMountainSteps,SUMMIT,TRAIL_FOOT,ANH_BASE,STEP_T0,STEP_DT} from './set-mountain.mjs?v=2027v19'
 import {climb,onHill,climbing,poleGrip} from './climb.mjs?v=2027v19'
@@ -1193,6 +1193,7 @@ export function frame(t,kit){
  stringGroup.visible=strOp>.005
  if(stringGroup.visible){
   const {bMat,allBokeh,bSz,bGeo}=stringGroup.userData
+  bMat.uniforms.uScale.value=.50*kit.gl.domElement.height
   bMat.uniforms.uOp.value=strOp*.96
   for(let i=0;i<allBokeh.length;i++)bSz[i]=allBokeh[i].sz*(.92+.1*sin(t*2.4+allBokeh[i].ph))
   bGeo.attributes.aSize.needsUpdate=true
@@ -1279,6 +1280,7 @@ export function frame(t,kit){
  let glowPulse=0,fwR=0,fwG=0,fwB=0
  const fwPalTint={gold:[1,.86,.46],peach:[1,.58,.74],cyan:[.46,.92,1],festive:[1,.80,.56],rose:[1,.62,.78]}
  if(fwOn){
+  fwPoints.material.uniforms.uScale.value=.33*kit.gl.domElement.height
   const pArr=fwPoints.geometry.attributes.position.array
   const cArr=fwPoints.geometry.attributes.color.array
   const sArr=fwPoints.geometry.attributes.aSize.array

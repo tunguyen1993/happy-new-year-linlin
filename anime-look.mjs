@@ -97,8 +97,8 @@ export function setupAnimeLook(kit,physUniforms=null){
    if(oName==='Frames'||mName==='Frames'){obj.castShadow=false}
    if(mName==='Alloy'||oName.endsWith('_Alloy')){
     obj.castShadow=false;obj.userData.noAO=true
-    if('roughness'in mat)mat.roughness=0.22
-    if('metalness'in mat)mat.metalness=0.78
+    if('roughness'in mat)mat.roughness=0.30
+    if('metalness'in mat)mat.metalness=0.72
     return
    }
    if(oName==='ShortHair'||oName==='Crown'){obj.castShadow=false}
@@ -462,10 +462,13 @@ export function setupAnimeLook(kit,physUniforms=null){
       float hy=vHPos.y;
       float az=atan(vHPos.x,-vHPos.z);
 
-      // Sculpted fragment-level multi-strand micro-normal perturbation (makes Pixar locks catch crisp individual highlights!)
-      float sWave1=sin(az*22.+hy*5.2);
-      float sWave2=cos(az*48.-hy*9.5);
-      float sDeriv=(cos(az*22.+hy*5.2)*.14-sin(az*48.-hy*9.5)*.06)*(1.-uIsFade)*(1.-isAnime2D);
+      // Sculpted fragment-level multi-strand micro-normal perturbation (Nyquist derivative-filtered to prevent moire at pole/distance while keeping crown luster!)
+      float azFw=fwidth(az);
+      float f1=1.-smoothstep(1.2,2.8,azFw*22.);
+      float f2=1.-smoothstep(1.2,2.8,azFw*48.);
+      float sWave1=sin(az*22.+hy*5.2)*f1;
+      float sWave2=cos(az*48.-hy*9.5)*f2;
+      float sDeriv=(cos(az*22.+hy*5.2)*.14*f1-sin(az*48.-hy*9.5)*.06*f2)*(1.-uIsFade)*(1.-isAnime2D);
       vec3 N=normalize(N0+vec3(sDeriv,0.,sDeriv*.45));
       float ndl=dot(N,L),ndv=max(0.,dot(N,V));
 
@@ -484,7 +487,7 @@ export function setupAnimeLook(kit,physUniforms=null){
       float band1=exp(-pow((hy-band1Y)/.075,2.))*smoothstep(.10,.78,ndv)*smoothstep(-.25,.75,N.y)*(1.-uIsFade);
       float band2=exp(-pow((hy-.14)/.14,2.))*pow(max(0.,dot(N,H)),8.)*(1.-uIsBoy)*(1.-uIsFade);
       float band3=exp(-pow((hy+.08)/.16,2.))*smoothstep(.08,.70,ndv)*(1.-uIsBoy)*(1.-uIsFade);
-      float strandBreak=.60+.40*sin(az*28.+hy*6.5);
+      float strandBreak=.60+.40*sin(az*28.+hy*6.5)*f1;
       vec3 sheenCol=mix(vec3(.44,.29,.21),vec3(.26,.22,.20),uIsBoy);
       hairBody+=sheenCol*band1*strandBreak*(uIsBoy>.5?.62:1.05)+vec3(.24,.16,.12)*(band2*.78+band3*.42)*strandBreak;
 
@@ -516,11 +519,11 @@ export function setupAnimeLook(kit,physUniforms=null){
     if(mat.normalScale){
      if(isJacket)mat.normalScale.set(2.05,2.05)
      else if(isKnit)mat.normalScale.set(1.75,1.75)
-     else if(isBoot)mat.normalScale.set(1.55,1.55)
+     else if(isBoot)mat.normalScale.set(1.25,1.25)
      else mat.normalScale.set(1.45,1.45)
     }
     if(isJacket&&'roughness'in mat)mat.roughness=0.56
-    if(isBoot&&'roughness'in mat)mat.roughness=0.38
+    if(isBoot&&'roughness'in mat)mat.roughness=0.46
     mat.onBeforeCompile=s=>{
      Object.assign(s.uniforms,{
       uKeyDir:shared.uKeyDir,uMood:shared.uMood,uStyleMode:shared.uStyleMode,uFwColor:shared.uFwColor,uFwFlash:shared.uFwFlash,
@@ -565,16 +568,20 @@ export function setupAnimeLook(kit,physUniforms=null){
       float baffleCrevice=mix(.70,1.15,smoothstep(-.38,.58,N.y));
       vec3 pbrCloth=baseC*mix(vec3(.54,.60,.74),vec3(1.16,1.14,1.11),wrap)*mix(1.,baffleCrevice,uIsJacket*.72)*uMood;
 
-      // Tactile surface response: satin nylon puffer sheen / leather boot polish / fuzzy wool-knit rim
+      // Tactile surface response with Tokuyoshi-Kaplanyan geometric specular AA (eliminates thin-edge sparkle aliasing on glasses/zippers!)
+      vec3 dNdx=dFdx(N),dNdy=dFdy(N);
+      float specVar=clamp(dot(dNdx,dNdx)+dot(dNdy,dNdy),0.,1.);
       float rim=pow(1.-ndv,2.3)*(1.-uIsFrames);
-      float satinSpec=pow(max(0.,dot(N,H)),uIsBoot>.5?32.:16.)*(uIsBoot>.5?.30:(uIsJacket>.5?.20:.06))*smoothstep(-.1,.65,ndl);
+      float specPow=mix(uIsBoot>.5?32.:16.,8.,smoothstep(.015,.22,specVar));
+      float satinSpec=pow(max(0.,dot(N,H)),specPow)*(uIsBoot>.5?.30:(uIsJacket>.5?.20:.06))*smoothstep(-.1,.65,ndl);
       float fuzzBoost=uIsKnit>.5?.34:(uIsJacket>.5?.28:.22);
 
       vec3 col=mix(outgoingLight,pbrCloth,uIsFrames>.5?.48:(uIsJacket>.5?.50:.38));
       col+=(baseC*rim*fuzzBoost+vec3(.16,.18,.22)*satinSpec)*uMood;
       if(uIsFrames>.5){
-       // Subtle glossy tortoise-espresso glasses rim highlight
-       col+=vec3(.32,.28,.26)*pow(max(0.,dot(N,H)),42.);
+       // Subtle glossy tortoise-espresso glasses rim highlight (curvature-filtered against edge aliasing)
+       float framePow=mix(42.,12.,smoothstep(.012,.20,specVar));
+       col+=vec3(.32,.28,.26)*pow(max(0.,dot(N,H)),framePow);
       }
 
       // ZERO comic ink outline in Pixar 3D mode (restored only in Mode 4 Anime 2D)

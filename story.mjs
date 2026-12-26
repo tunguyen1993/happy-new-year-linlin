@@ -5,13 +5,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {find} from './rig.mjs'
 import {Actor,STAND,pose,add,mix,through} from './story-actor.mjs'
 import {addSleeves,updateSleeves,flattenHood} from './sleeves.mjs?v=2027v28'
-import {world} from './story-world.mjs?v=2027v19'
+import {world} from './story-world.mjs?v=2027v32'
 import {createWorldPhysics} from './world-physics.mjs?v=2027v16'
 import {createWorldDirector} from './world-director.mjs'
-import {createWorldPost} from './world-post.mjs?v=2027v16'
+import {createWorldPost} from './world-post.mjs?v=2027v32'
 import {createArtisanSnowman} from './artisan-props.mjs'
-import {createAiActors} from './ai-actors.mjs?v=2027v31'
-import * as next from './story-next.mjs?v=2027v31'
+import {createAiActors} from './ai-actors.mjs?v=2027v32'
+import * as next from './story-next.mjs?v=2027v32'
 import {createScenePlates,PLATES_ON} from './scene-plates.mjs?v=2027v19'
 import {createValley} from './set-valley.mjs?v=2027v19'
 import {createBubbles,BUBBLES} from './bubbles.mjs?v=2027v31'
@@ -33,8 +33,21 @@ if(headless){
  const v=document.querySelector('#veil');if(v)v.style.opacity='0'
 }
 const isMob=matchMedia('(pointer:coarse)').matches||innerWidth<600
-const gl=new T.WebGLRenderer({canvas,antialias:!isMob||devicePixelRatio<2.5,preserveDrawingBuffer:headless})
+const forceNoMsaa=query.get('aa')==='fxaa'
+const gl=new T.WebGLRenderer({canvas,antialias:!forceNoMsaa,powerPreference:'high-performance',preserveDrawingBuffer:headless})
 gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.12
+const maxAniso=Math.min(8,gl.capabilities.getMaxAnisotropy?.()||1)
+const upgradeTextures=root=>{
+ if(!root||maxAniso<=1)return
+ const slots=['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap','bumpMap']
+ root.traverse(o=>{
+  if(!o.isMesh||!o.material)return
+  for(const m of [o.material].flat())for(const k of slots){
+   const tx=m?.[k]
+   if(tx?.isTexture&&tx.anisotropy<maxAniso){tx.anisotropy=maxAniso;tx.needsUpdate=true}
+  }
+ })
+}
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(24,.46,.05,120);scene.add(camera)
 
 // Exact neutral hand/arm bone rest quaternions from Em.glb so new Actor(ski, emRest(ski)) matches new Actor(ski, em) 100% without loading Em.glb!
@@ -68,7 +81,7 @@ const load=(n,trackS1=false)=>async()=>{
  const data=await new Promise((ok,no)=>{const x=new XMLHttpRequest;x.open('GET',n+'.glb');x.responseType='arraybuffer';x.onprogress=onP;x.onload=()=>ok(x.response);x.onerror=no;x.send()})
  return (await l.parseAsync(data,'')).scene
 }
-const loadGlb=(n,trackS1=false)=>load(n,trackS1)()
+const loadGlb=(n,trackS1=false)=>load(n,trackS1)().then(sc=>{upgradeTextures(sc);return sc})
 
 // Build outfit on Em-Ski cleanly; hair can attach immediately (headless) or in Stage 2 (live browser).
 function initOutfit(skiRoot,hairDonor=null){
@@ -615,10 +628,18 @@ const says=createBubbles(frame),crown=V()
 // Where the top of a head is on screen, for the bubble above it.
 const headTop=hers=>{const A=hers?girl:boy;if(!A)return [0,0];A.bones.Head.getWorldPosition(crown);crown.y+=.52;crown.project(camera);return [(crown.x*.5+.5)*frame.clientWidth,(.5-crown.y*.5)*frame.clientHeight]}
 function caption(t){says(t,headTop);const i=LINES.findIndex(([a,b])=>t>=a&&t<b);if(i===shown)return;shown=i;line.classList.toggle('on',i>=0);if(i>=0)line.innerHTML=LINES[i][2]}
-function size(){const w=frame.clientWidth,h=frame.clientHeight;gl.setPixelRatio(Math.min(devicePixelRatio,isMob?1.5:2));gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)}
+function size(){
+ const w=frame.clientWidth,h=frame.clientHeight
+ const rawDpr=Math.max(1,devicePixelRatio||1)
+ const lowMem=isMob&&((navigator.deviceMemory||8)<=3)
+ const maxDpr=isMob?(lowMem?2:3):2
+ const maxPx=isMob?(lowMem?2_100_000:3_700_000):4_200_000
+ const dpr=Math.min(rawDpr,maxDpr,Math.sqrt(maxPx/Math.max(1,w*h)))
+ gl.setPixelRatio(dpr);gl.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();post.resize(w,h)
+}
 addEventListener('resize',size);size()
 document.body.classList.add('ready')
-window.story={part1:PART1,get cafeGroup(){return kit.cafe?.group},draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene,physics,director,aiActors,snow,fork:env.snow.fork}
+window.story={part1:PART1,get cafeGroup(){return kit.cafe?.group},draw:t=>{draw(t);caption(t)},length:LENGTH,actors:{girl,boy},gl,camera,scene,physics,director,aiActors,post,snow,fork:env.snow.fork}
 if(query.has('t')){story.draw(+query.get('t'));document.title='done'}
 else if(!query.has('sheet')){
  let clock=0,liveTime=0,last=performance.now(),playing=false,started=false,ended=false,holding=false,buffering=false,wakeLock=null

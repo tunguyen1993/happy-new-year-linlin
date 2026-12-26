@@ -108,10 +108,10 @@ const span=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n)
 
 function buildStall(group,glowTex){
  const loader=new T.TextureLoader(),files=[]
- const load=(file,...mats)=>files.push(loader.loadAsync('./backdrops/'+file).then(x=>{x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;for(const m of mats){if(m.uniforms)m.uniforms.map.value=x;else m.map=x;m.needsUpdate=true}return x}).catch(e=>console.warn('cafe',file,e)))
+ const load=(file,...mats)=>files.push(loader.loadAsync('./backdrops/'+file).then(x=>{x.colorSpace=T.SRGBColorSpace;x.anisotropy=8;for(const m of mats){if(m.uniforms)m.uniforms.map.value=x;else m.map=x;m.needsUpdate=true}return x}).catch(e=>console.warn('cafe',file,e)))
  const paint=o=>new T.MeshBasicMaterial({toneMapped:false,fog:false,side:T.DoubleSide,...o})
  // Cut-outs keep soft edges, write depth where they are solid, and leave the canvas alpha alone.
- const cutout=o=>paint({transparent:true,alphaTest:.12,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,...o})
+ const cutout=o=>paint({transparent:true,alphaTest:.02,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,...o})
  const wood=paint(),front=cutout(),parts=cutout(),glowing=cutout()
  load('cafe-front.webp',wood,front);load('cafe-parts.webp',parts,glowing)
  const add=(m,order=0)=>{m.renderOrder=order;group.add(m);return m}

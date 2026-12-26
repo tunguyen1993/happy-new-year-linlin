@@ -476,6 +476,7 @@ export function setupInteract(kit,animeLook,audio){
 
   // Update user-tapped grand sky fireworks (sparks + silky velocity trails)
   if(userFws.length){
+   ufwPts.material.uniforms.uScale.value=.33*(kit.gl?.domElement?.height||1278)
    let pi=0,li=0
    for(let i=userFws.length-1;i>=0;i--){
     const fw=userFws[i];fw.age+=dt

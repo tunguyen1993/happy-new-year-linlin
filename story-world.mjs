@@ -17,10 +17,11 @@ export function world(scene,camera,gl){
  const hemi=new T.HemisphereLight('#fff','#fff',1);scene.add(hemi)
  const sun=new T.DirectionalLight('#fff',2);sun.position.set(-3.2,5.2,4.6);sun.castShadow=true;scene.add(sun,sun.target)
  const isMob=typeof window!=='undefined'&&(matchMedia('(pointer:coarse)').matches||innerWidth<600)
- const sm=isMob?1024:2048
- sun.shadow.mapSize.set(sm,sm);Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6,near:1,far:16});sun.shadow.normalBias=.0115;sun.shadow.bias=-.0004;sun.shadow.radius=isMob?2:5.5
+ const lowMem=isMob&&((navigator.deviceMemory||8)<=3)
+ const sm=lowMem?1024:2048
+ sun.shadow.mapSize.set(sm,sm);Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6,near:1,far:16});sun.shadow.normalBias=.0115;sun.shadow.bias=-.0004;sun.shadow.radius=isMob?4:5.5
  const back=new T.DirectionalLight('#fff',1.6);back.position.set(3.4,3.4,-4.5);scene.add(back)
- gl.shadowMap.enabled=true;gl.shadowMap.type=isMob?T.PCFShadowMap:T.PCFSoftShadowMap
+ gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap
  // Painted sky, drawn behind everything in screen space (tracks upward camera pitch so sky-tilt transitions stay starry & aurora-lit!).
  const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{dusk:{value:0},night:{value:0},aurora:{value:0},time:{value:0},pan:{value:0},aspect:{value:.46},pitch:{value:0}},
   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',
@@ -376,9 +377,9 @@ export function world(scene,camera,gl){
  spinGeo.setAttribute('aAlpha',new T.BufferAttribute(spinAlpha,1))
  const spinMat=new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{uCol:{value:C('#eef6ff')},uOp:{value:.24}},
-  vertexShader:`attribute float aSize;attribute float aAlpha;varying float vA;
-   void main(){vA=aAlpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*280./max(10.,-mv.z);}`,
+  uniforms:{uCol:{value:C('#eef6ff')},uOp:{value:.24},uScale:{value:280}},
+  vertexShader:`attribute float aSize;attribute float aAlpha;varying float vA;uniform float uScale;
+   void main(){vA=aAlpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*uScale/max(10.,-mv.z);}`,
   fragmentShader:`uniform vec3 uCol;uniform float uOp;varying float vA;
    void main(){
     // Wind-stretched thin spindrift plume streak (never chunky cotton circles!)
@@ -736,9 +737,9 @@ export function world(scene,camera,gl){
  dg.setAttribute('aAlpha',new T.BufferAttribute(dAl,1))
  const driftMat=new T.ShaderMaterial({
   transparent:true,depthWrite:false,
-  uniforms:{uCol:{value:C('#eaf3ff')},uOp:{value:.24}},
-  vertexShader:`attribute float aSize;attribute float aAlpha;varying float vA;
-   void main(){vA=aAlpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*280./max(1.2,-mv.z),4.,58.);}`,
+  uniforms:{uCol:{value:C('#eaf3ff')},uOp:{value:.24},uScale:{value:280}},
+  vertexShader:`attribute float aSize;attribute float aAlpha;varying float vA;uniform float uScale;
+   void main(){vA=aAlpha;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(aSize*uScale/max(1.2,-mv.z),uScale*.014,uScale*.21);}`,
   fragmentShader:`uniform vec3 uCol;uniform float uOp;varying float vA;
    void main(){
     vec2 q=(gl_PointCoord-.5)*vec2(1.9,5.4);
@@ -789,6 +790,7 @@ export function world(scene,camera,gl){
   spinGeo.attributes.aAlpha.needsUpdate=true
   spinMat.uniforms.uCol.value.copy(mixc('#f6fbff','#ffd4be',dusk)).lerp(C('#7ca2d6'),night)
   spinMat.uniforms.uOp.value=Math.min(.42,(.12+wMag*.10)*(1-night*.35))
+  spinMat.uniforms.uScale.value=.22*gl.domElement.height
   for(const [t,x,z] of trees){
    const w=z<-13?24:11,far=z<-13?.35:1
    const px=((x-(scroll-end)*heading.x*far+w/2)%w+w*9)%w-w/2
@@ -839,6 +841,7 @@ export function world(scene,camera,gl){
   dg.attributes.position.needsUpdate=true;dg.attributes.aSize.needsUpdate=true;dg.attributes.aAlpha.needsUpdate=true
   driftMat.uniforms.uCol.value.copy(mixc('#f4f9ff','#ffd8c6',dusk)).lerp(C('#8cb0e0'),night)
   driftMat.uniforms.uOp.value=Math.min(.46,(.11+wMag*.11)*(1-night*.22))
+  driftMat.uniforms.uScale.value=.22*gl.domElement.height
  }
  return {update,sun,dot,glow,hemi,back,sky,fall,trees,boughs,mountains,ground,groundFade:snow.fade,snow,atmo,pineKinds:kinds,treeMat,lampGeo,lampMat}
 }
