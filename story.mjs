@@ -738,18 +738,26 @@ else if(!query.has('sheet')){
   },620)
  }
 
- let jumpSeq=0
+ let jumpSeq=0,setsReady=false,jumping=false // jumping: the film rests under the loading badge until the chosen scene is there
  const jumpTo=async targetT=>{
   const seq=++jumpSeq
   closeMenu()
   if(!started)startGift()
   if(targetT>=8&&!stage2Ready&&stage2Promise){
-   buffering=true;frame.classList.add('buffering')
+   jumping=buffering=true;frame.classList.add('buffering')
    try{await stage2Promise}catch{}
    if(seq!==jumpSeq)return
-   buffering=false;frame.classList.remove('buffering')
+   jumping=buffering=false;frame.classList.remove('buffering')
    if(!stage2Ready)return
   }
+  // The pictures of the stall and the hill arrive last. Wait for them too, but never longer than 12 s.
+  if(targetT>=8&&!setsReady){
+   jumping=buffering=true;frame.classList.add('buffering')
+   await Promise.race([Promise.allSettled([plates.ready(),valley.ready,forkSet.ready,next.ready()]),new Promise(r=>setTimeout(r,12000))])
+   if(seq!==jumpSeq)return
+   setsReady=true
+  }
+  jumping=buffering=false;frame.classList.remove('buffering')
   clock=Math.max(0,Math.min(LENGTH,targetT))
   ended=clock>=LENGTH
   doneGates.clear();for(const g of ACTION_GATES)if(clock>=g.t+.15)doneGates.add(g.id)
@@ -918,7 +926,7 @@ else if(!query.has('sheet')){
     // Softly hold clock before Anh (8.0s) or LongHair (17.0s) if Stage 2 is still downloading on ultra-slow 3G
     const needBoy=clock>=7.95&&(!boyReady||!stage2Ready)
     const needHair=clock>=16.95&&!hairReady
-    const waitS2=needBoy||needHair
+    const waitS2=needBoy||needHair||jumping
     if(waitS2!==buffering){buffering=waitS2;frame.classList.toggle('buffering',buffering)}
     if(!waitS2){
      const prevClock=clock
